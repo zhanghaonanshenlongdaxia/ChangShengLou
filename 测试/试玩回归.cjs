@@ -660,9 +660,119 @@ async function dragObjects(p, { click, ev }) {
   console.log('物件固定在右上、拖到空处复位、收纳、观物计时、书卷拖回、开门放牌和店铺通过')
 }
 
+async function memoryAndTree(p, { click, ev }) {
+  await click('#cs-pause')
+  await ev(() => { at(0); finishStudy(0, false); tab('回忆') })
+  const mem = '#dock [data-family="一日"]'
+  const actor = '#dock [data-id="p0"]'
+  assert((await p.locator(mem).textContent()).includes('识 1'))
+  await p.dragAndDrop(mem, actor)
+  assert(await ev(() => !hasMemory('清册背面') && scorePerson(S.items.p0,'识') === 3))
+  await ev(() => { finishStudy(0, true); tab('回忆') })
+  const long = '#dock [data-family="一季"]'
+  await p.dragAndDrop(long, actor)
+  assert(await ev(() => hasMemory('窗影') && scorePerson(S.items.p0,'识') === 3))
+  await p.dragAndDrop(long, '#r0 [data-id="pen"]')
+  assert(await ev(() => !hasMemory('窗影') && itemScore(S.items.pen,'识') === 2))
+  await p.reload()
+  assert.deepEqual(await ev(() => tally(rooms[1],true,['p0',null,null,'pen']).nums), [3,0,0,2])
+  await ev(() => {
+    S.open.push(1);invite(1); at(0);finishStudy(0,false);tab('人物');tab('回忆')
+  })
+  await p.dragAndDrop(mem, '#dock [data-id="p1"]')
+  assert(await ev(() => scorePerson(S.items.p1,'识') === 5))
+  await ev(() => { hallClock.rate(12); nextDay() })
+  assert(await ev(() => hallClock.c.speed === 1 && !hallClock.c.paused &&
+    scorePerson(S.items.p0,'识') === 2 && scorePerson(S.items.p1,'识') === 4 && itemScore(S.items.pen,'识') === 1))
+  assert.equal(await p.getAttribute('#cs-speeds [data-rate="1"]','aria-pressed'),'true')
+  await ev(() => { hallClock.rate(4); hallClock.rate(0); hallClock.advance(hallClock.remain(false)) })
+  assert(await ev(() => hallClock.c.speed === 1 && hallClock.c.paused))
+  await ev(() => {
+    S.items.kettle.brew = { name:'粗茶', attr:'识', points:1, memory:'舌根微苦', remaining:2 }
+    pourAtCup(S.items.kettle,S.items.cup)
+    setPlace(S.items.cup,[0,3,44])
+    inspect('cup')
+  })
+  assert.equal(await p.locator('#r0 [data-id="cup"] text').count(),0)
+  assert.equal(await p.locator('#sheetNote [data-mark="识"]').innerText(),'1')
+  await ev(() => { dismissItem(); useFurniture(0) })
+  await p.hover('#sheet [data-slot="0"]')
+  assert(await ev(() => ['#dock','#sheet'].every(s => {
+    const card = document.querySelector(s+' [data-id="a0"].fits-here')
+    return card && getComputedStyle(card).animationName === 'compatible'
+  })))
+  await p.mouse.move(20,25)
+  assert.equal(await p.locator('.fits-here').count(),0)
+  await ev(() => { closeSheet(); finishStudy(0,false); tab('回忆') })
+  await click('#cs-wisdom')
+  await p.waitForSelector('.tree-ink',{state:'detached'})
+  assert.equal(await p.locator('.sky-node.vacant').count(),25)
+  const skill = '#dock [data-id="s0"]', slot = '[data-tree="识1"]'
+  await p.hover('[data-tree="识2"]')
+  assert.equal(await p.locator(skill+'.fits-here').count(),0)
+  await p.hover(slot)
+  assert.equal(await p.locator(skill+'.fits-here').count(),1)
+  await p.dragAndDrop(skill,'[data-tree="巧1"]')
+  assert.equal(await p.locator('.staged').count(),0)
+  await p.dragAndDrop(skill,slot)
+  assert.equal(await p.locator(slot+' .staged').count(),1)
+  await click('[data-branch="0"]')
+  await ev(() => hallClock.advance(180))
+  assert(await ev(() => S.seats.s0 === '识1' && owned().some(t => t.cat===1 && t.attr==='巧')))
+  await p.emulateMedia({reducedMotion:'reduce'})
+  await click('#cs-wisdom')
+  assert.equal(await p.locator('.tree-ink').count(),0)
+  assert.equal(await p.locator('.sky-node.vacant').count(),24)
+  await p.hover(slot)
+  assert.equal(await p.locator(skill+'.fits-here').count(),0)
+  console.log('回忆强化、换日复原、茶盏立绘、槽位高光、智慧树拖放与落印通过')
+}
+
+async function wildSearch(p, { click, ev }) {
+  await click('#cs-pause')
+  await ev(() => {
+    goOut('wild')
+    townState().visits = [2] // 旧存档的每日记录不再限次
+    trail(1)
+    place('p0')
+    place('a0')
+    place('s0')
+    place('pen')
+    explore()
+  })
+  assert(await ev(() => active.put.join() === 'p0,,,' && !S.items.a0.tired && !townState().finds.length))
+  await ev(() => trail(2))
+  const search = '#sheet footer button.yes'
+  const put = async (id, slot) => p.dragAndDrop('#sheet .paper-tools [data-id="'+id+'"]','#sheet [data-slot="'+slot+'"]')
+  await put('p0',0)
+  await put('a0',1)
+  assert(await p.locator(search).isDisabled())
+  await put('s0',2)
+  assert(await p.locator(search).isEnabled())
+  await click(search)
+  assert(await ev(() => S.items.a0.tired && !S.items.s0.tired && townState().finds.length === 2))
+  assert(await p.locator(search).isDisabled())
+  await ev(() => { place('a0'); explore(); tavern(); place('a0'); tavernStart(); hallClock.advance(60); goOut('wild'); trail(2) })
+  assert(await ev(() => !S.items.a0.tired && townState().finds.length === 2 && townState().day===1))
+  await ev(() => { place('p0');place('a0');place('s0');place('pen');explore() })
+  assert(await ev(() => S.items.a0.tired && S.items.pen && townState().finds.length === 5 &&
+    new Set(townState().finds.map(t=>t.serial)).size === 5 && townState().finds.some(t=>t.name==='残拓')))
+  await ev(() => { const id=add(1,'识',{attr:'识'}); place(id);explore() })
+  assert(await ev(() => townState().day===1 && townState().finds.length===8 && owned().filter(t=>t.tired).length===2))
+  await p.reload()
+  await ev(() => { goOut('wild'); trail(2) })
+  await click('#sheet .trip-finds .merch')
+  assert.equal(await ev(() => townState().finds.length),7)
+  await click('#sheet .trip-finds button.yes')
+  assert(await ev(() => !townState().finds.length && owned().filter(t=>t.name==='残拓').length===2))
+  console.log('野外必需牌、同相工具、疲劳、酒馆后同日再搜、换牌再搜及地面留物通过')
+}
+
 async function main() {
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' })
   try {
+    await run(browser, true, wildSearch)
+    await run(browser, true, memoryAndTree)
     await run(browser, true, dragObjects)
     await run(browser, true, illustrations)
     await run(browser, true, hall)

@@ -121,7 +121,7 @@ function inspect(id){
   detail=t.tired?'酒钱 3 元，歇息一小时。':'开门时加 2，辅助研读能缩短时间。完成后当天疲劳，卯时复原。'
   if(t.tired)actions=cmd('去听雨酒馆','tavern()','yes')
  }else if(t.cat===7){
-  detail=(t.experience?'来自'+t.experience+'。':'')+'可用于同系研习或开枝。'
+  detail=(t.experience?'来自'+t.experience+'。':'')+info.detail
  }else{
   const maker=t.madeAt===STALL?'乌溪镇 · 便民摊':rooms[t.madeAt]?.name
   if(maker)info.by+=' · '+maker
@@ -153,10 +153,10 @@ function finishStudy(i,obj){
  if(first)a.push(i)
  if(obj){
   const name=memoryName(i)
-  if(!owned().some(v=>v.cat===7&&v.name===name))add(7,name,{attr:r.attr,origin:i})
+  if(!owned().some(v=>v.cat===7&&v.name===name))add(7,name,{attr:r.attr,points:1,origin:i})
   tone(r.attr==='听'?660:349,.52)
  }
- const reward=obj?{type:'回忆',text:'回忆 · '+memoryName(i)}:bookReward(i,first)
+ const reward=obj?{type:'回忆',text:'回忆 · '+memoryName(i)+'　'+r.attr+' 1'}:bookReward(i,first)
  paint();tab(reward.type)
  return reward.text+(i&&!prior&&bonded(i)?'　书物合印 ＋2':'')
 }

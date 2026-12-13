@@ -261,6 +261,12 @@ const cardPrint = (() => {
     else if(type===7) ground+=group(30,31,1,c(0,0,24,N)+o(0,0,24,'#c7e4c4',1))+l('M4 13H14M4 17H10M46 47H56M49 51H56',J,1.5)
     else ground+='<g opacity=".14">'+wheel(18,30,31,f('M30 31L26.5 5H33.5Z'))+'</g>'+o(30,31,24,'#fff0c650',1)
     const points=type===1?2:type===2?t.lv||1:t.points||1
+    if(type===7){
+      const key=t.attr||'识'
+      const strip=b(3,56,54,19,shade,2)+b(3,56,54,1,G)+group(5,57,.36,seal(key,P))+
+        '<text x="39" y="72" font-size="16" font-weight="bold" text-anchor="middle" fill="'+P+'">'+key+' '+points+'</text>'
+      return ground+group(6,7,1,scene)+strip
+    }
     const foot=b(3,58,54,1,'#e9c88d')+group(12,67,1,typeStamp[type])+b(24,60,15,15,shade,2)+group(25,61,.27,seal(t.attr||'和',P))+
       '<text x="48" y="72" font-size="14" font-weight="bold" text-anchor="middle" fill="'+P+'">'+points+'</text>'
     return ground+group(6,7,1,scene)+foot

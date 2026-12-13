@@ -51,7 +51,18 @@ function bonus(e,wall){
  return cap(e-1)+Math.min(wall?16:12,countEra(e-1)*2)
 }
 function req(r,wall){return wall?gateNeed(r.e):cap(r.e)+bands[r.n]}
-function scorePerson(p,a){return !p?0:p.person?roster[p.person][2][attrs.indexOf(a)]:Math.min(4,2+Math.floor(S.study.filter(i=>i>0).length/3))}
+function memoryBonus(t,a){return t?.boost?.attr===a?t.boost.points:0}
+function scorePerson(p,a){
+ if(!p)return 0
+ const base=p.person?roster[p.person][2][attrs.indexOf(a)]:Math.min(4,2+Math.floor(S.study.filter(i=>i>0).length/3))
+ return base+memoryBonus(p,a)
+}
+// 饭茶原有的通用一点照旧。回忆只对本相出分，分茶后每盏按自己的相性计。
+function itemScore(t,a){
+ if(!t)return 0
+ const base=t.cat===6&&!t.empty?1:(t.attr||rooms[t.source]?.attr)===a?t.points||1:0
+ return base+memoryBonus(t,a)
+}
 function cases(r,wall){
  let base=bonus(r.e,wall),need=req(r,wall),attr=r.attr
  return {base,need,attr}
@@ -61,10 +72,9 @@ function tally(r,wall,placed){
  let nums=placed.map((id,i)=>{
  let it=fetchItem(id)
  if(!it||restNeeded(it))return 0
- if(i===5&&it.empty)return it.attr===attr?it.points:0
  if(i===0)return scorePerson(it,attr)
- if(i===1||i===2||i===3)return it.attr===attr?(i===2?2:i===1?it.lv||1:1):0
- return 1
+ if(i===1||i===2)return it.attr===attr?(i===2?2:it.lv||1):0
+ return itemScore(it,attr)
  })
  total=nums.reduce((a,b)=>a+b,base)
  if(wall&&r.e>0)total=Math.min(total,base+10)
@@ -86,14 +96,10 @@ function art(t,large=false,card=true){
  body=cardPrint.draw(t)
  }else if(card&&t.cat===4){
  box='0 0 64 82'
- body=rect(1,1,62,80,'#b49763',3)+rect(3,3,58,76,'#ebdfbf',2)+rect(5,5,54,55,'#c7c6a9')+group(6,7,.8,itemPicture(t))+rect(5,60,54,17,'#3a5250')+sign(t.brew?t.brew.attr+' '+t.brew.points+' · '+t.brew.remaining+'盏':t.attr?'工具 · '+t.attr:t.source!==undefined?rooms[t.source].name:'日用',32,72,10,'#ffeaca')
- const sourceMark=rooms[t.source]?.attr
- if(sourceMark)body+=rect(46,4,14,14,'#b94936',1)+group(47,5,.25,seal(sourceMark))
- else if(t.attr)body+=rect(43,3,18,18,cardColors[attrs.indexOf(t.attr)],2)+group(45,5,.29,seal(t.attr))
+ body=rect(1,1,62,80,'#b49763',3)+rect(3,3,58,76,'#ebdfbf',2)+rect(5,5,54,55,'#c7c6a9')+group(6,7,.8,itemPicture(t))+rect(5,60,54,17,'#3a5250')+sign(t.brew?t.brew.remaining+'盏':t.attr?'工具':t.source!==undefined?rooms[t.source].name:'日用',32,72,10,'#ffeaca')
  }else{
  let icon=t.icon||t.name
  body=itemPicture(t,!card)
- if(t.empty||t.brew){const q=t.brew||t;body+=rect(29,0,34,17,cardColors[attrs.indexOf(q.attr)],3)+sign(t.brew?q.remaining+'盏':q.attr+' '+q.points,46,13,12,'#fff4c9')}
  if(!card){
   if(icon==='香炉')body+=vapor(32,23,1.12,true)
   if((icon==='茶'||t.food==='茶')&&icon!=='桂花盖碗')body+=vapor(26,26,.47)+vapor(36,26,.32)

@@ -90,6 +90,16 @@ body:has(#cs-cover:not([hidden])) #sheetNote.pinned{display:none}
 #studyDrop.aim:not(.blocked){outline:2px solid #ffe4a3;background:#385751}
 #studyDrop.aim i{background:#977239}
 #studyDrop.blocked{filter:grayscale(.8)}
+.thing.can-boost.aim,.slot.aim:has(.can-boost){outline:2px solid #ffe4a3;background:#e6bc6033}
+.thing.can-boost>svg{filter:drop-shadow(0 0 4px #ffe4a3)}
+@keyframes compatible{
+ from{filter:drop-shadow(0 0 1px #ffcf69) brightness(1);outline-color:#ecc57380}
+ to{filter:drop-shadow(0 0 6px #ffc852) brightness(1.34);outline-color:#fff1b6}
+}
+#dock .rail .fits-here{color:#ffdc94;outline:1px solid #ebb450;outline-offset:-1px}
+@media(prefers-reduced-motion:no-preference){
+ :is(#view,#dock,#sheet) .fits-here,.thing.can-boost{animation:compatible .72s ease-in-out infinite alternate}
+}
 #dock .tray.receiving{border-color:#ffe098;box-shadow:0 0 10px #fac37577}
 #dock .receiving .handle i{border-color:#ffe098}
 #sheet.paper-window.reference{padding-bottom:14px}
@@ -102,6 +112,14 @@ body:has(#cs-cover:not([hidden])) #sheetNote.pinned{display:none}
 #sheet.reference .slot{width:clamp(75px,8vw,95px);border:1px solid #b89a5c;border-radius:4px;background:#071818}
 #sheet.reference .guest svg{max-width:62px;max-height:78px}
 #sheet.paper-window.reference button.merch{min-width:76px;padding:5px}
+.trip-goal,.trip-finds{display:flex;align-items:center;gap:10px;padding:6px 0;color:#ebd5ac;font-size:14px}
+.trip-slots{padding:3px 0 10px;background:none;gap:clamp(7px,1.3vw,20px)}
+.trip .paper-tools{max-height:144px;overflow:auto;scrollbar-width:thin}
+.trip-finds{border-top:1px solid #ad925e;margin-top:8px;flex-wrap:wrap}
+#sheet .trip-finds .merch{min-width:65px;padding:3px 7px}
+#sheet .trip-finds .merch svg{height:34px;width:42px}
+.trip-finds .merch small{display:block;color:#ffefcd}
+.trip-finds .yes{margin-left:auto}
 @media(max-width:1580px){
  #sheetNote.pinned{top:var(--note-top,145px);max-height:calc(100svh - var(--dock) - var(--note-top,145px) - 8px)}
 }

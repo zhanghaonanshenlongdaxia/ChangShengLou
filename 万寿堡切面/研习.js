@@ -32,6 +32,17 @@ function levelNeeds(lv) {
 function loadSkills() {
   S.spent ??= {}
   S.seats ??= {}
+  // 旧档里部分观物回忆仅记录了出处。
+  for (const t of Object.values(S.items)) {
+    if (t.cat !== 7) continue
+    if (t.attr && t.points) continue
+    const book = t.book ?? bookNotes.findIndex(([, name]) => name === t.name)
+    const origin = t.origin ?? rooms.findIndex(r => memoryName(r.id) === t.name)
+    const daily = Object.values(objectThoughts).find(([name]) => name === t.name)
+    const furniture = Object.values(furnishing).find(([, ,name]) => name === t.name)
+    t.attr ??= rooms[book]?.attr || rooms[origin]?.attr || daily?.[1] || furniture?.[3] || '识'
+    t.points ??= rooms[book] ? bookPlan(book).points : 1
+  }
   // 旧存档的落印仍占一席，未满级的原牌保留原等级。
   for (const r of rooms) {
     const key = 's' + r.id

@@ -14,9 +14,18 @@ function itemFamily(t){
  return ''
 }
 function gameDawn(season,job,dayNo,ash){
- const v=townState();v.day=dayNo;v.visits=[]
+ const v=townState();v.day=dayNo
  let lost=0
  const fx=[]
+ // 计时中暂存的物件和盛茶的空盏也要结算，避免次日取消时带回加成。
+ let expired=false
+ for(const item of [...Object.values(S.items),...(job?.held||[])]){
+  if(item.empty?.boost)delete item.empty.boost
+  if(!item.boost)continue
+  delete item.boost
+  expired=true
+  if(item.loc&&fetchItem(item.id))roomItems(item.loc[0])
+ }
  for(const t of Object.values(S.items)){
   if(t.cat===1&&t.tired){const before=dawnPrint(t);delete t.tired;fx.push([before,dawnPrint(t),t.id]);continue}
   if(t.cat!==7||(!season&&memoryLong(t)))continue
@@ -24,11 +33,12 @@ function gameDawn(season,job,dayNo,ash){
   if(job?.kind==='practice'&&job.ids.includes(t.id)){job.faded??=[];if(!job.faded.includes(t.id))job.faded.push(t.id);continue}
   fx.push([dawnPrint(t),null]);delete S.items[t.id];lost++
  }
- if(fx.length){
+ if(fx.length||expired){
   ash.push(...fx)
   if(active?.kind==='tavern')closeSheet()
   if(active?.kind==='practice'){active.put=active.put.map(id=>fetchItem(id)?id:null);practicePanel()}
   if(active?.kind==='read'&&active.put[3]&&!fetchItem(active.put[3])){active.put[3]=null;folioPanel()}
+  if(active?.kind==='door'||active?.kind==='trip')tableDraw()
   drawDock();noteInfo(null)
  }
  return lost
@@ -91,6 +101,8 @@ function installHallTime(){
  const c=SeasonClock.install({
   key:'hall-1',data:S.time,day:townState().day,
   hold:()=>!veil.hidden||mapMode||exhibiting||!!mouse,
+  openSkills:()=>{dismissItem();filterTray(1,'技艺')},
+  skillArt:id=>art(fetchItem(id)),
   tree:hallTree,cardKey:id=>fetchItem(id)?.cat===2?id:null,train:inspect,source:id=>inspect(owned().find(t=>t.cat===8&&t.lesson===+id.slice(1))?.id||'b'+id.slice(1)),
   branch:(id,j,seat,mem)=>commit(id,branchAttr()[j],seat,mem),
   store:clock=>{S.time=clock;save()},
