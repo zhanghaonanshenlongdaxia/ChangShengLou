@@ -9,7 +9,7 @@ figure{margin:0;text-align:center;min-width:0}figure div{height:104px}figcaption
 .cards{display:flex;justify-content:space-around;gap:14px;flex-wrap:wrap;padding:16px 0}.cards figure{min-width:80px}.materials figure div{height:62px}.materials{border-block:1px solid #c0b49a}.row{display:flex;align-items:center;flex-wrap:wrap;gap:24px;margin-top:20px}.row .copy{flex:1;min-width:210px}.row figure div{width:80px;height:80px}.row .mini div{height:54px}.row figure{align-self:flex-end}footer{margin:30px 0 15px}
 @media(max-width:870px){#sample{display:block}#switch{margin-top:15px}.shelf{grid-template-columns:repeat(4,1fr)}.shelf figure div{height:83px}.line{display:block}.line b{display:block}.row{gap:9px}}
 </style>
-<body data-style="0"><main><header><b>長生樓　书物图录</b><nav><a href="三种画风.html">同室三稿</a><a href="入堡.html">入堡试玩　→</a></nav></header>
+<body data-style="0"><main><header><b>長生樓　书物图录</b><nav><a href="牌谱.html">百物牌谱</a><a href="三种画风.html">同室三稿</a><a href="入堡.html">入堡试玩　→</a></nav></header>
 <section id="sample"><div id="scene"></div><article><div id="switch"></div><div id="which"></div><div id="info"></div><div id="legend" class="copy">图录可预览全部房间，不改变游戏进度。</div></article></section>
 <h2>一　案卷、印本与线装 <small>点选上方房间，查看原物与陈设</small></h2>
 <div id="books"></div>
@@ -18,13 +18,13 @@ figure{margin:0;text-align:center;min-width:0}figure div{height:104px}figcaption
 <div class="cards" id="people"></div>
 <p>人物用圆底半身像。眼镜、帽檐、发髻与领口区分身份。四项数值按识、巧、听、和排列，主角展示初值。</p>
 <div class="cards" id="power"></div>
-<p>识看眼，巧看榫，听看声纹，和看花。属性牌下方写点数，技艺用横线与「术」字，回忆标「忆」。同系沿用同一印记，门扉与书封也认这四种形状。</p>
+<p>主图认内容，左下角认类别，中间小印认相性，右下角读点数或等级。更多图样见<a href="牌谱.html">百物牌谱</a>。</p>
 <h2>三　原物、工具与材料 <small>八种基础材料</small></h2>
 <div id="items" class="cards"></div>
 <p>原物的卡面在查验时标来源，屋内只留物件本身。工具卡以角印区分用途，饭和茶在开门后消耗。材料藏进抽屉仍保留原形，数量只压住右上角。</p>
 <div id="mats" class="cards materials"></div>
 <footer><a href="入堡.html">回到山居　→</a></footer>
-</main><script src="楼册.js"></script><script src="器物.js"></script><script src="风物.js"></script><script src="房间.js"></script><script src="山图.js"></script><script src="山水.js"></script><script src="内景.js"></script><script src="行囊.js"></script><script>
+</main><script src="楼册.js"></script><script src="器物.js"></script><script src="牌绘.js"></script><script src="风物.js"></script><script src="房间.js"></script><script src="山图.js"></script><script src="山水.js"></script><script src="内景.js"></script><script src="行囊.js"></script><script>
 const fig=(x,txt,c='')=>`<figure class="${c}"><div>${art(x)}</div><figcaption>${txt}</figcaption></figure>`
 const sampleItems=Object.values(init().items)
 function demo(i){
@@ -43,7 +43,7 @@ demo(20)
 $('books').innerHTML=eras.map((n,e)=>`<div class="line"><b>${n}</b><span>${['硬纸档案夹。横栏和编号条留下经手人的痕迹，右侧补贴旧式书签。','铅印薄本。双线边框套圆形版记，书名像后来贴上的馆藏签。','四眼线装。素线沿左侧缀合，封脚留水纹，末尾一方小朱印。'][e]}</span></div><div class="shelf">${rooms.filter(r=>r.e===e).map(r=>fig({cat:3,source:r.id},r.book)).join('')}</div>`).join('')
 $('bookrow').innerHTML=['front','spine','flat'].map((form,i)=>fig({cat:3,source:20,form},['封面朝外','书脊朝外','横放'][i])).join('')+fig({cat:3,source:20},'原尺寸','mini')+'<div class="copy">同一本《空座曲》。在架上分别占 41 × 54、16 × 54、66 × 15。点书换摆法，拖动留出空档。书色随书目固定，属性由纹样标明。</div>'
 $('people').innerHTML=roster.map(([n,j,s],person)=>fig({cat:0,person},j+'　'+s.join(' '))).join('')
-$('power').innerHTML=attrs.map(attr=>fig({cat:1,attr},attr+'　＋2')).join('')+fig({cat:2,attr:'听'},'锣鼓经　＋1')+fig({cat:7,attr:'听'},'碗沿三响')
+$('power').innerHTML=attrs.map(attr=>fig({cat:1,attr},attr+'　＋2')).join('')+fig({cat:2,attr:'听',name:'锣鼓经'},'锣鼓经　＋1')+fig({cat:7,attr:'听',name:'碗沿三响'},'碗沿三响')
 $('items').innerHTML=[1,10,20].map(i=>fig({cat:4,name:rooms[i].artifact,source:i},rooms[i].name+' · '+rooms[i].artifact)).join('')+tools.map((name,i)=>fig({cat:4,name,attr:attrs[i]},name)).join('')
 $('mats').innerHTML=materials.map(name=>fig({cat:5,name},name)).join('')
 </script></body></html>

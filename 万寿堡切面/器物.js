@@ -15,13 +15,21 @@ function seal(type,C='#ead7a6'){
 function tome(i,view='front'){
  const r=rooms[i],e=r.e,n=r.n,C=i?inks[(i*3+Math.max(0,e))%8]:'#495f6a',G='#e6c989',P='#f3e6c3',K='#202c33',red='#b94936',txt=r.book
  const title=`<text x="39" y="12" font-size="7.5" font-weight="bold" font-family="SimSun,serif" text-anchor="middle" fill="${K}">${[...txt].map((t,j)=>`<tspan x="38.7" y="${12+j*8}">${t}</tspan>`).join('')}</text>`
- if(view==='spine')return rect(2,2,16,63,C,2)+rect(2,6,16,2,G)+rect(4,13,12,32,P)+rect(2,56,16,2,G)+seq(3,i=>rect(7,18+i*8,6,4,K))+rect(8,38,5,5,red)
- if(view==='flat')return rect(0,0,66,15,C,2)+rect(5,3,61,9,P)+lines('M8 7H65M15 10H65','#cdb993',.8)+rect(11,0,4,15,C)+rect(49,0,4,15,C)
+ const print=cardPrint.covers[txt]||seal(r.attr,G)
+ if(view==='spine')return rect(2,2,16,63,C,2)+rect(2,6,16,2,G)+rect(4,12,12,30,P)+rect(2,59,16,2,G)+seq(3,i=>rect(7,15+i*8,6,4,K))+rect(8,36,5,5,red)+group(3,43,.29,print)
+ if(view==='flat')return rect(0,0,66,15,C,2)+rect(5,3,61,9,P)+lines('M8 7H65M15 10H65','#cdb993',.8)+rect(11,0,4,15,C)+rect(42,0,15,15,C)+group(43,1,.27,print)
  return rect(3,3,47,63,K,2)+rect(3,1,46,63,P,2)+rect(0,0,48,62,C,1)+rect(2,0,4,62,'#14212b55')+
  (e===0||e<0?rect(8,5,21,2,G)+rect(8,10,14,1,G)+seq(4,j=>rect(9,17+4*j,16,1,'#eee8cd77'))+rect(8,52,16,4,'#e1aa70'):
  e===1?lines('M5 4H44V58H5Z M8 7H41V55H8Z',G,.9)+circ(21,27,12,'none',G,1):
  lines('M6 5V58 M1 5H8M1 22H8M1 40H8M1 58H8',P,1.4)+lines('M7 53Q12 47 17 51T32 48 M8 56Q13 50 18 54T33 51',G,.9))+
- group(e===2?9:10,e===1?16:31,e===1?.46:.39,seal(r.attr,G))+rect(32,4,13.5,50,P)+title+rect(36,47,6,5,red)+rect(37,48,4,1,P)
+ group(8.7,e===1?16:e===2?17:28,.46,print)+rect(32,4,13.5,50,P)+title+rect(32,45,13.5,13.5,red)+group(32.8,45.8,.25,seal(r.attr,P))
+}
+// 房间原物保留年代特征，同名的日用工具和消耗材料另有轮廓。
+function itemPicture(t,placed=false){
+ const token=t.source===undefined?null:{
+   曲尺:'折叠测绘尺',铜壶:'提梁长嘴壶',镜片:'棱镜残片',墨水:'蘸水笔墨瓶',线轴:'绣架纺锤',铜铃:'古铜甬钟'
+ }[t.name]
+ return object(token||t.icon||t.name,placed)
 }
 function object(v,placed=false){
  const D='#223139',C='#528178',T='#9cb6ac',P='#f4e4bc',G='#d2a35a',R='#a64534',W='#935c3c'
@@ -29,6 +37,18 @@ function object(v,placed=false){
  const dial=Q(32,28,21,D)+Q(32,28,18,G)+Q(32,28,15,P)+seq(12,i=>`<g transform="rotate(${i*30} 32 28)">${rect(31,14,2,3,D)}</g>`)
  let fig
  switch(v){
+ case '折叠测绘尺':fig=path('M4 51L25 7L59 51H46L27 25L15 51Z',G,D,2)+B(5,46,54,10,W)+Q(26,16,5,P)+seq(9,i=>rect(11+5*i,46,2,i%2?4:7,P));break
+ case '提梁长嘴壶':fig=L('M18 37V14Q34 -6 50 14V37',D,4)+path('M21 25H48L56 44 49 55H23L14 37 4 22 17 26Z',W,D,2)+B(17,21,34,6,G)+Q(34,18,4,G)+L('M23 34L31 42 39 34 47 42M22 48H49',G,3);break
+ case '棱镜残片':fig=path('M9 10L45 4 56 26 39 57 19 50 23 38Z',T,D,2)+path('M9 10L45 4 23 38M38 52L55 26 40 34Z',P)+L('M20 17L45 4 42 29 23 38M42 29L56 26',C,2.4);break
+ case '蘸水笔墨瓶':fig=path('M16 23H32V30L45 40V55H4V40L16 30Z',C,D,2)+B(12,21,24,6,G)+B(7,40,35,12,D)+L('M24 28L52 7',W,5)+path('M30 22Q29 5 61 3L52 15 44 14 46 18Z',P,D,2);break
+ case '绣架纺锤':fig='<g transform="rotate(32 32 32)">'+B(29,0,6,63,W)+path('M16 13Q32 5 48 13V38L32 51 16 38Z',C,D,2)+seq(5,i=>L('M17 '+(16+i*5)+'l29 3',P,2))+B(8,38,48,7,G)+'</g>'+L('M39 21Q59 45 45 56',R,3);break
+ case '古铜甬钟':fig=B(27,4,10,14,G)+path('M14 16Q32 10 50 16L56 57Q32 44 8 57Z',C,D,2)+L('M14 21H50M11 45H53M29 22V45M35 22V45',G,2)+seq(3,i=>Q(20,27+i*6,2.7,G)+Q(44,27+i*6,2.7,G));break
+ case '药罐':fig=path('M13 18H51L46 27Q60 37 51 54Q31 63 13 54Q5 37 18 27Z',C,D,2)+B(8,14,48,7,G)+B(22,7,20,7,W)+B(9,24,46,3,P)+Q(32,41,12,P)+L('M32 34V49M25 42H39M27 35L37 48',R,2.4);break
+ case '墨水':fig=B(14,22,36,37,D)+B(21,10,22,16,D)+B(18,6,28,10,G)+B(17,30,30,19,P)+L('M22 35H29M22 40H26M21 54H31',T)+path('M38 31Q26 46 38 46Q50 46 38 31Z',D);break
+ case '蜡绳':fig=Q(32,32,26,W)+Q(32,32,20,G)+Q(32,32,15,W)+Q(32,32,10,G)+Q(32,32,5,D)+L('M11 18Q29 3 48 18Q60 30 47 45L61 59',P,4);break
+ case '竹节':fig='<g transform="rotate(32 32 32)">'+B(19,5,26,54,C)+B(23,8,6,44,T)+B(16,31,32,6,G)+B(17,5,30,6,P)+B(21,6,22,4,D)+'</g>';break
+ case '山茶':return object('茶',placed)
+ case '热饭':return object('饭',placed)
  case '茶饼':fig=Q(32,34,26,D)+Q(32,31,26,W)+Q(32,31,21,P)+Q(32,31,15,C)+B(27,11,10,40,R)+L('M30 19H34M32 17V26M30 25L34 21M30 32H34M30 37H34M32 33V43',P,1.4);break
  case '铜片':fig=path('M6 45L15 25L43 12L51 16L59 37L33 52Z','#c27a51',D,2)+path('M6 45L15 25L29 29L33 52Z',G,D,2)+path('M15 25L43 12L51 16L29 29Z',P,D,2)+L('M36 37L48 31M38 43L50 37',P,2);break
  case '青石':fig=path('M5 42L16 21L37 12L55 26L59 43L40 53H16Z',C,D,2)+path('M16 21L34 33L37 12Z',P)+path('M5 42L34 33L16 21Z',T)+path('M34 33L55 26L59 43L40 53Z','#35515e')+L('M15 35L33 39L46 32',P,2);break
@@ -58,7 +78,7 @@ function object(v,placed=false){
  case '牛皮纸':fig=path('M8 11H44L56 22V58H8Z','#bf874e',D,2)+path('M44 11L56 22H44Z',G,D,2)+L('M8 35H55M29 12V58',P)+Q(29,35,6,R);break
  case '竹纸':fig=seq(3,j=>B(5+j*4,25-j*5,43,33,D)+B(6+j*4,26-j*5,41,31,P))+L('M19 21V42M23 21V42M28 21V42',T,1.5);break
  case '木料':fig=seq(3,j=>B(5+j*4,44-j*15,44,13,W)+B(6+j*4,44-j*15,38,10,G)+Q(49+j*4,50-j*15,6,'#ebb97b')+L('M'+(10+j*4)+' '+(49-j*15)+'h15',W));break
- case '点名带':fig=object('磁带')+B(8,15,49,6,R)+B(30,40,9,10,P);break
+ case '点名带':fig=Q(32,32,28,D)+Q(32,32,24,T)+seq(3,i=>'<g transform="rotate('+120*i+' 32 32)">'+Q(32,17,7,D)+'</g>')+Q(32,32,6,G)+B(37,44,21,9,R)+L('M41 48H54',P);break
  case '第十三张照':fig=B(8,5,48,55,P)+B(12,9,40,40,D)+Q(32,24,9,T)+path('M16 45Q32 17 48 45Z',T)+B(37,52,11,4,R);break
  case '留春园戏票':fig=B(11,3,42,58,R)+B(15,6,34,52,P)+group(17,10,.64,seal('听',R))+seq(6,i=>B(16+5*i,44,3,2,W))+B(24,49,16,5,R);break
  case '松脂':fig=path('M6 48L19 17L34 7L42 25L54 21L60 46L38 57L16 55Z','#bd7137',D,2)+path('M19 18L32 10L28 36L12 44M39 39L52 26L56 43Z',G);break
@@ -67,9 +87,11 @@ function object(v,placed=false){
  case '灯':fig=B(19,54,29,6,D)+B(30,29,7,28,G)+path('M13 30Q17 5 34 8Q53 9 56 30Z',C,D,2)+B(12,28,45,5,G)+Q(34,33,5,'#ffec93')+L('M49 32V48',G,1.3)+Q(49,50,2,G);break
  case '铜壶':fig=Q(46,37,11,G)+Q(46,37,7,D)+L('M17 29C13 -2 48 -2 44 29',D,4)+path('M17 29L6 20L1 21L11 39L14 44Q14 61 43 55Q59 48 45 26Z',G,D,2)+path('M19 48H49L43 54H25Z',W)+B(15,24,32,5,P)+Q(31,21,4,W);break
  case '茶':case '茶盏':case '饭':case '蓝边碗':fig=(v==='饭'?Q(31,32,18,P):'')+path('M5 30H59Q52 55 39 55H24Q9 50 5 30Z',P,D,2)+B(20,54,24,4,C)+B(6,30,52,4,C)+L('M15 42Q22 36 32 45T49 39',C)+ (v==='茶'?B(10,28,44,4,W)+(placed?'':L('M24 23Q29 19 24 14T25 6M36 21Q42 16 37 10',P)):'');break
- case '蜡绳':case '线轴':fig=B(17,12,30,44,R)+B(12,8,40,6,G)+B(12,53,40,6,G)+seq(8,i=>L('M19 '+(19+4*i)+'l26 -3','#edab82',1.2))+L('M46 35Q49 59 61 53',R,3);break
- case '座钟':case '罗盘':fig=B(13,44,38,10,W)+B(8,52,48,6,D)+dial+(v==='座钟'?L('M32 17V28L41 33'):path('M21 39L29 24L43 17L35 32Z',R,D))+Q(32,28,2,R);break
- case '镜片':case '妆镜':fig=B(29,35,6,25,W)+Q(32,25,21,G)+Q(32,25,17,T)+L('M21 27L34 14M25 33L38 20',P,3)+(v==='妆镜'?B(12,55,40,5,D):'');break
+ case '线轴':fig=B(17,12,30,44,R)+B(12,8,40,6,G)+B(12,53,40,6,G)+seq(8,i=>L('M19 '+(19+4*i)+'l26 -3','#edab82',1.2))+L('M46 35Q49 59 61 53',R,3);break
+ case '座钟':fig=B(13,44,38,10,W)+B(8,52,48,6,D)+dial+L('M32 17V28L41 33')+Q(32,28,2,R);break
+ case '罗盘':fig=path('M21 3H43L61 21V43L43 61H21L3 43V21Z',W,D,2)+Q(32,32,25,G)+seq(8,i=>'<g transform="rotate('+45*i+' 32 32)">'+L('M27 11H37M28 15H36',D,2)+'</g>')+Q(32,32,13,P)+path('M20 44L28 28L44 20L36 36Z',R,D)+Q(32,32,3,D);break
+ case '镜片':fig=L('M32 33L52 56',D,8)+L('M32 33L52 56',W,5)+Q(26,25,21,G)+Q(26,25,17,T)+L('M15 27L28 14M19 33L32 20',P,3);break
+ case '妆镜':fig=B(9,27,5,29,W)+B(50,27,5,29,W)+B(5,54,54,6,D)+Q(32,26,21,G)+Q(32,26,17,T)+L('M21 27L34 14M25 33L38 20',P,3)+Q(11,28,4,R)+Q(53,28,4,R);break
  case '相机':fig=B(4,21,56,32,D)+B(17,14,19,10,D)+B(5,21,54,9,T)+Q(31,37,14,G)+Q(31,37,10,D)+Q(29,34,4,'#7caaa8')+B(46,24,9,4,D)+B(10,17,5,4,R);break
  case '收音机':fig=L('M12 22V13H53V26M45 13L55 3',D)+B(3,22,58,34,D)+B(5,24,54,28,v==='磁带'?T:W)+Q(19,38,10,D)+Q(19,38,5,P)+(v==='磁带'?Q(44,38,10,D)+Q(44,38,5,P):B(32,28,22,7,P)+seq(5,j=>B(33+j*4,39,2,9,G)));break
  case '曲尺':fig=path('M7 8H19V44H58V56H7Z',G,D,2)+seq(7,j=>rect(22+j*5,45,1.4,6,W));break

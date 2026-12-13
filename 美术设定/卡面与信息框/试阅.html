@@ -1046,7 +1046,14 @@ function art(c){
  }
  if(c.type==='心得'){
    a=group('opacity=".15"',rep(10,j=>line('M-10 '+j*13+'L110 '+(j*13-30),ivory,3)))
-   a+=group('transform="rotate('+(i===4?10:-9)+' 50 50)"',path('M30 18H69L80 30V86L69 84L53 87L31 84Z','#553323')+path('M25 14H65L76 26V80L65 78L48 82L25 79Z',ivory)+path('M65 14V27H76Z',gold)+line('M33 23h21M33 29h10M33 68h16M33 73h12','#955134',2)+rect(59,64,10,10,rust)+line('M62 67h5v4',ivory,1.2)+(i===4?line('M31 49h5l4-8 4 17 5-24 5 26 5-19 4 8h6',ink,2.5):line('M33 36l17 15 16-16M33 61l17-10 15 9M50 35v25',ink,2.3)+circ(50,50,5,rust)))+star(85,71)
+   const studyMark={
+    4:line('M31 49h5l4-8 4 17 5-24 5 26 5-19 4 8h6',ink,2.5)+line('M36 58L62 36',rust,3),
+    5:line('M33 36l17 15 16-16M33 61l17-10 15 9M50 35v25',ink,2.3)+circ(50,50,5,rust),
+    29:circ(38,49,6,ink)+line('M45 37Q59 49 45 61M53 36Q68 49 53 62M61 35Q76 49 61 63',rust,3),
+    30:path('M31 61Q60 57 42 49Q32 41 54 34Q39 43 51 49Q72 58 51 62Z','#347777')+drop(60,42,.66,ink),
+    31:path('M30 35H70L64 42H36Z',ink)+drop(43,51,.7,rust)+drop(57,56,.66,'#287775')+line('M33 62H67',ink,2)
+   }
+   a+=group('transform="rotate('+(i===4?10:-9)+' 50 50)"',path('M30 18H69L80 30V86L69 84L53 87L31 84Z','#553323')+path('M25 14H65L76 26V80L65 78L48 82L25 79Z',ivory)+path('M65 14V27H76Z',gold)+line('M33 23h21M33 29h10M33 68h16M33 73h12','#955134',2)+rect(59,64,10,10,rust)+line('M62 67h5v4',ivory,1.2)+studyMark[i])+star(85,71)
  }
  if(c.type==='回忆'){
    a=group('opacity=".15"',rep(5,j=>line('M0 '+(15+16*j)+'Q20 '+(5+16*j)+' 50 '+(15+16*j)+'T100 '+(15+16*j),ivory,1.4)))
@@ -1058,10 +1065,16 @@ function art(c){
    if(i===19)a+=circ(50,50,34,ivory)+path('M19 58Q29 38 38 58V78H31ZM60 58Q71 42 79 58L72 77H60Z',ink)+circ(32,43,8,ink)+circ(67,43,8,ink)+line('M50 15v70M16 50h68',bg,4)
  }
  if(c.type==='书卷'){
-   a=rect(0,0,100,100,bg)+line('M12 0V100M18 0V100M92 0V100',ink,2)+rep(4,j=>line('M1 '+(8+27*j)+'h14',ivory,2))+rect(24,7,63,86,ivory)+rect(25,8,61,84,bg)+rect(61,9,21,66,ivory)+rect(67,64,10,8,rust)+line('M69 69h6v-3',ivory,1)+group('transform="translate(29 44) scale(.27)" fill="currentColor" color="'+gold+'"',aff.find(v=>v[0]===c.aspect[0])[4])+line('M23 79Q32 69 44 79T68 79T90 79M23 84Q32 74 44 84T68 84T90 84',gold,1.5)
+   const bookplate={
+    10:drop(43,45,1.35,gold)+water(43,61,14,ivory),
+    11:group('transform="translate(43 49)"',rep(4,n=>group('transform="rotate('+n*90+')"',path('M-10-15H10L3-6H-3Z',gold))))+circ(43,49,4,ivory),
+    20:group('transform="rotate(-16 43 49)"',rect(29,38,28,21,ivory)+rect(32,40,22,14,ink)+circ(42,45,4,gold)+path('M33 54Q40 43 50 54Z',gold)),
+    28:line('M28 34Q42 40 56 34M30 39H54',gold,2.8)+drop(35,49,.55,ivory)+drop(50,47,.52,gold)+drop(43,59,.65,ivory)
+   }
+   a=rect(0,0,100,100,bg)+line('M12 0V100M18 0V100M92 0V100',ink,2)+rep(4,j=>line('M1 '+(8+27*j)+'h14',ivory,2))+rect(24,7,63,86,ivory)+rect(25,8,61,84,bg)+rect(61,9,21,66,ivory)+rect(67,64,10,8,rust)+line('M69 69h6v-3',ivory,1)+bookplate[i]+line('M23 79Q32 69 44 79T68 79T90 79M23 84Q32 74 44 84T68 84T90 84',gold,1.5)
    a+=Array.from(c.name).map((t,j)=>'<text x="71" y="'+(22+12*j)+'" text-anchor="middle" fill="'+ink+'" font-size="12" font-weight="bold">'+t+'</text>').join('')
  }
- if(i===12||i===25||i===26)a+=line('M50 0V24',rust,5)+line('M45 12l9 6m-9 0 9-6',ivory,2)+bells(gold,ink)+line('M47 79l-6 14m9-14v15m3-15 5 13','#ff8a53',3)+star(80,29)
+ if(i===12)a+=line('M50 0V24',rust,5)+line('M45 12l9 6m-9 0 9-6',ivory,2)+bells(gold,ink)+line('M47 79l-6 14m9-14v15m3-15 5 13','#ff8a53',3)+star(80,29)
  if(i===13)a+=path('M47 67Q31 30 84 15Q84 50 47 67Z',mint,ink,2)+path('M46 79Q10 76 14 33Q51 42 46 79Z','#9dba6b',ink,2)+line('M42 92Q46 56 74 28M44 79L23 49M58 48L70 45M37 68L26 66',ivory,2.6)
  if(i===14)a+=path('M24 66L29 37L43 45L53 19L69 25L71 53L79 44L84 67Z',rust,ink,2.5)+path('M29 37L39 63H23ZM53 19L51 61L42 46ZM69 25L57 58L71 51Z','#ff9b6b')+path('M13 63H89L73 82H29Z',ivory,ink,2)+line('M24 72H79',bg,3)
  if(i===15)a+=path('M11 78H89L76 85H26Z',gold,ink,2)+path('M15 47H85Q76 73 60 74V78H39V74Q23 70 15 47Z',ivory,ink,2)+line('M24 54Q46 66 75 54M33 64Q50 72 67 64',bg,2)+path('M20 45Q28 33 46 32L42 23H58L54 32Q72 33 80 45Z',ivory,ink,2)+line('M28 39H72',bg,2)+[[73,24],[85,36],[23,67],[13,77]].map(([x,y])=>group('transform="translate('+x+' '+y+')"',circ(4,0,4,gold)+circ(-4,0,4,gold)+circ(0,4,4,gold)+circ(0,-4,4,gold)+circ(0,0,2,rust))).join('')
@@ -1069,7 +1082,11 @@ function art(c){
  if(i===22)a+=path('M12 73L18 37L61 16L84 26L89 56L42 84Z','#ca884b',ink,2)+path('M12 73L18 37L45 47L42 84Z',ivory,ink,2)+line('M45 47L84 26M52 56L80 43M52 66L72 57M21 57L37 63M20 65L36 71','#905936',3)
  if(i===23)a+=path('M12 70L24 40L68 19L79 25L91 56L52 82Z','#bb6a41',ink,2)+path('M12 70L24 40L45 46L52 82Z',gold,ink,2)+path('M24 40L68 19L79 25L45 46Z',ivory,ink,2)+line('M57 53L75 43M59 64L80 52','#faac60',3)
  if(i===24)a+=path('M9 66L27 29L60 18L87 41L91 67L62 82H25Z','#729b9d',ink,2)+path('M27 29L56 52L60 18Z',ivory)+path('M9 66L56 52L27 29Z',mint)+path('M56 52L87 41L91 67L62 82Z','#294e58')+line('M23 56L52 61L72 49',ivory,2)
- if(i===25)a+=line('M35 3V31M65 3V31',gold,3)
+ if(i===25)a+=line('M50 1V16M20 24L50 12 80 24M26 26V58M50 26V84M74 26V58',ivory,3)+rect(15,22,70,6,ink)+rep(3,j=>rect(20+j*24,33,12,j===1?39:28,gold)+line('M'+(23+j*24)+' 36v20',ivory,2))+circ(50,83,9,mint)+line('M5 69Q18 61 31 69M68 73Q83 67 95 73',ivory,2)
+ if(i===26){
+   if(c.name==='听泉术')a+=hill+path('M39 100Q76 83 48 78Q17 66 54 45Q32 64 63 72Q103 84 60 100Z',ivory)+drop(51,32,1.45,gold)+star(74,38)
+   else a+=circ(50,50,9,gold)+rep(3,j=>line('M'+(35-8*j)+' '+(34-6*j)+'q-20 '+(16+6*j)+' 0 '+(32+12*j)+' M'+(65+8*j)+' '+(34-6*j)+'q20 '+(16+6*j)+' 0 '+(32+12*j),j===1?mint:ivory,4))+line('M50 10V32M50 68V90',gold,3)
+ }
  return '<svg class="art" viewBox="0 0 100 100" aria-hidden="true" style="background:'+bg+'">'+a+'</svg>'
 }
 

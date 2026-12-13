@@ -558,9 +558,50 @@ async function permanentMemory(p, { click, ev }) {
   console.log('mock 3rd book, lesson substitution OK')
 }
 
+async function illustrations(p, { go, ev }) {
+  await go('牌谱.html')
+  const index = await ev(() => {
+    // 排除文字、底纸、相性印与颜色。仅换色、换数字、换名称的主图会判重。
+    const seen = new Map()
+    const count = kinds.map(() => 0)
+    for (const t of cards) {
+      count[t.cat]++
+      let mark
+      if (t.cat === 0) mark = face(t.person)
+      else if (t.cat === 3) mark = cardPrint.covers[t.name]
+      else if ([4, 5, 6].includes(t.cat)) {
+        mark = itemPicture(t)
+        if (mark === object('未收录')) throw Error('使用默认物件图 ' + t.name)
+      } else mark = cardPrint.sets[t.cat]?.[t.name]
+      if (!mark || !art(t, true).includes(mark)) throw Error('没有显示专属图案 ' + t.name)
+      const shape = mark.replace(/(stroke|fill)="[^"]*"/g, '')
+      if (seen.has(shape)) throw Error('主图重复 ' + t.name + ' / ' + seen.get(shape))
+      seen.set(shape, t.name)
+    }
+    return count
+  })
+  assert.deepEqual(index, [5, 4, 25, 25, 40, 15, 6, 89, 46])
+  for (const [i, n] of index.entries()) {
+    await p.locator('nav button[value="' + i + '"]').click()
+    assert.equal(await p.locator('#gallery figure svg').count(), n)
+  }
+  await p.getByRole('searchbox').fill('听雨轩')
+  assert(await p.locator('#gallery').innerText().then((s) => s.includes('听雨辨律法')))
+  await p.goto(local('美术设定/卡面与信息框/试阅.html'))
+  const sample = await ev(() => {
+    const all = [...cards, { ...cards[26], name: '听泉术', aspect: '脉1' }]
+    return new Set(all.map((v) =>
+      art(v).replace(/<text.*?<\/text>/g, '').replace(/#[\da-f]{6}/gi, '')
+    )).size
+  })
+  assert.equal(sample, 34)
+  console.log('牌谱九类主图去重、按出处查找、听雨轩两种开枝通过')
+}
+
 async function main() {
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' })
   try {
+    await run(browser, true, illustrations)
     await run(browser, true, hall)
     await run(browser, true, tavern)
     await run(browser, false, mock)

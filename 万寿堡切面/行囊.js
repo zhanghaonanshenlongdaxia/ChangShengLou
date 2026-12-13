@@ -77,25 +77,22 @@ function size(t){
 }
 const sign=(txt,x,y,fs,color)=>`<text x="${x}" y="${y}" font-family="STZhongsong,SimSun" font-size="${fs}" text-anchor="middle" fill="${color}">${txt}</text>`
 function art(t,large=false,card=true){
- let body='',box='0 0 64 64',type=t.attr||'和'
+ let body='',box='0 0 64 64'
  if(t.cat===3){let f=large?'front':t.form;box=f==='spine'?'0 0 20 66':f==='flat'?'0 0 66 15':'0 0 50 66';body=tome(t.source,f)}
  else if(t.cat===0){
  box='0 0 66 84';body=rect(1,1,64,82,'#e1c999',5)+rect(4,4,58,76,'#314750',4)+group(4,6,.9,face(t.person))+sign(t.person?roster[t.person][0]:'自己',33,74,12,'#f8eaca')
- }else if(t.cat===8){
+ }else if([1,2,7,8].includes(t.cat)){
  box='0 0 60 78'
- body=rect(2,2,56,74,'#a85d36',4)+rect(6,5,48,68,'#f1deb3',2)+rect(9,8,42,62,cardColors[attrs.indexOf(type)]||'#515d74')+group(13,11,.70,seal(type))+sign('心得',30,61,13,'#fff0c8')
- }else if([1,2,7].includes(t.cat)){
- box='0 0 60 78'
- let color=cardColors[attrs.indexOf(type)]||'#515d74'
- body=rect(1,1,58,76,'#d7c08d',4)+rect(3,3,54,72,color,3)+rect(6,6,48,66,'#eedcae',2)+rect(7,7,46,64,color)+group(11,10,.79,seal(type))+
- (t.cat===2?rect(4,61,52,2,'#cdac77')+sign('术 '+(t.lv||1),30,58,12,'#f1e7c7'):t.cat===1?sign(type+' 二',30,62,13,'#fff5d5'):sign('忆 '+(t.points||1),30,62,14,'#f7d8a0'))
-  }else if(card&&t.cat===4){
+ body=cardPrint.draw(t)
+ }else if(card&&t.cat===4){
  box='0 0 64 82'
- body=rect(1,1,62,80,'#b49763',3)+rect(3,3,58,76,'#ebdfbf',2)+rect(5,5,54,55,'#c7c6a9')+group(6,7,.8,object(t.icon||t.name))+rect(5,60,54,17,'#3a5250')+sign(t.brew?t.brew.attr+' '+t.brew.points+' · '+t.brew.remaining+'盏':t.attr?'工具 · '+t.attr:t.source!==undefined?rooms[t.source].name:'日用',32,72,10,'#ffeaca')
- if(t.attr)body+=rect(43,3,18,18,cardColors[attrs.indexOf(t.attr)],2)+group(45,5,.29,seal(t.attr))
+ body=rect(1,1,62,80,'#b49763',3)+rect(3,3,58,76,'#ebdfbf',2)+rect(5,5,54,55,'#c7c6a9')+group(6,7,.8,itemPicture(t))+rect(5,60,54,17,'#3a5250')+sign(t.brew?t.brew.attr+' '+t.brew.points+' · '+t.brew.remaining+'盏':t.attr?'工具 · '+t.attr:t.source!==undefined?rooms[t.source].name:'日用',32,72,10,'#ffeaca')
+ const sourceMark=rooms[t.source]?.attr
+ if(sourceMark)body+=rect(46,4,14,14,'#b94936',1)+group(47,5,.25,seal(sourceMark))
+ else if(t.attr)body+=rect(43,3,18,18,cardColors[attrs.indexOf(t.attr)],2)+group(45,5,.29,seal(t.attr))
  }else{
  let icon=t.icon||t.name
- body=object(icon,!card)
+ body=itemPicture(t,!card)
  if(t.empty||t.brew){const q=t.brew||t;body+=rect(29,0,34,17,cardColors[attrs.indexOf(q.attr)],3)+sign(t.brew?q.remaining+'盏':q.attr+' '+q.points,46,13,12,'#fff4c9')}
  if(!card){
   if(icon==='香炉')body+=vapor(32,23,1.12,true)

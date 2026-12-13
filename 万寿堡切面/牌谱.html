@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>长生楼 · 百物牌谱</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#faeccb;background:#142b2e;font:16px/1.5 "STZhongsong",SimSun,serif}
+main{width:min(1210px,96%);margin:auto;padding:22px 0}
+header,nav,header div{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{justify-content:space-between;color:#f7d99d;border-bottom:1px solid #86795d;padding:0 12px 14px}
+h1{font-size:27px;font-weight:400;letter-spacing:.2em;margin:0}
+b{background:#a84433;color:#ffe8bc;font:17px/1.05 KaiTi,serif;text-align:center;padding:5px;border:2px solid #f3bb84;outline:1px solid #a93c2f}
+a{color:#f3cb8b;text-decoration:none}a:hover{text-decoration:underline}
+button,input{font:inherit;color:inherit;background:transparent;border:none}
+nav{padding:10px 0 16px;gap:4px}
+button{border-bottom:2px solid transparent;cursor:pointer;padding:7px 10px}
+button[aria-pressed=true],button:hover{border-color:#f5c670;background:#263f3e;color:#ffe0a2}
+small{font:12px system-ui;color:#b8c2ad;margin-left:6px}
+input{margin-left:auto;width:155px;border-bottom:1px solid #86795d;padding:5px}
+input::placeholder{color:#b4b99e}
+section{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:5px 1px;border-block:1px solid #806c50;padding:12px 2px;background:#1a3436}
+figure{margin:0;text-align:center;padding:11px 1px 6px}
+figure:hover{background:#284546}
+svg{display:block;width:88px;height:107px;margin:0 auto 9px}
+figcaption{font-size:15px;line-height:1.45}
+figcaption small{display:block;color:#a9c5b9;margin:3px 0 0}
+footer{padding:12px 5px;color:#c5b996;font-size:14px}
+@media(max-width:770px){nav{gap:0}button{padding:6px}section{grid-template-columns:repeat(auto-fill,minmax(102px,1fr))}figcaption{font-size:13px}input{width:120px}}
+</style>
+<main>
+<header><div><b>長生<br>樓印</b><h1>百物牌谱</h1></div><div><a href="图录.html">房间图录</a>　<a href="入堡.html">回到山居　→</a></div></header>
+<nav aria-label="按类别看牌"></nav>
+<section id="gallery"></section>
+<footer>此册收录试玩版的图样，含尚未开门的房间。相同物件同图，技艺展示初始等级。</footer>
+</main>
+<script src="楼册.js"></script><script src="器物.js"></script><script src="牌绘.js"></script>
+<script src="行囊.js"></script><script src="工位.js"></script><script src="日用.js"></script>
+<script src="研习.js"></script><script src="游览.js"></script><script src="山下.js"></script><script src="日课.js"></script>
+<script>
+const cards = []
+function entry(cat,name,by,props={}){
+  if(cards.some(v=>v.cat===cat&&v.name===name&&(cat!==4||v.source===props.source)))return
+  cards.push({cat,name,by,...props})
+}
+roster.forEach(([n,job],person)=>entry(0,person?n:job,person?job:'山居',{person}))
+attrs.forEach((attr,i)=>entry(1,attr,['辨认真伪','拆合器物','分辨余响','化解相冲'][i],{attr}))
+for(const r of rooms){
+  const q=bookPlan(r.id), source=r.id, attr=r.attr
+  entry(2,r.skill,r.name,{attr,lv:1})
+  entry(3,r.book,r.name,{source})
+  entry(4,r.artifact,r.name+' · 原物',{source})
+  for(const p of q.pages)entry(8,p.name,rooms[p.lesson].skill,{attr})
+  entry(7,q.memory,'《'+r.book+'》',{attr,points:q.points})
+  entry(7,memoryName(source),r.artifact,{attr})
+}
+for(const t of Object.values(init().items))if([4,5,6].includes(t.cat))
+  entry(t.cat,t.name,t.cat===4?'随身器具':kinds[t.cat],t)
+for(const [station,need,item] of Object.values(stations))entry(4,item,station,{story:true})
+for(const {name:by,recipes} of Object.values(workshops))for(const r of recipes)
+  entry(r.food?6:4,r.name,by,r)
+for(const v of village)for(const [name] of v[8]||[])if(!cards.some(t=>t.name===name))entry(5,name,v[0])
+for(const v of wilds)for(const name of v[5])entry(5,name,v[0])
+for(const [name,[memory,attr]] of Object.entries(objectThoughts))entry(7,memory,name,{attr})
+for(const [title,verb,memory,attr] of Object.values(furnishing))entry(7,memory,title,{attr})
+for(const [title,attr,memory] of Object.values(teaHouses))entry(7,memory,title,{attr})
+for(const t of cards.slice()){
+  const m=researchOf(t)
+  if(m)entry(7,m.name,t.name,{attr:m.attr})
+}
+const nav=document.querySelector('nav')
+const filter=document.createElement('input')
+filter.type='search'
+filter.placeholder='查找牌名或出处'
+filter.setAttribute('aria-label',filter.placeholder)
+let category=2
+function refresh(){
+  for(const btn of nav.querySelectorAll('button'))btn.setAttribute('aria-pressed',+btn.value===category)
+  const q=filter.value.trim()
+  const list=cards.filter(t=>q?(t.name.includes(q)||t.by.includes(q)):t.cat===category)
+  $('gallery').innerHTML=list.map(t=>'<figure>'+art(t,true)+'<figcaption>'+t.name+'<small>'+t.by+'</small></figcaption></figure>').join('')||'<figure>未查到此牌</figure>'
+}
+for(const i of [2,8,7,1,0,3,4,5,6]){
+  const btn=document.createElement('button')
+  btn.value=i
+  btn.innerHTML=kinds[i]+'<small>'+cards.filter(t=>t.cat===i).length+'</small>'
+  btn.onclick=()=>{category=i;filter.value='';refresh()}
+  nav.append(btn)
+}
+filter.oninput=refresh
+nav.append(filter)
+refresh()
+</script>
+</html>

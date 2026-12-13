@@ -171,7 +171,7 @@ function folioPanel(){
  cmd((known?'重读':'开始研读')+' · '+cost+' 分','readFolio()','yes',score<need)
  const hint=known?'重读只重温「'+plan.memory+'」，不再获得心得。':'首读得 '+plan.rank+' 页心得。自带一分，同相牌各省十分。属性用后疲劳，放入的回忆会消耗。'
  const checks=paperMark(r.attr)+' '+score+' / '+need+(score<need?'　缺 '+(need-score)+' 点':'')+'　'+paperMark('回忆')+plan.memory+paperMark(r.attr,plan.points)
- const context={...roomPaper(r),title:'《'+r.book+'》 · '+plan.rank+' 级',body:(known?'首读心得已领完。':'首读心得　'+plan.pages.map(p=>p.name).join('、')+'。')+'<br>回忆　'+plan.memory+' · '+plan.rare+' · '+(plan.long?'一季':'一日'),by:r.name+' · '+(known?'已读':'初读需 '+r.attr+' '+need),marks:paperMark('书卷')+paperMark('回忆')+paperMark(r.attr,plan.points)}
+ const context={img:art(t,true),title:'《'+r.book+'》 · '+plan.rank+' 级',body:(known?'首读心得已领完。':'首读心得　'+plan.pages.map(p=>p.name).join('、')+'。')+'<br>回忆　'+plan.memory+' · '+plan.rare+' · '+(plan.long?'一季':'一日'),by:r.name+' · '+(known?'已读':'初读需 '+r.attr+' '+need),marks:paperMark('书卷')+paperMark('回忆')+paperMark(r.attr,plan.points)}
  paperWindow({title:'研读 · '+r.book,icon:'书卷',copy:r.text.replace(/\n+/g,'<br>'),hint,slots,checks,controls:ctrls,context})
 }
 function takeFromRoom(id){
