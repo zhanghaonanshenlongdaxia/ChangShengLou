@@ -1,0 +1,15 @@
+:root,[data-style="0"]{--a:#e1d8bc;--b:#233b3d;--c:#4d6964;--d:#b79b70;--e:#a3afa0;--f:#e6e5d6;--g:#efd598;--p:#f7edce;--j:#ab513e;--sun:#d48664;--hill:#9cb7b5;--mist:#c4cdc0;--water:#bed1c6;--recess:#365151}
+[data-style="0"] .era0{--a:#e2d9bf;--c:#67837c;--b:#344c4f;--e:#9db6a8;--d:#b4a07b;--recess:#46625f}
+[data-style="0"] .era1{--a:#e3ddcc;--b:#344152;--c:#5a7180;--e:#9eafba;--j:#985a43;--d:#b6a075;--recess:#465661}
+[data-style="0"] .era2{--a:#ebddbc;--b:#503a34;--c:#80574b;--e:#c7ae92;--j:#a54031;--d:#b5995d;--recess:#563931}
+[data-style="1"]{--a:#23364b;--b:#101e31;--c:#384f63;--d:#bda165;--e:#34455c;--f:#3d566d;--g:#ffe0a2;--p:#b5c8cb;--j:#b05843;--sun:#f6dfa3;--hill:#5e8290;--mist:#9faeab;--water:#77929b;--recess:#1c293f}
+[data-style="1"] .era2{--a:#483044;--e:#664355;--c:#705364}
+[data-style="1"] .era1{--a:#2d4853;--e:#315c60;--c:#456966}
+[data-style="2"]{--a:#f6e8cb;--b:#642b2a;--c:#b45243;--d:#d59267;--e:#e3b092;--f:#fff4d6;--g:#f0bb78;--p:#fdf3cf;--j:#b83a30;--sun:#c63d30;--hill:#d7956b;--mist:#f2c99e;--water:#e9bb8f;--recess:#853832}
+[data-style="2"] .era1{--c:#597269;--e:#bdc4a4;--b:#3c4740;--recess:#383e37}
+[data-style="2"] .era2{--c:#b75438;--a:#ebd3a9;--e:#e6b07f}
+.stars,.paper{display:none}[data-style="1"] .stars,[data-style="2"] .paper{display:block}
+*{box-sizing:border-box}body{margin:0;background:#172a2c;color:#faf0d7;font:16px/1.6 "STZhongsong","STSong","SimSun",serif}
+button,select{font:inherit;color:inherit;border:none;cursor:pointer;background:none}button:focus-visible{outline:2px solid #db994d;outline-offset:3px}button:hover{color:#fada96}button:disabled{opacity:.42;cursor:default}
+svg{display:block;width:100%;height:100%;overflow:visible}
+

@@ -1,0 +1,28 @@
+# 本地编辑器与系统缓存
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+*.tmp
+*.log
+*.bak
+
+# 私有配置
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# 浏览器测试输出与本地依赖
+node_modules/
+playwright-report/
+test-results/
+
+# 本地打包副本。原稿和可编辑资源直接跟踪
+/美术设定/十六相性初稿.zip
+/美术设定/相性与技艺提案.zip
+/长生楼游戏策划案.docx
+/长生楼游戏策划案-v0.3.docx

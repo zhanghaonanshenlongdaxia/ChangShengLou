@@ -1,0 +1,199 @@
+function table(id,wall){
+ let r=rooms[id];if(!available(r)||has(id)||wall===S.seals.includes(r.e)||!wall&&!S.puzzles.includes(id))return
+ active={kind:'door',id,wall,slots:['开门人','手艺','属性','工具','食物','饮品'],put:Array(6).fill(null)}
+ tableDraw()
+}
+function slotFor(t){
+ if(!active||!t)return -1
+ if(active.kind==='tavern')return t.cat===1&&t.tired?0:-1
+ if(restNeeded(t))return -1
+ if(active.kind==='read')return t.attr===rooms[active.id].attr?({1:1,2:2,7:3})[t.cat]??-1:-1
+ if(active.kind==='talk')return [4,5,6].includes(t.cat)?0:-1
+ if(active.kind==='trip')return t.cat===0?0:t.cat===4&&t.attr===wilds[active.id][1]?1:-1
+ if(active.kind==='echo')return t.name===active.slots[0]?0:-1
+ if(active.kind==='work'){
+  const j=workRecipe(active.id,active.n)
+  return j&&t.cat===5?j.needs.indexOf(t.name):-1
+ }
+ if(t.cat===4&&t.attr)return 3
+ if(t.cat===6)return (t.food||t.icon)==='饭'?4:5
+ return ({0:0,1:2,2:1})[t.cat]??-1
+}
+function returnTable(){if(active)tableDraw();else closeSheet()}
+function tableDraw(){
+ if(active.kind==='tavern')return tavernPanel()
+ if(active.kind==='read')return folioPanel()
+ if(active.kind==='talk')return talkPanel()
+ if(active.kind==='trip')return tripPanel()
+ if(active.kind==='work')return workPanel(active)
+ let a=active,r=rooms[a.id],wall=a.wall,door=a.kind==='door',x=door?tally(r,wall,a.put):null
+ if(a.kind==='echo')return echoPanel(a)
+ if(!door)return
+ const can=x.pass
+ let h=''
+ h+=heading((wall?eras[r.e]+'　界门':r.name)+'　／　'+r.attr+' '+x.total+' / '+x.need,
+ wall&&r.e?'可提前试门。前区每一组书物合印 ＋2，开门人及随身增益最多 10 点。':'先放一位开门人，主角或受邀的帮手均可。强化卡与工具需同门上属性相合。')
+ h+=`<div class="meter"><div style="width:${Math.min(100,x.total/x.need*100)}%"></div></div><div class="pair"><div>${r.e?'前区根基 '+x.base+'　':''}${!a.put[0]?'请放入开门人':can?'门闩松动，可以开了':'还差 '+(x.need-x.total)+' 点'}${wall&&r.e?'　'+eras[r.e-1]+' '+countEra(r.e-1)+'/8 组':''}</div><div>${cmd('看合印','ledger()')}</div></div>`
+ h+='<div class="slots">'+a.slots.map((n,j)=>`<div class="slot" data-slot="${j}">${a.put[j]?itemBtn(fetchItem(a.put[j]),'slot')+'<small>＋'+x.nums[j]+'</small>':n}</div>`).join('')+'</div>'
+ h+=`<div class="pair"><div>饭茶用完消耗，出力的属性牌疲劳至明晨。</div>${cmd(wall?'开启界门':'开门','resolveTable()','yes',!can)}</div>`
+ let list=owned().filter(t=>slotFor(t)>=0&&!a.put.includes(t.id))
+ list=list.filter(t=>![1,2,4].includes(t.cat)||t.attr===r.attr)
+ let rows=[];for(let t of list.sort((a,b)=>slotFor(a)-slotFor(b))){
+ let q=rows.find(p=>p.t.name===t.name&&p.t.cat===t.cat)
+ if(q)q.n++;else rows.push({t,n:1})
+ }
+ h+='<div class="loose">'+rows.map(q=>itemBtn(q.t,'pool',q.n)).join('')+'</div>'
+ h+='<p class="by">只列能用于这扇门的牌。读书得技艺，查验原物得回忆。点技艺开枝，选一张缺的属性牌。'+(wall?'界门与内部房门各开一次。':'')+'</p>'
+ dialog(h,true)
+}
+function place(id,to=-1){
+ if(!active)return
+ const t=fetchItem(id),slot=slotFor(t)
+ if(slot<0&&t?.tired)return notice('此牌已疲劳，明早恢复，或去乌溪镇听雨酒馆歇脚。')
+ if(slot<0)return notice('这件物品用不上')
+ if(to!==-1&&slot!==to){notice('试试放进「'+active.slots[slot]+'」');return}
+ active.put[slot]=active.put[slot]===id?null:id;fx(t,true);tableDraw()
+}
+function resolveTable(){
+ if(!active)return
+ let a=active,r=rooms[a.id]
+ if(a.kind==='echo'){
+ if(!a.put[0]||!roomReady(a.id)||current!==a.id||slotFor(fetchItem(a.put[0]))!==0||!owned().includes(fetchItem(a.put[0])))return
+ S.echoes??=[];if(S.echoes.includes(a.id))return
+ runHallJob({kind:'echo',room:a.id,label:stations[a.id][0]+' · '+r.name,minutes:90});return
+ }
+ if(a.kind==='door'){
+ if(has(a.id)||!available(r)||a.wall===S.seals.includes(r.e)||!a.wall&&!S.puzzles.includes(a.id)||!tally(r,a.wall,a.put).pass)return
+ if(a.put[2]){if(restNeeded(fetchItem(a.put[2])))return;tire(a.put[2])}
+ for(let id of a.put.slice(4))if(id)delete S.items[id]
+ if(a.wall){if(!S.seals.includes(r.e))S.seals.push(r.e)}else S.open.push(a.id)
+ closeSheet();paint();at(a.id);tone(233,.8);tone(349,.7,.08,.19);tone(466,.7,.085,.38)
+ notice(a.wall?'界门已开。再叩门，解开第一间屋的机关。':r.name+'　已开启。找书，查验原物。')
+ }else if(a.kind==='work')finishWork(a)
+}
+function pourSound(){
+ hiss(1200,.9,.16);for(let i=0;i<9;i++)tone(530+i*55,.09,.04,.072*i)
+}
+function ledger(){
+ dialog(heading('书物合印','各区八室。读书与验物不分先后。同一间两项齐全才得一印。')+
+ eras.map((n,e)=>'<h3>'+n+'　'+countEra(e)+'/8　'+(e<2?'下一道界门 '+gateNeed(e+1):'试篇终区')+'</h3>'+
+ rooms.filter(r=>r.e===e).map(r=>cmd(r.name+'　'+(!has(r.id)?'未开':bonded(r.id)?'已合印':S.study.includes(r.id)?'缺物':S.seen.includes(r.id)?'缺书':'待查'),(has(r.id)?'closeSheet();at('+r.id+');roomNotes('+r.id+')':'closeSheet();enter('+r.id+')'))).join('')).join('')+
+ cmd('返回','returnTable()'),true)
+}
+function help(){
+ dialog(heading('看守人手记','一九九六年秋　／　按住空处拖动画面，滚轮缩放。')+
+ '<p>点上方日期查看时历，空格暂停，T 开智慧树。普通回忆在次日卯时淡去，长存回忆留到换季。查验原物可重温。读书、查验、开枝与制作开始后，点环形计时器可以中止。打开对话、设置、智慧树或看剖面时暂停。</p><p>大地图向西到乌溪镇，向东到山岭与河滩。点镇上招牌进店，点人像交谈。拖人和工具到野外搜寻，拾物后回山居过夜可再出发。点上方「山居」看住处，点「现代」看调查站。全堡远景下先点界门靠近，再点它选人。先用看守人和「识」卡开现代界门。开过界门，第一间屋仍要单独解谜，选人开门。</p><p>书上红菱表示尚未读过。读书、查验同室的原物，得到一组印。点击屋底匾额可找书查物。起步可到乌溪镇便民摊煮粥、泡粗茶、做木直尺。开了收发室可发信请人。灶台和工位只在对应房间里使用，点案头的铜牌或把材料拖到原物或铜牌上。现代伙房能做饭泡茶，机修间能做工具。不同年代各有自己的做法。开到区域东端任一房便能试探下一区。点底栏技艺，消耗同系回忆开枝，可补齐缺少的属性。</p><p>物件拖到亮起的搁板上随处摆放，拖回下方收起。点书可换摆法。四屉分别上下拉黄铜把手或点击开合。数字键 1–8 筛选，0 复原。双击房间聚焦，Esc 关闭或回全堡。「代序图」查看时代位置、解锁次序及规划房尺寸。「看剖面」只读预览。</p>'+
+ cmd('看合印','ledger()')+cmd('回到住处','closeSheet();at(0)')+cmd(ambience.enabled()?'暂停动景':'开启动景','ambience.toggle();help()')+
+ '<p>另有一件怪事。带放映室的磁带去找广播站的收音机。<br>每区共八间，六印加满配开门人即可越区。启声后有物音。进度自动保存在当前浏览器。此文件仅供切面试验。</p><a href="三种画风.html">同室三稿</a>　<a href="图录.html">书物图录</a>　'+cmd('重开试验','restart()'))
+}
+function restart(){if(confirm('清空本切面的摆放和开门记录？')){S=init();current=0;closeSheet();hallClock.reset();paint();at(0)}}
+function pickupTip(t){
+ if(!t)return ''
+ return t.name+(itemFamily(t)?' · '+itemFamily(t):'')+(t.cat===7?' · '+hallClock.life(memoryLong(t)):'')+(t.attr?'　'+t.attr:'')+(t.cat===3?'　点读 · 拖动摆放':t.cat===0?'　'+attrs.map(k=>k+scorePerson(t,k)).join(' '):'')
+}
+function surfaceUnder(x,y){
+ let el=document.elementFromPoint(x,y),rr=el?.closest('.room')
+ if(!rr)return null
+ let r=rooms[+rr.dataset.r];if(!has(r.id))return null
+ const dx=(x-tx)*2/scale-r.x,dy=(y-ty)*2/scale-r.y
+ let l=surfaces(r).findIndex(b=>dx>b.x-9&&dx<b.x+b.len+9&&dy>b.y-63&&dy<b.y+9)
+ return l<0?null:{r,l,x:dx-surfaces(r)[l].x,el:rr.querySelector('[data-l="'+l+'"]')}
+}
+function before(e){
+ let id=e.target.closest('.thing')?.dataset.id,t=fetchItem(id)
+ if(!t||mouse||exhibiting)return
+ e.preventDefault();let el=e.target.closest('.thing')
+ mouse={id,type:'item',p:e.pointerId,x:e.clientX,y:e.clientY,el,from:el.dataset.from};fx(t);$('tip').style.display='none'
+}
+function move(e){
+ let x=e.clientX,y=e.clientY
+ if(!mouse){
+ let el=e.target.closest('.thing'),tip=$('tip')
+ if(el&&!exhibiting&&!veil.classList.contains('paper')&&!veil.hidden){tip.textContent=pickupTip(fetchItem(el.dataset.id));tip.style.display='block';tip.style.left=Math.max(2,Math.min(x+12,innerWidth-tip.offsetWidth-12))+'px';tip.style.top=Math.max(4,y-56)+'px'}else tip.style.display='none'
+ return
+ }
+ let g=mouse
+ if(e.pointerId!==g.p)return
+ let dx=x-g.x,dy=y-g.y
+ if(!g.drag&&Math.hypot(dx,dy)<5)return
+ g.drag=true
+ if(g.type==='pan'){tx=g.tx+dx;ty=g.ty+dy;pose();return}
+ if(g.type==='rail'){pull(g,y);return}
+ if(!g.ghost){
+ let t=fetchItem(g.id),el=g.el.cloneNode(true)
+ el.classList.add('ghost');el.removeAttribute('data-id');el.style.cssText='width:74px;height:90px';el.querySelector('small')?.remove()
+ document.body.append(el);g.ghost=el;g.el.style.opacity='.32'
+ if(allowed(t)&&veil.hidden)document.body.classList.add('moving')
+ }
+ g.ghost.style.left=x+'px';g.ghost.style.top=y+'px'
+ document.querySelectorAll('.aim').forEach(x=>x.classList.remove('aim'))
+ const hover=document.elementFromPoint(x,y)
+ if(active){let aim=hover?.closest('.slot');if(aim&&+aim.dataset.slot===slotFor(fetchItem(g.id)))aim.classList.add('aim')}
+ else if(hover?.closest('.bench')&&fetchItem(g.id)?.cat===5)hover.closest('.bench').classList.add('aim')
+ else surfaceUnder(x,y)?.el.classList.add('aim')
+ if(veil.hidden&&y<innerHeight-$('dock').offsetHeight&&(x<38||x>innerWidth-38)){tx+=x<38?12:-12;pose()}
+}
+function release(e){
+ let g=mouse;if(!g||e.pointerId!==g.p)return
+ mouse=null;document.body.classList.remove('moving')
+ document.querySelectorAll('.aim').forEach(x=>x.classList.remove('aim'))
+ if(g.ghost){g.ghost.remove();g.el.style.opacity=''}
+ if(e.type==='pointercancel'){if(g.rail)drawDock();return}
+ if(g.type==='pan'){
+ if(g.drag){handling=true;setTimeout(()=>handling=false,60)}
+ return
+ }
+ if(g.type==='rail'){finishPull(g);return}
+ let t=fetchItem(g.id),target=document.elementFromPoint(e.clientX,e.clientY)
+ if(!t)return
+ if(veil.classList.contains('paper')&&active&&['bag','room'].includes(g.from)){
+ const sl=target?.closest('.slot')
+ if(!g.drag||sl)place(g.id,sl&&g.drag?+sl.dataset.slot:-1)
+ return
+ }
+ if(g.from==='pool'||g.from==='slot'){
+ let sl=target?.closest('.slot')
+ if(!g.drag||sl||g.from==='slot')place(g.id,sl&&g.drag?+sl.dataset.slot:-1)
+ return
+ }
+ if(!g.drag||g.from==='list')return inspect(t.id)
+ let bench=target?.closest('.bench')
+ if(bench&&t.cat===5)return +bench.dataset.bench===STALL?visitStall(t):dropIngredient(+bench.dataset.bench,t)
+ let neighbor=target?.closest('[data-from="bag"]')
+ if(g.from==='bag'&&neighbor&&g.id!==neighbor.dataset.id&&!(t.name==='铜壶'&&fetchItem(neighbor.dataset.id).name==='茶盏')){
+ let arr=Object.keys(S.items).filter(k=>k!==g.id);arr.splice(arr.indexOf(neighbor.dataset.id),0,g.id)
+ S.items=Object.fromEntries(arr.map(k=>[k,S.items[k]]));S.sort=false;drawDock();save();return
+ }
+ if(!allowed(t))return notice('人物、属性、回忆与技艺请放在案头使用')
+ let other=fetchItem(target?.closest('.thing')?.dataset.id)
+ if(t.cat===5&&other?.cat===4&&other.loc&&other.loc[0]===other.source&&workshops[other.source])return dropIngredient(other.source,t)
+ if(t.name==='铜壶'&&other?.name==='茶盏')return pourAtCup(t,other)
+ if(target?.closest('#dock')){setPlace(t,null);fx(t,true);return}
+ let spot=surfaceUnder(e.clientX,e.clientY)
+ if(!spot)return notice('松在亮起的搁板、桌案或地板上')
+ let v=findPlace(t,spot.r,spot.l,spot.x)
+ if(!v)return notice('这段放不下了，试试另一层')
+ setPlace(t,v);fx(t,true)
+}
+document.addEventListener('pointerdown',e=>{
+ if(e.button!==0||mouse)return
+ if(e.target.closest('.thing')&&!exhibiting)return before(e)
+ let rail=e.target.closest('.handle')
+ if(!rail&&!e.target.closest('#view'))return
+ mouse={p:e.pointerId,type:rail?'rail':'pan',rail,origin:rail?.closest(".tray").offsetHeight,x:e.clientX,y:e.clientY,tx,ty}
+})
+document.addEventListener('pointermove',move);document.addEventListener('pointerup',release);document.addEventListener('pointercancel',release)
+document.addEventListener('click',e=>{
+ if(handling){e.preventDefault();e.stopImmediatePropagation();return}
+ let el=e.target.closest('.thing')
+ if(el&&e.detail===0&&!exhibiting&&!mapMode){if(['slot','pool'].includes(el.dataset.from))place(el.dataset.id);else inspect(el.dataset.id)}
+ if(e.target===veil)closeSheet()
+},true)
+$('view').addEventListener('wheel',e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.0011),e.clientX,e.clientY)},{passive:false})
+$('view').addEventListener('dblclick',e=>{let r=e.target.closest('.room');if(r&&veil.hidden)at(+r.dataset.r)})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(veil.hidden){if(exhibiting)exhibit();else panorama()}else closeSheet()};if(exhibiting||mapMode)return;if(veil.hidden&&e.key==='0')tab('全部');if(veil.hidden&&/^[1-8]$/.test(e.key))tab(kinds[+e.key-1])})
+window.addEventListener('resize',()=>{drawDock();refocus()})
+window.addEventListener('blur',()=>{if(mouse)release({pointerId:mouse.p,type:'pointercancel'})})
+moveCollection();hallClock=installHallTime();paintTheme();paperGrain();$('land').innerHTML=mountainTown()+county()+ledges()+waterworks();landscapeControls();paint();goOut('county')
+if(location.hash==='#atlas')atlasAll();if(location.hash==='#section')exhibit()
+

@@ -1,0 +1,15 @@
+window.shops=[
+ {name:'何记杂货',goods:{米:2,茶叶:2,热饭:4,浓茶:4,搪瓷盏:5}},
+ {name:'南门料行',goods:{竹纸:2,松楔:3,蜡绳:3,松烟墨:2,粗布:2}}
+]
+window.jobs=[
+ {name:'荷叶饭',kind:'做菜',at:'kitchen',needs:{米:1},pay:5,client:'夜班车队'},
+ {name:'一壶山茶',kind:'泡茶',at:'kitchen',needs:{茶叶:1},pay:5,client:'歇脚茶棚'},
+ {name:'旧版小考',kind:'写稿',at:'song',needs:{竹纸:1,松烟墨:1},skill:'song',pay:10,client:'县报副刊'},
+ {name:'折脚书架',kind:'做工',at:'ming',needs:{松楔:1,粗布:1},skill:'ming',pay:12,client:'镇小学'},
+ {name:'双禽笺',kind:'刷印',at:'song',needs:{竹纸:1,松烟墨:1},level:3,skill:'song',fine:true},
+ {name:'扣云榫',kind:'木作',at:'ming',needs:{松楔:1,粗布:1},level:3,skill:'ming',fine:true},
+ {name:'听泉坠',kind:'校音',at:'han',needs:{蜡绳:1,粗布:1},level:3,skill:'han',fine:true},
+ {name:'热饭',kind:'煮饭',at:'kitchen',needs:{米:1}},
+ {name:'浓茶',kind:'沏茶',at:'kitchen',needs:{茶叶:1}}
+]

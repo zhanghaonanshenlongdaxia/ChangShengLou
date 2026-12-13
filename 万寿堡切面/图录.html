@@ -1,0 +1,49 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>长生楼　房间与书物图录</title><link rel="stylesheet" href="山色.css">
+<style>
+body{background:#eee9dc;color:#233b3d;font:16px/1.7 "STZhongsong",SimSun,serif}main{max-width:1260px;padding:24px 4vw;margin:auto}header,h2{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #b5aa94;padding:12px 0;gap:12px;flex-wrap:wrap}
+header b{font:30px KaiTi;letter-spacing:5px}a{color:#894334;text-decoration:none}a:hover{text-decoration:underline}nav{display:flex;gap:18px}h2{font-weight:400;font-size:26px;margin:26px 0 16px}
+small,.copy,p,button,figcaption{font:14px/1.8 'Microsoft YaHei',sans-serif}small{color:#965142}h3{font-size:27px;font-weight:400;margin:8px 0}p{margin:6px 0 12px}
+#sample{display:grid;grid-template-columns:66% 1fr;gap:3.5%;align-items:center;margin-top:24px}#scene{max-height:68vh;margin:auto;width:100%}#scene svg{overflow:hidden}#switch,#which{display:flex;flex-wrap:wrap;gap:4px}button{padding:3px 8px}button.sel,button:hover{background:#244449;color:#f5e5bf}#which{margin-top:12px}#legend{color:#91493b;margin-top:14px}
+.shelf{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;background:#21383b;color:#f5e8ca;padding:17px 12px 12px;border-bottom:6px solid #b49b70;align-items:end}
+figure{margin:0;text-align:center;min-width:0}figure div{height:104px}figcaption{font-size:13px;margin-top:7px}.line{display:flex;align-items:center;gap:18px;margin:20px 0 10px}.line b{font-size:19px;white-space:nowrap}.line span{font-size:15px}
+.cards{display:flex;justify-content:space-around;gap:14px;flex-wrap:wrap;padding:16px 0}.cards figure{min-width:80px}.materials figure div{height:62px}.materials{border-block:1px solid #c0b49a}.row{display:flex;align-items:center;flex-wrap:wrap;gap:24px;margin-top:20px}.row .copy{flex:1;min-width:210px}.row figure div{width:80px;height:80px}.row .mini div{height:54px}.row figure{align-self:flex-end}footer{margin:30px 0 15px}
+@media(max-width:870px){#sample{display:block}#switch{margin-top:15px}.shelf{grid-template-columns:repeat(4,1fr)}.shelf figure div{height:83px}.line{display:block}.line b{display:block}.row{gap:9px}}
+</style>
+<body data-style="0"><main><header><b>長生樓　书物图录</b><nav><a href="三种画风.html">同室三稿</a><a href="入堡.html">入堡试玩　→</a></nav></header>
+<section id="sample"><div id="scene"></div><article><div id="switch"></div><div id="which"></div><div id="info"></div><div id="legend" class="copy">图录可预览全部房间，不改变游戏进度。</div></article></section>
+<h2>一　案卷、印本与线装 <small>点选上方房间，查看原物与陈设</small></h2>
+<div id="books"></div>
+<div class="row" id="bookrow"></div>
+<h2>二　识人辨物 <small>看守人和四位山下的来客</small></h2>
+<div class="cards" id="people"></div>
+<p>人物用圆底半身像。眼镜、帽檐、发髻与领口区分身份。四项数值按识、巧、听、和排列，主角展示初值。</p>
+<div class="cards" id="power"></div>
+<p>识看眼，巧看榫，听看声纹，和看花。属性牌下方写点数，技艺用横线与「术」字，回忆标「忆」。同系沿用同一印记，门扉与书封也认这四种形状。</p>
+<h2>三　原物、工具与材料 <small>八种基础材料</small></h2>
+<div id="items" class="cards"></div>
+<p>原物的卡面在查验时标来源，屋内只留物件本身。工具卡以角印区分用途，饭和茶在开门后消耗。材料藏进抽屉仍保留原形，数量只压住右上角。</p>
+<div id="mats" class="cards materials"></div>
+<footer><a href="入堡.html">回到山居　→</a></footer>
+</main><script src="楼册.js"></script><script src="器物.js"></script><script src="风物.js"></script><script src="房间.js"></script><script src="山图.js"></script><script src="山水.js"></script><script src="内景.js"></script><script src="行囊.js"></script><script>
+const fig=(x,txt,c='')=>`<figure class="${c}"><div>${art(x)}</div><figcaption>${txt}</figcaption></figure>`
+const sampleItems=Object.values(init().items)
+function demo(i){
+ let r=rooms[i]
+ $('scene').className='era'+r.e
+ $('scene').style.aspectRatio=r.w+'/'+r.h
+ $('scene').innerHTML='<svg viewBox="0 0 '+r.w+' '+r.h+'">'+interior(r)+sampleItems.filter(t=>t.loc&&t.loc[0]===i).map(t=>{
+ let b=surfaces(r)[t.loc[1]],[w,h]=size(t)
+ return `<svg x="${b.x+t.loc[2]}" y="${b.y-h}" width="${w}" height="${h}" style="width:${w}px;height:${h}px">`+art(t,false,false).replace('<svg ','<svg style="width:100%;height:100%" ')+'</svg>'
+ }).join('')+sign(r.name,r.w*.5,r.h-11,20,P)+'</svg>'
+ $('switch').innerHTML=['山居','现代','民国','清代'].map((a,k)=>`<button class="${r.e===k-1?'sel':''}" onclick="demo(${[0,1,9,17][k]})">${a}</button>`).join('')
+ $('which').innerHTML=rooms.filter(x=>x.e===r.e).map(x=>`<button class="${x.id===i?'sel':''}" onclick="demo(${x.id})">${x.name}</button>`).join('')
+ $('info').innerHTML=`<h3>${r.name}</h3><small>${years[r.e]||'1996'}　／　${surfaces(r).length} 段可摆放</small><p>《${r.book}》　${r.artifact}　·　${r.skill}</p><p>${r.text}</p>`
+}
+demo(20)
+$('books').innerHTML=eras.map((n,e)=>`<div class="line"><b>${n}</b><span>${['硬纸档案夹。横栏和编号条留下经手人的痕迹，右侧补贴旧式书签。','铅印薄本。双线边框套圆形版记，书名像后来贴上的馆藏签。','四眼线装。素线沿左侧缀合，封脚留水纹，末尾一方小朱印。'][e]}</span></div><div class="shelf">${rooms.filter(r=>r.e===e).map(r=>fig({cat:3,source:r.id},r.book)).join('')}</div>`).join('')
+$('bookrow').innerHTML=['front','spine','flat'].map((form,i)=>fig({cat:3,source:20,form},['封面朝外','书脊朝外','横放'][i])).join('')+fig({cat:3,source:20},'原尺寸','mini')+'<div class="copy">同一本《空座曲》。在架上分别占 41 × 54、16 × 54、66 × 15。点书换摆法，拖动留出空档。书色随书目固定，属性由纹样标明。</div>'
+$('people').innerHTML=roster.map(([n,j,s],person)=>fig({cat:0,person},j+'　'+s.join(' '))).join('')
+$('power').innerHTML=attrs.map(attr=>fig({cat:1,attr},attr+'　＋2')).join('')+fig({cat:2,attr:'听'},'续拍　＋1')+fig({cat:7,attr:'听'},'碗沿三响')
+$('items').innerHTML=[1,10,20].map(i=>fig({cat:4,name:rooms[i].artifact,source:i},rooms[i].name+' · '+rooms[i].artifact)).join('')+tools.map((name,i)=>fig({cat:4,name,attr:attrs[i]},name)).join('')
+$('mats').innerHTML=materials.map(name=>fig({cat:5,name},name)).join('')
+</script></body></html>
