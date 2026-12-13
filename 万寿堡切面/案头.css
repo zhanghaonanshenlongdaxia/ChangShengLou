@@ -1,7 +1,7 @@
 #cs-root .cs-medal svg{width:28px;height:28px}
 #cs-root .cs-map{height:auto}
 #cs-root #cs-job svg{height:49px}
-#veil.paper{display:block;background:transparent;backdrop-filter:none;pointer-events:none;z-index:16}
+#veil.paper{display:block}
 .at-paper #nav,.at-paper #zoom{visibility:hidden}
 .at-paper #view,.at-paper header button,.at-paper header strong{pointer-events:none}
 .at-paper #dock{z-index:15}
@@ -71,4 +71,47 @@ body:has(#cs-cover:not([hidden])) #sheetNote{display:none}
 #sheet.paper-window .paper-copy{padding:9px 12px}
 #sheet.paper-window .paper-copy p{font-size:14px;line-height:1.55;margin-bottom:9px}
 #sheet.paper-window .paper-copy p:last-child{font-size:13px;margin:0}
+
+/* 轻点物件固定原来的右上说明。场景、抽屉和时间轴仍可操作。 */
+#sheetNote.pinned{display:block;right:55px;width:clamp(345px,30vw,410px);max-height:calc(100svh - var(--dock) - 78px);overflow:auto;touch-action:pan-y;scrollbar-width:thin}
+body:has(#cs-cover:not([hidden])) #sheetNote.pinned{display:none}
+#sheetNote.pinned .paper-card{position:relative;background:linear-gradient(115deg,#182f31fc,#102324f9)}
+#sheetNote .note-detail{font-size:13px;color:#dfc798;padding:3px 0}
+#sheetNote .note-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-top:10px}
+#sheetNote .note-actions p{width:100%;font-size:13px}
+.note-actions button{color:#f7e4bf;background:#223e40;border:1px solid #99825f;border-radius:3px;padding:6px 10px;font-size:14px}
+.note-actions button.yes{background:#e3c587;color:#132526}
+.note-actions button:enabled:hover{filter:brightness(1.15)}
+.note-actions button:disabled{opacity:.55}
+#studyDrop:not([hidden]){display:flex;align-items:center;gap:12px;position:fixed;right:20px;top:clamp(115px,20vh,188px);z-index:19;padding:12px 18px 12px 12px;background:#102b2df5;border:1px solid #dfb973;box-shadow:0 6px 16px #13262666,inset 0 0 0 3px #162525;border-radius:6px;color:#ffe0a2}
+#studyDrop i{display:grid;place-items:center;border:1px dashed #c3ad7b;width:61px;height:76px;border-radius:4px;background:#081718}
+#studyDrop svg{width:34px;height:34px}
+#studyDrop small{display:block;color:#ede4cf;font-size:13px;margin-top:7px}
+#studyDrop.aim:not(.blocked){outline:2px solid #ffe4a3;background:#385751}
+#studyDrop.aim i{background:#977239}
+#studyDrop.blocked{filter:grayscale(.8)}
+#dock .tray.receiving{border-color:#ffe098;box-shadow:0 0 10px #fac37577}
+#dock .receiving .handle i{border-color:#ffe098}
+#sheet.paper-window.reference{padding-bottom:14px}
+#sheet.paper-window.reference.wide{width:min(690px,59vw)}
+#sheet.paper-window.reference>button:not(.thing){margin:3px 6px 3px 0}
+#sheet.reference .meter{background:#091716;border-radius:2px}
+#sheet.reference .meter div{background:#e3c587}
+#sheet.reference .pair{font-size:14px}
+#sheet.reference .slots,#sheet.reference .loose{padding:10px 6px;gap:6px;background:#0b1c1cdc;border-radius:4px}
+#sheet.reference .slot{width:clamp(75px,8vw,95px);border:1px solid #b89a5c;border-radius:4px;background:#071818}
+#sheet.reference .guest svg{max-width:62px;max-height:78px}
+#sheet.paper-window.reference button.merch{min-width:76px;padding:5px}
+@media(max-width:1580px){
+ #sheetNote.pinned{top:var(--note-top,145px);max-height:calc(100svh - var(--dock) - var(--note-top,145px) - 8px)}
+}
+@media(max-width:1150px){#sheetNote.pinned{--note-top:134px}}
+@media(max-width:800px){
+ #sheetNote.pinned{--note-top:120px;right:12px;width:min(365px,calc(100vw - 24px))}
+ #studyDrop:not([hidden]){top:123px;right:10px;padding:9px}
+ #studyDrop i{width:48px;height:60px}
+}
+@media(max-width:670px){#sheetNote.pinned{--note-top:155px}}
+@media(max-width:650px){#sheet.paper-window.reference.wide{width:98vw}}
+@media(max-height:520px){#sheetNote.pinned{top:66px;max-height:calc(100svh - 76px)}#studyDrop:not([hidden]){top:72px}}
 

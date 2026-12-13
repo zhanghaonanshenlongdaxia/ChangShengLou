@@ -422,7 +422,7 @@ async function advanced(p, { click, ev }) {
     ),
   )
   await click('#dock .tray[data-i="1"] .thing')
-  await click('#sheet footer button.yes')
+  await click('#sheetNote .note-actions button.yes')
   await ev(() => hallClock.advance(61))
   assert(await ev(() => S.items.s24.lv === 1))
   await ev(() => {
@@ -598,9 +598,72 @@ async function illustrations(p, { go, ev }) {
   console.log('牌谱九类主图去重、按出处查找、听雨轩两种开枝通过')
 }
 
+async function dragObjects(p, { click, ev }) {
+  const lamp = '#r0 [data-id="o0"]'
+  const drawer = '#dock .tray[data-i="2"]'
+  const target = '#studyDrop'
+  const center = async (selector) => {
+    const rect = await p.locator(selector).first().boundingBox()
+    assert(rect, selector)
+    return [rect.x + rect.width / 2, rect.y + rect.height / 2]
+  }
+  async function pick(selector) {
+    const [x,y] = await center(selector)
+    await p.mouse.move(x, y)
+    await p.mouse.down()
+    await p.mouse.move(x + 16, y + 9, { steps: 2 })
+  }
+  async function drop(selector) {
+    const [x,y] = await center(selector)
+    await p.mouse.move(x, y, { steps: 5 })
+    await p.mouse.up()
+  }
+  await click('#cs-pause')
+  await ev(() => at(0))
+  await click(lamp)
+  assert(await ev(() => veil.hidden && !sheetNote.hidden && pinnedId === 'o0' && !hallClock.busy()))
+  assert.equal(await p.locator('#sheetNote .note-actions').count(), 0)
+  assert.equal(await p.locator(target).isVisible(), false)
+  await p.locator('#sheetNote [data-mark="识"]').hover()
+  assert(await p.locator('#sheetNote .paper-sub').isVisible())
+  await p.keyboard.press('Escape')
+  assert(await ev(() => sheetNote.hidden && focusMode === 'room'))
+  const old = await ev(() => S.items.o0.loc)
+  await pick(lamp)
+  assert(await p.locator(target).isVisible())
+  await p.mouse.move(90, 198)
+  await p.mouse.up()
+  assert.deepEqual(await ev(() => S.items.o0.loc), old)
+  assert(await ev(() => !hallClock.busy() && studyDrop.hidden))
+  await pick(lamp)
+  await drop(drawer)
+  assert(await ev(() => !S.items.o0.loc && S.filters[2] === '器物' && !hallClock.busy()))
+  await pick('#dock [data-id="o0"]')
+  await drop(target)
+  assert(await ev(() => hallClock.c.job?.kind === 'look' && studyDrop.hidden))
+  await ev(() => hallClock.advance(44))
+  assert(await ev(() => !S.seen.includes(0)))
+  await ev(() => hallClock.advance(1))
+  assert(await ev(() => S.seen.includes(0) && hasMemory('窗影') && !S.items.o0.loc))
+  await click('#r0 [data-id="b0"]')
+  assert.equal(await p.locator('#sheet').getByText(/收入抽屉|收进随身/).count(), 0)
+  await pick('#sheet [data-from="folio"]')
+  await drop(drawer)
+  assert(await ev(() => veil.hidden && !S.items.b0.loc && S.filters[2] === '书卷'))
+  await ev(() => enter(1))
+  assert(await ev(() => veil.classList.contains('paper') && getComputedStyle(veil).backdropFilter === 'none'))
+  await pick('#dock [data-id="p0"]')
+  await drop('#sheet .slot[data-slot="0"]')
+  assert(await ev(() => active.put[0] === 'p0'))
+  await ev(() => { closeSheet(); goOut('town'); shop(0) })
+  assert(await ev(() => sheet.classList.contains('paper-window') && getComputedStyle(veil).backdropFilter === 'none'))
+  console.log('物件固定在右上、拖到空处复位、收纳、观物计时、书卷拖回、开门放牌和店铺通过')
+}
+
 async function main() {
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' })
   try {
+    await run(browser, true, dragObjects)
     await run(browser, true, illustrations)
     await run(browser, true, hall)
     await run(browser, true, tavern)

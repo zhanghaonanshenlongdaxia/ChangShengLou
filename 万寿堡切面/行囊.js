@@ -143,7 +143,7 @@ function rotateBook(id){
  b.form=({front:'spine',spine:'flat',flat:'front'})[old]
  if(b.loc){
  let [i,l,x]=b.loc,spot=findPlace(b,rooms[i],l,x+size(b)[0]/2)
- if(!spot){b.form=old;return notice('架上太挤，先收进随身再换摆法')}
+ if(!spot){b.form=old;return notice('架上太挤，先把书拖进抽屉再换摆法')}
  b.loc=spot;roomItems(i)
  }
  closeSheet();save();drawDock();notice(({spine:'书脊朝外',flat:'横放',front:'封面朝外'})[b.form])

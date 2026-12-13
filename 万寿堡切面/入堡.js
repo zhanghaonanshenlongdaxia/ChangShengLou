@@ -40,7 +40,7 @@ function tableDraw(){
  const can=x.pass
  let h=''
  h+=heading((wall?eras[r.e]+'　界门':r.name)+'　／　'+r.attr+' '+x.total+' / '+x.need,
- wall&&r.e?'可提前试门。前区每一组书物合印 ＋2，开门人及随身增益最多 10 点。':'先放一位开门人，主角或受邀的帮手均可。强化卡与工具需同门上属性相合。')
+ wall&&r.e?'可提前试门。前区每一组书物合印 ＋2，开门人及随身增益最多 10 点。':'先放一位开门人，主角或受邀的帮手均可。强化卡与工具需同门上属性相合。',r.attr)
  h+=`<div class="meter"><div style="width:${Math.min(100,x.total/x.need*100)}%"></div></div><div class="pair"><div>${r.e?'前区根基 '+x.base+'　':''}${!a.put[0]?'请放入开门人':can?'门闩松动，可以开了':'还差 '+(x.need-x.total)+' 点'}${wall&&r.e?'　'+eras[r.e-1]+' '+countEra(r.e-1)+'/8 组':''}</div><div>${cmd('看合印','ledger()')}</div></div>`
  h+='<div class="slots">'+a.slots.map((n,j)=>`<div class="slot" data-slot="${j}">${a.put[j]?itemBtn(fetchItem(a.put[j]),'slot')+'<small>＋'+x.nums[j]+'</small>':n}</div>`).join('')+'</div>'
  h+=`<div class="pair"><div>饭茶用完消耗，出力的属性牌疲劳至明晨。</div>${cmd(wall?'开启界门':'开门','resolveTable()','yes',!can)}</div>`
@@ -51,8 +51,8 @@ function tableDraw(){
  if(q)q.n++;else rows.push({t,n:1})
  }
  h+='<div class="loose">'+rows.map(q=>itemBtn(q.t,'pool',q.n)).join('')+'</div>'
- h+='<p class="by">只列能用于这扇门的牌。首读得心得，点心得学技艺。查验原物可得回忆，带去古樟开枝。'+(wall?'界门与内部房门各开一次。':'')+'</p>'
- dialog(h,true)
+ h+='<p class="by">可从抽屉或上方候选中拖牌，点已放入的牌可取回。'+(wall?'界门与内部房门各开一次。':'')+'</p>'
+ dialog(h,true,roomPaper(r))
 }
 function place(id,to=-1){
  if(!active)return
@@ -79,7 +79,7 @@ function resolveTable(){
  for(let id of a.put.slice(4))if(id)serveCup(id)
  if(a.wall){if(!S.seals.includes(r.e))S.seals.push(r.e)}else S.open.push(a.id)
  closeSheet();paint();at(a.id);tone(233,.8);tone(349,.7,.08,.19);tone(466,.7,.085,.38)
- notice(a.wall?'界门已开。再叩门，解开第一间屋的机关。':r.name+'　已开启。找书，查验原物。')
+ notice(a.wall?'界门已开。再叩门，解开第一间屋的机关。':r.name+'　已开启。点书研读，拖起原物细看。')
  }else if(a.kind==='work')finishWork(a)
 }
 function pourSound(){
@@ -93,7 +93,7 @@ function ledger(){
 }
 function help(){
  dialog(heading('看守人手记','一九九六年　／　按住空处拖动画面，滚轮缩放。')+
- '<p>点上方日期查看时历，空格暂停，T 开智慧树。普通回忆在次日卯时淡去，长存回忆留到换季。查验原物可重温。属性牌出力后疲劳，明晨卯时复原。想当天再用，可到乌溪镇听雨酒馆付三元歇一小时。读书、查验、开枝与制作开始后，点环形计时器可以中止。打开对话、设置、智慧树或看剖面时暂停。</p><p>大地图向西到乌溪镇，向东到山岭与河滩。点镇上招牌进店，点人像交谈。拖人和工具到野外搜寻，拾物后回山居过夜可再出发。点上方「山居」看住处，点「现代」看调查站。全堡远景下先点界门靠近，再点它选人。先用看守人和「识」卡开现代界门。开过界门，第一间屋仍要单独解谜，选人开门。</p><p>书上红菱表示尚未读过。读书、查验同室的原物，得到一组印。点击屋底匾额可找书查物。起步可到乌溪镇便民摊煮粥、泡粗茶、做木直尺。开了收发室可发信请人。灶台和工位只在对应房间里使用，点案头的铜牌或把材料拖到原物或铜牌上。现代伙房能做饭泡茶，机修间能做工具。不同年代各有自己的做法。开到区域东端任一房便能试探下一区。首读新书得一至四页永存心得，再读只重温该书的回忆。点心得可领会尚未学会的技艺。点技艺研习升级，或拖到智慧树同系空位落印。每门只收一张技艺牌，只可落印一次。</p><p>在器物、材料、饮食页点物件可研究或尝用，留下一日回忆。把属性拖到听窗、观火、击鼓等铜牌上也能得到回忆。乌溪供销社卖茶饼。便民摊、柴灶、焙茶炉、迎客茶案可以沏一壶，壶拖到空盏上分茶。茶饼分三盏，茶叶分两盏。<br>物件拖到亮起的搁板上随处摆放，拖回下方收起。点书可换摆法。四屉分别上下拉黄铜把手或点击开合。数字键 1–8 筛选，0 复原。双击房间聚焦，Esc 关闭或回全堡。「代序图」查看时代位置、解锁次序及规划房尺寸。「看剖面」只读预览。</p>'+
+ '<p>点上方日期查看时历，空格暂停，T 开智慧树。普通回忆在次日卯时淡去，长存回忆留到换季。把原物拖到「观物」可重温。属性牌出力后疲劳，明晨卯时复原。想当天再用，可到乌溪镇听雨酒馆付三元歇一小时。读书、观物、开枝与制作开始后，点环形计时器可以中止。打开对话、设置、智慧树或看剖面时暂停。</p><p>大地图向西到乌溪镇，向东到山岭与河滩。点镇上招牌进店，点人像交谈。拖人和工具到野外搜寻，拾物后回山居过夜可再出发。点上方「山居」看住处，点「现代」看调查站。全堡远景下先点界门靠近，再点它选人。先用看守人和「识」卡开现代界门。开过界门，第一间屋仍要单独解谜，选人开门。</p><p>书上红菱表示尚未读过。读完书，把同室的原物拖到右侧「观物」，办完就能合印。点击屋底匾额可找书查物。起步可到乌溪镇便民摊煮粥、泡粗茶、做木直尺。开了收发室可发信请人。灶台和工位只在对应房间里使用，点案头的铜牌或把材料拖到原物或铜牌上。现代伙房能做饭泡茶，机修间能做工具。不同年代各有自己的做法。开到区域东端任一房便能试探下一区。首读新书得一至四页永存心得，再读只重温该书的回忆。点心得可领会尚未学会的技艺。点技艺研习升级，或拖到智慧树同系空位落印。每门只收一张技艺牌，只可落印一次。</p><p>点一下固定说明。拖起器物、材料或饮食，松在右侧临时出现的落点，研究或尝用后留下一日回忆。把属性拖到听窗、观火、击鼓等铜牌上也能得到回忆。乌溪供销社卖茶饼。便民摊、柴灶、焙茶炉、迎客茶案可以沏一壶，壶拖到空盏上分茶。茶饼分三盏，茶叶分两盏。<br>物件拖到亮起的搁板上随处摆放，拖回下方收起。点书可换摆法。四屉分别上下拉黄铜把手或点击开合。数字键 1–8 筛选，0 复原。双击房间聚焦，Esc 关闭或回全堡。「代序图」查看时代位置、解锁次序及规划房尺寸。「看剖面」只读预览。</p>'+
  cmd('看合印','ledger()')+cmd('回到住处','closeSheet();at(0)')+cmd(ambience.enabled()?'暂停动景':'开启动景','ambience.toggle();help()')+
  '<p>另有一件怪事。带放映室的磁带去找广播站的收音机。<br>每区共八间，六印加满配开门人即可越区。启声后有物音。进度自动保存在当前浏览器。此文件仅供切面试验。</p><a href="三种画风.html">同室三稿</a>　<a href="图录.html">书物图录</a>　'+cmd('重开试验','restart()'))
 }
@@ -109,6 +109,40 @@ function surfaceUnder(x,y){
  const dx=(x-tx)*2/scale-r.x,dy=(y-ty)*2/scale-r.y
  let l=surfaces(r).findIndex(b=>dx>b.x-9&&dx<b.x+b.len+9&&dy>b.y-63&&dy<b.y+9)
  return l<0?null:{r,l,x:dx-surfaces(r)[l].x,el:rr.querySelector('[data-l="'+l+'"]')}
+}
+// 仅在拖动实物时显出观物落点。预览和拖动不预扣物件。
+const studyDrop=$('studyDrop')
+function beginItemDrag(g,t){
+ if(!allowed(t)||!['room','bag','note','list','folio'].includes(g.from))return
+ dismissItem()
+ if(t.loc){
+  const index=drawers.findIndex(types=>types.includes(kinds[t.cat]))
+  g.tray=$('dock').querySelector('[data-i="'+index+'"]')
+  g.tray?.classList.add('receiving')
+ }
+ if(t.cat===3||!veil.hidden&&g.from!=='list')return
+ const original=t.cat===4&&t.source!==undefined
+ const m=original?{name:memoryName(t.source),minutes:45,attr:rooms[t.source].attr}:researchOf(t)
+ if(!m)return
+ g.observe=original?'original':'ordinary'
+ const verb=m.consume?m.verb:'观物'
+ g.blocked=hallClock.busy()?'先等手头的事办完':!original&&!m.consume&&hasMemory(m.name)?'已记住「'+m.name+'」':''
+ studyDrop.classList.toggle('blocked',!!g.blocked)
+ studyDrop.innerHTML='<i>'+hallMarks.draw(m.consume?kinds[t.cat]:'识')+'</i><div><b>'+verb+' · '+m.minutes+' 分</b><small>'+(g.blocked||m.name+(m.consume?' · 消耗一份':''))+'</small></div>'
+ studyDrop.hidden=false
+}
+function stow(t){
+ if(!veil.hidden)closeSheet()
+ if(t.cat===5)S.materialFilter=''
+ setPlace(t,null)
+ tab(kinds[t.cat])
+ const tray=$('dock').querySelector('[data-i="'+drawers.findIndex(types=>types.includes(kinds[t.cat]))+'"] .inside')
+ const item=[...tray.querySelectorAll('.thing')].find(el=>el.dataset.id===t.id||(S.stack&&!t.empty&&fetchItem(el.dataset.id)?.name===t.name))
+ if(item){
+  item.scrollIntoView({block:'nearest',inline:'nearest'})
+  item.animate([{filter:'drop-shadow(0 0 7px #ffe699)'},{filter:'none'}],{duration:480})
+ }
+ fx(t,true)
 }
 function before(e){
  let id=e.target.closest('.thing')?.dataset.id,t=fetchItem(id)
@@ -134,18 +168,23 @@ function move(e){
  let t=fetchItem(g.id),el=g.el.cloneNode(true)
  el.classList.add('ghost');el.removeAttribute('data-id');el.style.cssText='width:74px;height:90px';el.querySelector('small')?.remove()
  document.body.append(el);g.ghost=el;g.el.style.opacity='.32'
+ if(!active||g.from==='folio')beginItemDrag(g,t)
  if(allowed(t)&&veil.hidden)document.body.classList.add('moving')
  }
  g.ghost.style.left=x+'px';g.ghost.style.top=y+'px'
  document.querySelectorAll('.aim').forEach(x=>x.classList.remove('aim'))
  const hover=document.elementFromPoint(x,y)
- if(active){let aim=hover?.closest('.slot');if(aim&&+aim.dataset.slot===(active.kind==='practice'?practiceSlot(fetchItem(g.id),+aim.dataset.slot):slotFor(fetchItem(g.id))))aim.classList.add('aim')}
+ if(g.observe&&studyDrop.contains(hover))studyDrop.classList.add('aim')
+ else if(active){let aim=hover?.closest('.slot');if(aim&&+aim.dataset.slot===(active.kind==='practice'?practiceSlot(fetchItem(g.id),+aim.dataset.slot):slotFor(fetchItem(g.id))))aim.classList.add('aim')}
  else if(hover?.closest('.bench')&&[1,5].includes(fetchItem(g.id)?.cat))hover.closest('.bench').classList.add('aim')
  else surfaceUnder(x,y)?.el.classList.add('aim')
  if(veil.hidden&&y<innerHeight-$('dock').offsetHeight&&(x<38||x>innerWidth-38)){tx+=x<38?12:-12;pose()}
 }
 function release(e){
  let g=mouse;if(!g||e.pointerId!==g.p)return
+ const droppedOnStudy=g.observe&&studyDrop.contains(document.elementFromPoint(e.clientX,e.clientY))
+ studyDrop.hidden=true
+ g.tray?.classList.remove('receiving')
  mouse=null;document.body.classList.remove('moving')
  document.querySelectorAll('.aim').forEach(x=>x.classList.remove('aim'))
  if(g.ghost){g.ghost.remove();g.el.style.opacity=''}
@@ -157,6 +196,13 @@ function release(e){
  if(g.type==='rail'){finishPull(g);return}
  let t=fetchItem(g.id),target=document.elementFromPoint(e.clientX,e.clientY)
  if(!t)return
+ if(droppedOnStudy){
+  if(g.blocked||hallClock.busy())return notice(g.blocked||'先等手头的事办完')
+  if(!veil.hidden)closeSheet()
+  return g.observe==='original'?study(t.source,true):observe(t.id)
+ }
+ if(g.drag&&t.loc&&['folio','list'].includes(g.from)&&target?.closest('#dock'))return stow(t)
+ if(g.from==='folio'||g.from==='note'&&!g.drag)return
  if(veil.classList.contains('paper')&&active&&['bag','room'].includes(g.from)){
  const sl=target?.closest('.slot')
  if(!g.drag||sl)place(g.id,sl&&g.drag?+sl.dataset.slot:-1)
@@ -167,7 +213,8 @@ function release(e){
  if(!g.drag||sl||g.from==='slot')place(g.id,sl&&g.drag?+sl.dataset.slot:-1)
  return
  }
- if(!g.drag||g.from==='list')return inspect(t.id)
+ if(!g.drag)return inspect(t.id)
+ if(g.from==='list')return
  let bench=target?.closest('.bench')
  if(bench&&t.cat===1&&furnishing[bench.dataset.muse??bench.dataset.bench])return useFurniture(+(bench.dataset.muse??bench.dataset.bench),g.id)
  if(bench?.dataset.bench!==undefined&&t.cat===5)return +bench.dataset.bench===STALL?visitStall(t):dropIngredient(+bench.dataset.bench,t)
@@ -184,7 +231,7 @@ function release(e){
  let other=fetchItem(target?.closest('.thing')?.dataset.id)
  if(t.cat===5&&other?.cat===4&&other.loc&&other.loc[0]===other.source&&workshops[other.source])return dropIngredient(other.source,t)
  if(t.name==='铜壶'&&other?.name==='茶盏')return pourAtCup(t,other)
- if(target?.closest('#dock')){setPlace(t,null);fx(t,true);return}
+ if(target?.closest('#dock'))return stow(t)
  let spot=surfaceUnder(e.clientX,e.clientY)
  if(!spot)return notice('松在亮起的搁板、桌案或地板上')
  let v=findPlace(t,spot.r,spot.l,spot.x)
@@ -202,12 +249,12 @@ document.addEventListener('pointermove',move);document.addEventListener('pointer
 document.addEventListener('click',e=>{
  if(handling){e.preventDefault();e.stopImmediatePropagation();return}
  let el=e.target.closest('.thing')
- if(el&&e.detail===0&&!exhibiting&&!mapMode){if(['slot','pool'].includes(el.dataset.from))place(el.dataset.id);else inspect(el.dataset.id)}
+ if(el&&e.detail===0&&!exhibiting&&!mapMode){if(['slot','pool'].includes(el.dataset.from)||active&&veil.classList.contains('paper')&&['bag','room'].includes(el.dataset.from))place(el.dataset.id);else inspect(el.dataset.id)}
  if(e.target===veil)closeSheet()
 },true)
 $('view').addEventListener('wheel',e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.0011),e.clientX,e.clientY)},{passive:false})
 $('view').addEventListener('dblclick',e=>{let r=e.target.closest('.room');if(r&&veil.hidden)at(+r.dataset.r)})
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(veil.hidden){if(exhibiting)exhibit();else panorama()}else closeSheet()};if(exhibiting||mapMode)return;if(veil.hidden&&e.key==='0')tab('全部');if(veil.hidden&&/^[1-8]$/.test(e.key))tab(kinds[+e.key-1])})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(pinnedId){dismissItem();return}if(veil.hidden){if(exhibiting)exhibit();else panorama()}else closeSheet()};if(exhibiting||mapMode)return;if(veil.hidden&&e.key==='0')tab('全部');if(veil.hidden&&/^[1-8]$/.test(e.key))tab(kinds[+e.key-1])})
 window.addEventListener('resize',()=>{drawDock();refocus()})
 window.addEventListener('blur',()=>{if(mouse)release({pointerId:mouse.p,type:'pointercancel'})})
 moveCollection();hallClock=installHallTime();paintTheme();paperGrain();$('land').innerHTML=mountainTown()+county()+ledges()+waterworks();landscapeControls();paint();goOut('county')

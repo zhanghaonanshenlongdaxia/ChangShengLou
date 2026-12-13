@@ -51,7 +51,7 @@ function cancelHallJob(job){
 }
 function runHallJob(job){
  if(hallClock.busy()){hallClock.notify('请先完成手头的事。');return false}
- if(!veil.hidden)closeSheet()
+ if(!veil.hidden||pinnedId)closeSheet()
  if(!hallClock.begin(job))return false
  drawDock()
  return true

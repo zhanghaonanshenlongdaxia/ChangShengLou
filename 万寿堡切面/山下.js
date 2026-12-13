@@ -103,7 +103,7 @@ function talk(j){
 }
 function shop(j){
  let [name,person,i,,,,,,goods]=village[j],v=townState()
- let h=heading(name,'第 '+v.day+' 天　·　随身 '+v.cash+' 元')+cmd('找'+person+'说话','talk('+j+')')
+ let h=heading(name,'第 '+v.day+' 天　·　随身 '+v.cash+' 元',goods?'器物':'人物')+cmd('找'+person+'说话','talk('+j+')')
  if(goods){
  h+='<h3>货架</h3><div class="loose">'+goods.map(([n,c],k)=>`<button class="merch" onclick="buy(${j},${k})" ${v.cash<c?'disabled':''}>${art({cat:5,name:n})}<small>${n}　${c}元<br>${workshops[STALL].recipes.find(item=>item.name===n&&item.food)?'饮食':SeasonClock.type(n)}</small></button>`).join('')+'</div>'
  h+='<h3>卖掉随身的一件</h3>'
@@ -144,7 +144,7 @@ function trail(i){
 }
 function tripPanel(){
  let v=townState(),i=active.id,[name,a,x,y,line,loot]=wilds[i],spent=v.visits.includes(i)
- let h=heading(name,'第 '+v.day+' 天　·　'+line)
+ let h=heading(name,'第 '+v.day+' 天　·　'+line,a)
  let finds=v.finds.filter(k=>k.i===i)
  if(finds.length){
  h+='<p>捡起地上的物件，可以带回堡里。</p><div class="loose">'+finds.map(k=>`<button class="merch" onclick="pick(${i},${k.serial})">${art({cat:5,name:k.name})}<small>拾取 · ${k.name}</small></button>`).join('')+'</div>'+cmd('全部拾起','pick('+i+')','yes')

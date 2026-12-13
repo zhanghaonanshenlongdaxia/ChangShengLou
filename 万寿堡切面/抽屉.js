@@ -1,6 +1,7 @@
 const drawers=[['人物','属性'],['技艺','心得','回忆'],['书卷','器物'],['材料','饮食']]
 const rackHeights=()=>[33,119,Math.min(212,innerHeight*.38),Math.min(328,innerHeight*.58)]
 function drawDock(){
+ if(pinnedId)dismissItem()
  S.heights??=[1,1,1,1]
  S.filters??=Array(4).fill(null)
  const dock=$('dock'),old=Array.from(dock.querySelectorAll('.inside'),n=>n.scrollTop)

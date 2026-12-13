@@ -46,7 +46,32 @@ return {draw:k=>aff.some(a=>a[0]===k)?mark(k):icon(seals[k]?k:'器物'),color:k=
 // 案头信息与操作窗。窗口以外的抽屉仍接收点按、拖放。
 const sheetNote=document.createElement('aside')
 sheetNote.id='sheetNote';sheetNote.hidden=true;document.body.append(sheetNote)
-let noteHold,peekTimer,panelMove,panelXY,noteBase
+let noteHold,peekTimer,panelMove,panelXY,noteBase,pinnedId
+function dismissItem(){
+ clearTimeout(noteHold);clearTimeout(peekTimer)
+ pinnedId=null
+ sheetNote.classList.remove('pinned')
+ noteInfo(null)
+}
+function pinItem(t,info){
+ dismissItem()
+ pinnedId=t.id
+ sheetNote.classList.add('pinned')
+ noteInfo(info)
+ sheetNote.scrollTop=0
+ if(allowed(t)){
+  const picture=sheetNote.querySelector('.note-emblem')
+  picture.classList.add('thing')
+  picture.dataset.id=t.id
+  picture.dataset.from='note'
+ }
+}
+document.addEventListener('pointerdown',e=>{
+ if(pinnedId&&!sheetNote.contains(e.target))dismissItem()
+},true)
+sheetNote.addEventListener('click',e=>{
+ if(e.target.closest('.note-actions button')&&sheetNote.contains(e.target))dismissItem()
+})
 function paperMark(k,n=0){
  const color=hallMarks.color(k)
  return '<button class="paper-mark" data-mark="'+k+'" aria-label="'+k+(n?' '+n:'')+'"><i '+(color?'style="background:#'+color+'"':'')+'>'+hallMarks.draw(k)+'</i>'+(n?'<b>'+n+'</b>':'')+'</button>'
@@ -56,7 +81,7 @@ function markDetail(k){
  if(k==='心得')return '只从读书获得，永久保留。已学会对应技艺后也能当回忆用。'
  if(k==='技艺')return '同系开门加对应等级的点数。每门只落一次印。'
  if(k==='属性')return '同系开门时加 2，也可辅助研读。完成后疲劳，到次日卯时恢复。'
- if(k==='回忆')return '查验原物可以重温。研习开枝消耗一段相合的回忆。'
+ if(k==='回忆')return '把原物拖到「观物」可以重温。研习开枝消耗一段相合的回忆。'
  return hallMarks.desc(k)
 }
 function noteInfo(data){
@@ -64,7 +89,10 @@ function noteInfo(data){
  const {title,body,img,marks,by}=data;sheetNote.classList.toggle('worn',!!data.worn)
  sheetNote.hidden=false
  sheetNote.innerHTML='<div class="paper-card"><button id="noteX" aria-label="关闭说明">×</button><div class="note-head"><div class="note-emblem">'+img+'</div><div><h3>'+title+'</h3><p>'+body+'</p></div></div>'+(by?'<small>'+by+'</small>':'')+'<div class="note-line">'+marks+'</div></div><div class="paper-sub" hidden></div>'
- $('noteX').onclick=()=>{noteBase=null;noteInfo(null)}
+ const card=sheetNote.querySelector('.paper-card')
+ if(data.detail)card.querySelector('.note-line').insertAdjacentHTML('beforebegin','<p class="note-detail">'+data.detail+'</p>')
+ if(data.actions)card.insertAdjacentHTML('beforeend','<div class="note-actions">'+data.actions+'</div>')
+ $('noteX').onclick=()=>{noteBase=null;dismissItem()}
 }
 function noteFor(t){
  const r=rooms[t.source],cat=kinds[t.cat],family=itemFamily(t)
@@ -80,14 +108,14 @@ function noteFor(t){
 }
 function roomPaper(r){
  if(!r)return {title:'乌溪镇 · 便民摊',img:hallMarks.draw('饮食'),body:'镇上借一口炉子和半张案板，够做白粥、粗茶和木直尺。',marks:paperMark('饮食')+paperMark('器物')}
- return {title:r.name,by:r.id?eras[r.e]+' · '+years[r.e]:'看守人的住所',body:r.id?'屋里的「'+r.artifact+'」和《'+r.book+'》上刻着同一个印记。'+(bonded(r.id)?'书物已经合印。':'读过书，再查验原物，就能合印。'):'暂居的屋子只隔出一扇圆窗。桌边可以歇到明晨，架上的日志记着前任看守人最后几天的去向。',img:hallMarks.draw(r.attr),marks:paperMark(r.attr)+paperMark('书卷')+paperMark('器物')}
+ return {title:r.name,by:r.id?eras[r.e]+' · '+years[r.e]:'看守人的住所',body:r.id?'屋里的「'+r.artifact+'」和《'+r.book+'》上刻着同一个印记。'+(bonded(r.id)?'书物已经合印。':'读过书，再把原物拖到「观物」，就能合印。'):'暂居的屋子只隔出一扇圆窗。桌边可以歇到明晨，架上的日志记着前任看守人最后几天的去向。',img:hallMarks.draw(r.attr),marks:paperMark(r.attr)+paperMark('书卷')+paperMark('器物')}
 }
 function materialNote(name){
  const uses=Object.entries(workshops).filter(([id])=>+id===STALL||has(+id)).flatMap(([,w])=>w.recipes.filter(j=>j.needs.includes(name)).map(j=>j.name))
  return uses.length?'已开工位可制'+uses.slice(0,4).join('、')+'。':'可随身携带，或放在搁板上等待合适的工位。'
 }
 function previewItem(t){
- if(t){clearTimeout(peekTimer);clearTimeout(noteHold);noteInfo(noteFor(t))}
+ if(t&&!pinnedId){clearTimeout(peekTimer);clearTimeout(noteHold);noteInfo(noteFor(t))}
 }
 function showPaperMark(el){
  clearTimeout(noteHold)
@@ -102,7 +130,7 @@ document.addEventListener('pointerover',e=>{
  if(chip)showPaperMark(chip)
  if(e.target.closest('#sheetNote'))clearTimeout(noteHold)
  const b=e.target.closest('.thing[data-id]')
- if(!b||b.contains(e.relatedTarget)||mouse||mapMode||exhibiting||!veil.hidden&&!veil.classList.contains('paper'))return
+ if(!b||b.contains(e.relatedTarget)||pinnedId||mouse||mapMode||exhibiting)return
  clearTimeout(peekTimer);clearTimeout(noteHold)
  const t=fetchItem(b.dataset.id)
  if(t)peekTimer=setTimeout(()=>{if(!mouse)previewItem(t)},100)
@@ -113,15 +141,15 @@ document.addEventListener('pointerout',e=>{
  if(b.matches('.paper-mark')){const sub=sheetNote.querySelector('.paper-sub');if(sub)sub.hidden=true}
  if(b.matches('.thing'))clearTimeout(peekTimer)
  if(!e.relatedTarget?.closest?.('#sheetNote,.paper-mark,.thing')){
-  clearTimeout(noteHold);noteHold=setTimeout(()=>noteInfo(noteBase),700)
+  clearTimeout(noteHold);if(!pinnedId)noteHold=setTimeout(()=>noteInfo(noteBase),700)
  }
 })
 document.addEventListener('click',e=>{const b=e.target.closest('.paper-mark');if(b)showPaperMark(b)})
 function endPaper(){clearLit();
  clearTimeout(peekTimer);clearTimeout(noteHold)
- noteBase=null;noteInfo(null);panelXY=null;panelMove=null
+ noteBase=null;dismissItem();panelXY=null;panelMove=null
  veil.classList.remove('paper');document.body.classList.remove('at-paper')
- sheet.removeAttribute('style');sheet.setAttribute('aria-modal','true')
+ sheet.removeAttribute('style')
 }
 function paperSlot(label,id,index,kind,optional=false){
  const t=id&&fetchItem(id)
@@ -130,18 +158,26 @@ function paperSlot(label,id,index,kind,optional=false){
 function rigidSlot(label,img,title){
  return '<div class="paper-field"><span>'+label+'</span><div class="still-card">'+img+'<small>'+title+'</small></div></div>'
 }
-function paperWindow({title,icon,copy,hint,slots,checks,controls,context,head='',pool=''}){
+function paperHeading(title,icon){
+ return '<div class="paper-heading"><i>'+hallMarks.draw(icon)+'</i><h2>'+title+'</h2><button id="close" aria-label="关窗" onclick="closeSheet()">×</button></div>'
+}
+function openPaper(html,context,style=''){
+ if(pinnedId)dismissItem()
  clearLit();clearTimeout(peekTimer);clearTimeout(noteHold)
  $('tip').style.display='none'
  if(!veil.classList.contains('paper'))panelXY=null
  veil.classList.add('paper');veil.hidden=false;document.body.classList.add('at-paper')
- sheet.className='paper-window';sheet.setAttribute('aria-modal','false')
- sheet.innerHTML='<div class="paper-heading"><i>'+hallMarks.draw(icon)+'</i><h2>'+title+'</h2><button id="close" aria-label="关窗" onclick="closeSheet()">×</button></div>'+head+
- '<div class="paper-columns"><div class="paper-copy"><p>'+copy+'</p><p>'+hint+'</p></div><div class="paper-slots">'+slots+'</div></div>'+
- (pool?'<div class="paper-tools">'+pool+'</div>':'')+
- '<div class="paper-check">'+checks+'</div><footer>'+controls+'</footer>'
+ sheet.className='paper-window '+style
+ sheet.innerHTML=html
+ sheet.scrollTop=0
  noteBase=context;noteInfo(context)
  if(panelXY)placePaper(panelXY.x,panelXY.y)
+}
+function paperWindow({title,icon,copy,hint,slots,checks,controls,context,head='',pool=''}){
+ openPaper(paperHeading(title,icon)+head+
+ '<div class="paper-columns"><div class="paper-copy"><p>'+copy+'</p><p>'+hint+'</p></div><div class="paper-slots">'+slots+'</div></div>'+
+ (pool?'<div class="paper-tools">'+pool+'</div>':'')+
+ '<div class="paper-check">'+checks+'</div><footer>'+controls+'</footer>',context)
 }
 function placePaper(x,y){
  const w=sheet.offsetWidth,h=sheet.offsetHeight
@@ -166,18 +202,19 @@ function folioPanel(){
  const count=a.put.slice(1).filter(Boolean).length
  const cost=60-10*count,score=bookScore(r.id,a.put.slice(1)),need=known?1:plan.need
  const slots=rigidSlot('研读',art(t,true),t.name)+(known?'':a.slots.slice(1).map((s,i)=>paperSlot(s,a.put[i+1],i+1,s,true)).join(''))
- const ctrls=cmd('换摆法','rotateBook(\''+t.id+'\')')+(t.loc?cmd('收入抽屉','takeFromRoom(\''+t.id+'\')'):'')+
+ const ctrls=cmd('换摆法','rotateBook(\''+t.id+'\')')+
  (known&&fetchItem('s'+r.id)?cmd('查看技艺','inspect(\'s'+r.id+'\')'):'')+
  cmd((known?'重读':'开始研读')+' · '+cost+' 分','readFolio()','yes',score<need)
  const hint=known?'重读只重温「'+plan.memory+'」，不再获得心得。':'首读得 '+plan.rank+' 页心得。自带一分，同相牌各省十分。属性用后疲劳，放入的回忆会消耗。'
  const checks=paperMark(r.attr)+' '+score+' / '+need+(score<need?'　缺 '+(need-score)+' 点':'')+'　'+paperMark('回忆')+plan.memory+paperMark(r.attr,plan.points)
  const context={img:art(t,true),title:'《'+r.book+'》 · '+plan.rank+' 级',body:(known?'首读心得已领完。':'首读心得　'+plan.pages.map(p=>p.name).join('、')+'。')+'<br>回忆　'+plan.memory+' · '+plan.rare+' · '+(plan.long?'一季':'一日'),by:r.name+' · '+(known?'已读':'初读需 '+r.attr+' '+need),marks:paperMark('书卷')+paperMark('回忆')+paperMark(r.attr,plan.points)}
  paperWindow({title:'研读 · '+r.book,icon:'书卷',copy:r.text.replace(/\n+/g,'<br>'),hint,slots,checks,controls:ctrls,context})
-}
-function takeFromRoom(id){
- const t=fetchItem(id)
- if(!t?.loc)return
- setPlace(t,null);closeSheet();tab(kinds[t.cat])
+ if(t.loc){
+  const book=sheet.querySelector('.still-card')
+  book.classList.add('thing')
+  book.dataset.id=t.id
+  book.dataset.from='folio'
+ }
 }
 function readFolio(){
  if(active?.kind!=='read')return

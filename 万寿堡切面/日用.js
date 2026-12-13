@@ -287,7 +287,7 @@ function pourAtCup(pot, cup) {
     empty,
   }
   if (--q.remaining === 0) delete pot.brew
-  if (!veil.hidden) closeSheet()
+  if (!veil.hidden || pinnedId) closeSheet()
   if (prev !== undefined) roomItems(prev)
   if (pot.loc) roomItems(pot.loc[0])
   tab('饮食')
