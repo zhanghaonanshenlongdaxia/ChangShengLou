@@ -32,6 +32,7 @@ function levelNeeds(lv) {
 function loadSkills() {
   S.spent ??= {}
   S.seats ??= {}
+  S.covered ??= {}
   // 旧档里部分观物回忆仅记录了出处。
   for (const t of Object.values(S.items)) {
     if (t.cat !== 7) continue
@@ -55,6 +56,18 @@ function loadSkills() {
         (s) => s.line === r.attr && !Object.values(S.seats).includes(s.key),
       )
       if (free) S.seats[key] = free.key
+    }
+  }
+  // 旧存档的落印倒计时转为待揭的扣牌。只清除在旧规则下已过期的回忆。
+  const job = S.time?.job
+  if (job?.kind === 'branch') {
+    S.time.job = null
+    if (job.faded) delete S.items[job.memory]
+    const skill = fetchItem(job.skill)
+    if (skill && !S.spent[job.skill]) {
+      const seat = SeasonClock.treeSeats.find(s => s.line === skill.attr && s.need <= skill.lv &&
+        (!job.seat || s.key === job.seat) && !Object.values(S.seats).includes(s.key))
+      if (seat) recordBranch(skill, seat.key, job.attr)
     }
   }
 }
@@ -184,50 +197,29 @@ function heldForStudy(t) {
     j?.memory === t.id
   )
 }
-function branchAttr() {
-  const options = attrs.filter((a) => !owned(true).some((v) => v.cat === 1 && v.attr === a))
-  return options.length ? options : ['留印']
-}
 function hallTree() {
+  const job = S.time?.job
   return rooms.map((r) => {
-    const id = 's' + r.id,
-      t = fetchItem(id),
-      spent = !!S.spent[id],
-      live = !!t
-    const stock = owned()
-      .filter((v) => asMemory(v) && v.attr === r.attr && !heldForStudy(v))
-      .sort((a, b) => a.cat - b.cat || Number(memoryLong(a)) - Number(memoryLong(b)))
-    const page = owned().find((v) => v.cat === 8 && v.lesson === r.id)
-    const hint = !live
+    const id = 's' + r.id, t = fetchItem(id)
+    const page = owned().find(v => v.cat === 8 && v.lesson === r.id)
+    const spent = !!S.spent[id], covered = !!S.covered[id]
+    const reward = !covered && attrs.includes(S.spent[id]) ? S.spent[id] : null
+    const hint = !t
       ? page
         ? '在心得页点「' + page.name + '」，领会「' + r.skill + '」。'
         : has(r.id)
           ? '首读《' + r.book + '》可得「' + r.skill + '」的心得。'
           : '先进入' + r.name + '，找到《' + r.book + '》。'
-      : spent
-        ? '印记已定。仍可继续研习和开门。'
-        : hallClock?.busy()
-          ? '先完成手头的事。'
-          : stock.length
-            ? '落印需时六小时，消耗所选的一份回忆。每门技艺只能落印一次。'
-            : '到' + r.name + '把「' + r.artifact + '」拖到「观物」，或重读《' + r.book + '》取回忆。'
+      : covered
+        ? '牌已扣好。点树上的牌背，揭晓属性。'
+        : spent
+          ? '这门技艺已落印。仍可研习、开门和辅助读书。'
+          : '把技艺放到合适的空槽，再点槽下的「翻牌」。'
     return {
-      key: id,
-      line: r.attr,
-      title: r.skill,
-      known: !!page || has(r.id),
-      page: !!page,
-      live,
-      away: away(t),
-      seat: S.seats[id],
-      spent,
-      lv: t?.lv,
-      hint,
-      stock: stock.map((v) => ({ id: v.id, title: v.name + (validNote(v) ? ' · 永存心得' : '') })),
-      choices:
-        live && !spent && stock.length && !hallClock?.busy()
-          ? branchAttr().map((a) => (a === '留印' ? '只落印' : '落印 · 得' + a))
-          : [],
+      key: id, line: r.attr, title: r.skill, lv: t?.lv,
+      known: !!page || has(r.id), page: !!page, live: !!t,
+      away: away(t), training: job?.kind === 'practice' && job.skill === id,
+      seat: S.seats[id], spent, covered, reward, hint,
     }
   })
 }
@@ -236,50 +228,34 @@ function showTreeFor(id) {
   tab('技艺')
   hallClock.wisdom(id)
 }
-function commit(id, attr, seat, memoryId) {
-  const error = SeasonClock.seatError(hallTree(), id, seat)
-  if (error || hallClock.busy() || !branchAttr().includes(attr)) return false
-  const t = fetchItem(id),
-    m = fetchItem(memoryId)
-  if (!asMemory(m) || m.attr !== t.attr || heldForStudy(m)) return false
-  return runHallJob({
-    kind: 'branch',
-    skill: id,
-    attr,
-    seat,
-    memory: m.id,
-    label: '开枝 · ' + t.name,
-    minutes: PLAN.branch,
-  })
+// 扣牌时确定归属。包括未揭的牌，优先补齐缺少的属性，四系齐全后按所在枝发牌。
+function recordBranch(skill, seat, previous) {
+  const taken = new Set(owned(true).filter(t => t.cat === 1).map(t => t.attr))
+  for (const id of Object.keys(S.covered)) taken.add(S.spent[id])
+  const missing = attrs.filter(a => !taken.has(a))
+  S.spent[skill.id] = attrs.includes(previous) ? previous :
+    missing.includes(skill.attr) ? skill.attr : missing[0] || skill.attr
+  S.seats[skill.id] = seat
+  S.covered[skill.id] = true
 }
-function finishBranch(job) {
-  const t = fetchItem(job.skill),
-    m = fetchItem(job.memory)
-  // 兼容老版本已经计时、当时还没有具体槽位的开枝。
-  const seat =
-    job.seat ??
-    SeasonClock.treeSeats.find((v) => v.line === t?.attr && !Object.values(S.seats).includes(v.key))
-      ?.key
-  if (
-    !t ||
-    !asMemory(m) ||
-    m.attr !== t.attr ||
-    SeasonClock.seatError(hallTree(), job.skill, seat) ||
-    !branchAttr().includes(job.attr)
-  ) {
-    cancelHallJob(job)
-    return '无法落印，材料按原时限归还'
-  }
-  delete S.items[m.id]
-  S.spent[t.id] = job.attr
-  S.seats[t.id] = seat
-  if (job.attr === '留印') {
-    tab('技艺')
-    return t.name + '已落印'
-  }
-  add(1, job.attr, { attr: job.attr })
+function coverBranch(id, seat) {
+  if (SeasonClock.seatError(hallTree(), id, seat)) return
+  recordBranch(fetchItem(id), seat)
+  tab('技艺')
+  hiss(950, .15, .12)
+  tone(196, .16, .055, .12)
+  return id
+}
+function revealBranch(id, seat) {
+  const attr = S.spent[id]
+  if (!S.covered[id] || S.seats[id] !== seat || !attrs.includes(attr)) return
+  delete S.covered[id]
+  const card = add(1, attr, { attr })
   tab('属性')
-  return t.name + '开枝 · 得「' + job.attr + '」'
+  hiss(1650, .13, .08)
+  tone(523, .35, .045, .12)
+  tone(784, .46, .035, .24)
+  return card
 }
 
 // 同一项心得在不同书里出现时仍按同一内容判重。前两页为本书，后两页引同系旧书。

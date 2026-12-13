@@ -12,7 +12,7 @@ const seals = {
  饮食:['M2 12h20q-1 8-10 8T2 12ZM8 22h8M8 9q-3-2 0-5m5 5q-3-4 0-7m5 7q-3-2 0-5','一人一份','交给这次办事的人，作为食物或饮品助力。点数只对这一次有效。'],
  自己:['M3 11 12 3l9 8M6 9v12h12V9M10 21v-6h4v6','住在山居','随时可以回山居整理行囊。请了帮手时，只由其中一人出面。'],
  常驻:['M8 4h8v6l3 5H5l3-5ZM12 15v7','会回到手里','用来协助开门后归还。不能拿去充当心得或回忆。'],
- 未开枝:['M12 22V10q-8 0-9-7 7 0 9 7Zm0 5q1-9 10-10 0 8-10 10ZM4 21h16','还可开枝一次','三级起能在传艺谱上择一条分支。一门技艺一生只开一次，升级不会重置。'],
+ 未开枝:['M12 22V10q-8 0-9-7 7 0 9 7Zm0 5q1-9 10-10 0 8-10 10ZM4 21h16','还可落印一次','拖入智慧树同系且等级足够的空槽，点下方「翻牌」。升级不会重置印记。'],
  可研习:['M4 18l8-8 8 8M4 11l8-8 8 8M12 10v12','回听雨轩研习','在窗下书案放入两页不同的心得、三段不同的回忆。每份都要带「听」或「脉」。'],
  已满级:['M3 10l5 5 12-11M3 17l5 5 12-11','已到四级','这门技艺已到本篇最高级。若还未开枝，依然能在传艺谱上择枝。'],
  音律:['M9 17V6L21 3V14M9 10l12-3M9 17a3.5 3 0 1 1-7 1 3.5 3 0 0 1 7-1M21 14a3.5 3 0 1 1-7 1 3.5 3 0 0 1 7-1','听来的回忆','一段曲子或一声异响也算回忆。同一曲换一盘磁带，仍只能用一回。'],
@@ -37,7 +37,7 @@ Object.assign(seals,{
  金属:['M2 17l4-9 10-5 6 9-4 9H5ZM6 8l12 4 4 0M18 12l-3 9','可锻之材','铜片悬在风中，轻轻相碰就能发声。'],
  石料:['M2 18 7 7 15 3 22 15 17 21H6ZM7 7l7 6 1-10M14 13l3 8M2 18l12-5','山中石材','质地坚实，可作底座与坠子。'],
  颜料:['M5 14Q5 10 12 2Q19 11 19 14A7 7 0 1 1 5 14ZM9 15Q9 18 12 18','研磨与着色','可用来制墨、写字、落款。'],
- 已开枝:['M3 12l6 7L21 5','已盖印','同一门技艺只能在传艺谱上开枝一次。']
+ 已开枝:['M3 12l6 7L21 5','已落印','这门技艺已用过一次翻牌机会，仍可用于研习、开门和搜寻。']
 })
 
 seals.疲劳=['M12 2Q5 11 5 15a7 7 0 1 0 14 0Q19 11 12 2ZM8 15q0 4 4 4','今日已用','明晨卯时恢复。也可在听雨酒馆付 3 元歇一小时，提前恢复。']
@@ -94,7 +94,7 @@ function markDetail(k){
  if(k==='心得')return '只从读书获得，永久保留。已学会对应技艺后也能当回忆用。'
  if(k==='技艺')return '同系开门加对应等级的点数。每门只落一次印。'
  if(k==='属性')return '同系开门时加 2，也可辅助研读。完成后疲劳，到次日卯时恢复。'
- if(k==='回忆')return '拖到人物、器物或饮食上，消耗这段回忆，增强对应相性至明晨。也可用于研读、研习和开枝。'
+ if(k==='回忆')return '拖到人物、器物或饮食上，消耗这段回忆，增强对应相性至明晨。也可用于研读和研习。'
  return hallMarks.desc(k)
 }
 function noteInfo(data){
@@ -122,8 +122,8 @@ function noteFor(t){
  if(t.cat===7)tags+=paperMark(memoryLong(t)?'一季':'一日')
  if(t.cat===3&&S.study.includes(t.source))tags+=paperMark('已读')
  if(t.cat===2)tags+=paperMark(S.spent[t.id]?'已开枝':'未开枝')
- const text=t.brew?'壶里是'+t.brew.name+'，还能分 '+t.brew.remaining+' 盏。拖到空茶盏上分茶。':t.empty?'喝掉茶或用于同相开门后归还空盏。':t.cat===8?'《'+rooms[t.origin].book+'》的心得。'+(validNote(t)?'永存，可填同系心得或回忆槽。':'可领会「'+rooms[t.lesson].skill+'」。'):t.story||[roster[t.person]?.[3],'与出面人相合，可助开门。',S.spent[t.id]?'已开枝，仍能协助开门。':'可用同系回忆研习开枝。',r?.text,r?'原物与《'+r.book+'》上的印记相同。':t.attr?'可带往别处，给开门人助力。':'可携带或摆在架上。',t.cat===5?materialNote(t.name):'', '放入开门人的食物或饮品槽，使用后消耗。',t.cat===7?hallClock.life(memoryLong(t))+(t.book!==undefined?'。重读《'+rooms[t.book].book+'》可重温。':'。可在原处重温。'):''][t.cat]
- const detail=t.cat===7?(heldForStudy(t)?'正在使用。':t.attr+' ＋'+t.points+'　拖到人物、器物或饮食上，消耗后增强至明晨。也可用于研读、研习或开枝。'):''
+ const text=t.brew?'壶里是'+t.brew.name+'，还能分 '+t.brew.remaining+' 盏。拖到空茶盏上分茶。':t.empty?'喝掉茶或用于同相开门后归还空盏。':t.cat===8?'《'+rooms[t.origin].book+'》的心得。'+(validNote(t)?'永存，可填同系心得或回忆槽。':'可领会「'+rooms[t.lesson].skill+'」。'):t.story||[roster[t.person]?.[3],'与出面人相合，可助开门。',S.spent[t.id]?'已开枝，仍能协助开门。':'可用同系回忆研习，或放入智慧树翻牌。',r?.text,r?'原物与《'+r.book+'》上的印记相同。':t.attr?'可带往别处，给开门人助力。':'可携带或摆在架上。',t.cat===5?materialNote(t.name):'', '放入开门人的食物或饮品槽，使用后消耗。',t.cat===7?hallClock.life(memoryLong(t))+(t.book!==undefined?'。重读《'+rooms[t.book].book+'》可重温。':'。可在原处重温。'):''][t.cat]
+ const detail=t.cat===7?(heldForStudy(t)?'正在使用。':t.attr+' ＋'+t.points+'　拖到人物、器物或饮食上，消耗后增强至明晨。也可用于研读或研习。'):''
  const extra=t.boost?'「'+t.boost.name+'」'+t.boost.attr+' ＋'+t.boost.points+' 至明晨':''
  return {title:t.name+(t.tired?'〔疲劳〕':''),worn:t.tired,img:art(t,true),body:t.tired?'今日已用。到明晨卯时复原，也可以去听雨酒馆歇息。':text||cat,by:[cat,family,r?.name,extra].filter(Boolean).join(' · '),marks:mark+tags,detail}
 }

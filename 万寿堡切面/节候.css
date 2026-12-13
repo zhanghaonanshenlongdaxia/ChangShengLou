@@ -84,7 +84,8 @@ body:has(#dawn-cards:not(.rise)) :is(#large,#info){visibility:hidden}
 @keyframes mote{0%,100%{opacity:.12;transform:translate(0,0)}60%{opacity:.95;transform:translate(19px,-34px)}}
 #sky-pane .sky-node.picked text,#sky-pane .sky-node:hover text{fill:#fff6ce}
 #sky-motion .dim{opacity:.48}
-.skyopen #dock{z-index:14}
+.skyopen #dock,.sky-leaving #dock{z-index:14}
+#longSky.tree-leaving{pointer-events:none}
 .skyopen #veil.paper,.skyopen #large,.skyopen #info,.skyopen #sheetNote,.skyopen #cs-dusk,.skyopen #cs-job,.skyopen #place,.skyopen #nav,.skyopen #zoom,.skyopen #key,.skyopen #tip,.skyopen #msg,.skyopen body>header,body.skyopen>header{display:none!important}
 #longSky button,.sky-ghost{font:inherit;color:#f6dfa8;letter-spacing:.03em;background:#102527ec;border:1px solid #aa925f;border-radius:4px;padding:5px 13px;cursor:pointer}
 #longSky button:hover{color:#fff7d4;background:#494431}
@@ -128,6 +129,18 @@ body:has(#dawn-cards:not(.rise)) :is(#large,#info){visibility:hidden}
 .tree-ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen}
 #sky-pane .sky-node>*:not(.sky-border){pointer-events:none}
 #sky-motion .sky-node:has(.staged) .empty-face{visibility:hidden}
+#longSky #sky-flip{position:absolute;transform:translateX(-50%);z-index:2;background:linear-gradient(#ffdf95,#d7a659);border:1px solid #fff0ae;box-shadow:0 2px 6px #031b19,0 0 11px #ffd17660;color:#33210f;font:bold 14px/23px "Noto Serif SC",serif;border-radius:3px;padding:0 0 0 .14em;letter-spacing:.14em;touch-action:manipulation}
+#longSky #sky-flip:hover,#longSky #sky-flip:focus-visible{background:#ffeaab;box-shadow:0 0 14px #ebae51}
+#sky-motion .sky-node:has(.face-down) .sky-border{stroke:#ffc86d;stroke-width:3;filter:drop-shadow(0 0 8px #f7bd4c)}
+#sky-motion .sky-node:has(.face-up) .sky-border{fill:#112827;stroke:#e6c27b}
+.tree-face,.turn-old{transform-box:fill-box;transform-origin:center}
+.tree-return{position:fixed;pointer-events:none;z-index:151;filter:drop-shadow(0 0 8px #ffcf69)}
+.tree-return svg{width:100%;height:100%}
+#dock .tree-staged{opacity:.22}
+@media(prefers-reduced-motion:no-preference){
+ #sky-motion .sky-node .face-down{animation:waiting-leaf 1.65s ease-in-out infinite alternate}
+}
+@keyframes waiting-leaf{from{filter:brightness(.93)}to{filter:brightness(1.38) drop-shadow(0 0 4px #f6bc5d)}}
 #longSky.carrying .sky-node:not(.valid){opacity:.42}
 #longSky.carrying .sky-node.valid .sky-border{fill:#466347;stroke:#ffdc81;stroke-width:4;filter:drop-shadow(0 0 12px #f7c457)}
 #longSky.carrying .sky-node.over .sky-border{stroke:#f17a53;stroke-width:6}

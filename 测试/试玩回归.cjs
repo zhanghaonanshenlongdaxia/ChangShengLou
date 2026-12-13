@@ -79,9 +79,9 @@ async function hall(p, { click, go, ev }) {
   assert(await ev(() => !S.items.a0.tired && owned().some((t) => t.name === '窗影')))
   await ev(() => {
     const memory = owned().find((t) => t.name === '窗影').id
-    commit('s0', '巧', '识1', memory)
-    hallClock.advance(360)
-    commit('s0', '和', '识2', memory)
+    if (!coverBranch('s0','识1') || !S.covered.s0 || !fetchItem(memory)) throw Error('未正确扣牌')
+    if (revealBranch('s0','识2') || !revealBranch('s0','识1')) throw Error('揭牌位置不正确')
+    if (coverBranch('s0','识2') || revealBranch('s0','识1') || !fetchItem(memory)) throw Error('重复落印或消耗了回忆')
   })
   assert(
     await ev(
@@ -112,7 +112,8 @@ async function hall(p, { click, go, ev }) {
   await click('#cs-wisdom')
   assert.equal(await p.locator('[data-tree]').count(), 25)
   await click('[data-tree="识1"]')
-  assert((await p.locator('#sky-hint h2').innerText()).includes('盘点法'))
+  assert((await p.locator('#sky-hint h3').innerText()).includes('盘点法'))
+  assert.equal(await p.locator('[data-tree="识1"] .face-up').count(),1)
   assert.equal(await p.locator('#sky-hint [data-branch]').count(), 0)
   await click('[data-zoom="in"]')
   const pos = () => p.getAttribute('#sky-motion', 'transform'),
@@ -390,8 +391,8 @@ async function curriculum(p, { click, ev }) {
     hallClock.wisdom('s0')
   })
   await click('[data-tree="识7"]')
-  await click('[data-branch="0"]')
-  await ev(() => hallClock.advance(360))
+  await click('#sky-flip')
+  await click('[data-tree="识7"]')
   assert(await ev(() => S.seats.s0 === '识7' && S.items.s0.lv === 4))
   await p.reload()
   assert(await ev(() => S.seats.s0 === '识7' && S.items.s0.lv === 4))
@@ -718,10 +719,14 @@ async function memoryAndTree(p, { click, ev }) {
   assert.equal(await p.locator('.staged').count(),0)
   await p.dragAndDrop(skill,slot)
   assert.equal(await p.locator(slot+' .staged').count(),1)
-  await click('[data-branch="0"]')
-  await ev(() => hallClock.advance(360))
+  const memories=await ev(()=>owned().filter(t=>asMemory(t)).map(t=>t.id))
+  await click('#sky-flip')
+  assert(await ev(()=>S.covered.s0 && !hallClock.busy() && owned().filter(t=>t.cat===1).length===1))
+  await click(slot)
+  assert.deepEqual(await ev(()=>owned().filter(t=>asMemory(t)).map(t=>t.id)),memories)
   assert(await ev(() => S.seats.s0 === '识1' && owned().some(t => t.cat===1 && t.attr==='巧')))
   await p.emulateMedia({reducedMotion:'reduce'})
+  await click('#sky-close')
   await click('#cs-wisdom')
   assert.equal(await p.locator('.tree-ink').count(),0)
   assert.equal(await p.locator('.sky-node.vacant').count(),24)
@@ -886,9 +891,75 @@ async function overnightTrip(p, { click, ev }) {
   console.log('搜寻跨卯时、随队工具复位、事务面板实时时间、返回后疲劳及待拾物保留通过')
 }
 
+async function treeTurns(p, {click,ev}) {
+  await click('#cs-pause')
+  const time=await ev(()=>hallClock.c.t)
+  await p.setViewportSize({width:1066,height:745})
+  const slot='[data-tree="识1"]', skill='#dock [data-id="s0"]'
+  const waitForTree=async()=>p.waitForSelector('.tree-ink',{state:'detached'})
+  await click('#cs-wisdom')
+  await p.waitForSelector('#longSky .tree-ink')
+  await waitForTree()
+  assert.equal(await p.locator('#sky-flip').count(),0)
+  assert.equal(await ev(()=>owned().filter(t=>asMemory(t)).length),0)
+  await p.dragAndDrop(skill,'[data-tree="识2"]')
+  assert.equal(await p.locator('#sky-flip').count(),0)
+  await p.dragAndDrop(skill,slot)
+  const aligned=async()=>{
+    const b=await p.locator('#sky-flip').boundingBox()
+    const s=await p.locator(slot+' .sky-border').boundingBox()
+    assert(Math.abs(b.x+b.width/2-s.x-s.width/2)<2 && b.y>=s.y+s.height && b.y-s.y-s.height<8)
+  }
+  await aligned()
+  await click('[data-zoom="in"]')
+  await aligned()
+  await click('#sky-flip')
+  assert.equal(await p.locator('#sky-flip').count(),0)
+  assert.equal(await p.locator(slot+' .face-down').count(),1)
+  assert.match(await p.getAttribute(skill,'data-family'),/已落印/)
+  assert.equal(await p.locator(skill).evaluate(e=>getComputedStyle(e,'::after').content),'"已用"')
+  assert(await ev(()=>!hallClock.busy() && S.covered.s0 && owned().filter(t=>t.cat===1).length===1))
+  await click('#sky-close')
+  await p.waitForSelector('#longSky.tree-leaving .tree-ink')
+  await p.waitForSelector('#longSky',{state:'detached'})
+  await p.reload()
+  await click('#cs-wisdom')
+  await waitForTree()
+  await click(slot)
+  assert.equal(await p.locator(slot+' .face-up').count(),1)
+  assert.match(await p.innerText('#sky-hint h2'),/属性 · 巧/)
+  assert.equal(await p.locator('#dock .tray[data-i="0"] .thing').count(),2)
+  await click(slot)
+  await p.dragAndDrop(skill,'[data-tree="识2"]')
+  assert(await ev(()=>!S.covered.s0 && !hallClock.busy() && owned().filter(t=>t.cat===1).length===2 &&
+    owned().filter(t=>t.id==='s0').length===1))
+  assert.equal(await ev(()=>hallClock.c.t),time)
+  await p.keyboard.press('Escape')
+  await click('#cs-wisdom')
+  assert.equal(await p.locator('#longSky').count(),1)
+  await waitForTree()
+  await p.keyboard.press('t')
+  await p.waitForSelector('#longSky',{state:'detached'})
+  await ev(()=>{
+    at(0);table(1,true)
+    if(slotFor(S.items.s0)!==1)throw Error('已用技艺应仍能开门')
+    closeSheet()
+    const memory=add(7,'窗影',{attr:'识'})
+    const r=rooms[1]
+    S.items.s1={id:'s1',name:r.skill,cat:2,attr:r.attr,lv:2}
+    hallClock.begin({kind:'branch',seat:'识2',skill:'s1',attr:'和',memory,minutes:360})
+    save()
+  })
+  await p.reload()
+  assert(await ev(()=>!hallClock.busy() && S.covered.s1 && hasMemory('窗影') &&
+    revealBranch('s1','识2') && owned().some(t=>t.cat===1 && t.attr==='和')))
+  console.log('空手翻牌、槽下定位、扣牌读档、单次领奖、返回技艺、旧落印迁移和双向溶解通过')
+}
+
 async function main() {
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' })
   try {
+    await run(browser, true, treeTurns)
     await run(browser, true, liveClock)
     await run(browser, true, overnightTrip)
     await run(browser, true, wildSearch)

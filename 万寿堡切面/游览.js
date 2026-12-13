@@ -106,7 +106,7 @@ function inspect(id){
   if(!t.person)detail='每读三间的书，四项各长一点，最高四点。可在收发室发信或到乌溪镇当面请人。'
  }else if(t.cat===2){
   const i=+id.slice(1),lv=t.lv||1
-  info.body=S.spent[id]?'已落印于「'+S.seats[id]+'」，仍可研习、开门。':'可放入「'+t.attr+'」系不高于 '+lv+' 级的空位，一局只能落印一次。'
+  info.body=S.covered[id]?'「'+S.seats[id]+'」上还扣着一张牌。回智慧树点牌背即可揭晓。':S.spent[id]?'已落印于「'+S.seats[id]+'」，仍可研习、开门。':'可放入「'+t.attr+'」系不高于 '+lv+' 级的空位，一局只能落印一次。'
   if(lv<4){
    detail='升至 '+(lv+1)+' 级需 '+(lv===3?2:1)+' 页心得和 '+lv+' 种不同的同系回忆。心得可以代替回忆，内容不可重复。'
    actions+=cmd('去'+rooms[i].name+'研习',`openPractice('${id}')`,'yes',busy||!roomReady(i))

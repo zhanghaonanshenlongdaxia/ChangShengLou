@@ -3,7 +3,7 @@ let hallClock
 // 卯时起算，一昼夜 1440 分。面板预览和开工用同一张时长表，已开始的事务沿用存档里的截止时间。
 const PLAN={
  trip:360,look:180,observe:120,eat:60,muse:120,tea:120,
- learn:180,echo:240,branch:360,meal:180,draft:240,tool:300
+ learn:180,echo:240,meal:180,draft:240,tool:300
 }
 function timeLabel(n){
  const hours=Math.floor(n/60),minutes=n%60
@@ -78,7 +78,7 @@ function gameDawn(season,job,dayNo,ash){
  for(const t of Object.values(S.items)){
   if(t.cat===1&&t.tired){const before=dawnPrint(t);delete t.tired;fx.push([before,dawnPrint(t),t.id]);continue}
   if(t.cat!==7||(!season&&memoryLong(t)))continue
-  if(['branch','read'].includes(job?.kind)&&job.memory===t.id){job.faded=true;continue}
+  if(job?.kind==='read'&&job.memory===t.id){job.faded=true;continue}
   if(job?.kind==='practice'&&job.ids.includes(t.id)){job.faded??=[];if(!job.faded.includes(t.id))job.faded.push(t.id);continue}
   fx.push([dawnPrint(t),null]);delete S.items[t.id];lost++
  }
@@ -104,7 +104,7 @@ function cancelHallJob(job){
    S.items[item.id]=item
   }
  }
- if(['branch','read'].includes(job.kind)&&job.faded)delete S.items[job.memory]
+ if(job.kind==='read'&&job.faded)delete S.items[job.memory]
  if(job.kind==='practice')for(const id of job.faded||[])delete S.items[id]
  paint()
  refreshTable()
@@ -144,7 +144,6 @@ function completeHallJob(job){
    add(4,name,{icon:name,story});echoSound(i);tab('器物')
    return '查证完成 · '+name
   }
-  case 'branch':return finishBranch(job)
   case 'practice':return finishPractice(job)
  }
 }
@@ -159,7 +158,8 @@ function installHallTime(){
   openSkills:()=>{dismissItem();filterTray(1,'技艺')},
   skillArt:id=>art(fetchItem(id)),
   tree:hallTree,cardKey:id=>fetchItem(id)?.cat===2?id:null,train:inspect,source:id=>inspect(owned().find(t=>t.cat===8&&t.lesson===+id.slice(1))?.id||'b'+id.slice(1)),
-  branch:(id,j,seat,mem)=>commit(id,branchAttr()[j],seat,mem),
+  cover:coverBranch,reveal:revealBranch,
+  attributeArt:attr=>art({cat:1,name:attr,attr},true),
   store:clock=>{S.time=clock;save()},
   snapshot:()=>S,
   restore:(s,clock)=>{
