@@ -104,18 +104,28 @@ body:has(#cs-cover:not([hidden])) #sheetNote.pinned{display:none}
 #dock .receiving .handle i{border-color:#ffe098}
 #sheet.paper-window.reference{padding-bottom:14px}
 #sheet.paper-window.reference.wide{width:min(690px,59vw)}
+@media(min-width:651px) and (max-width:1050px){#sheet.paper-window.reference.wide{width:55vw}}
+#dock .thing.on-trip{position:relative;cursor:default;filter:none;opacity:1}
+#dock .thing.on-trip svg{filter:grayscale(.85) brightness(.65)}
+#dock .thing.on-trip::after{content:"外出";position:absolute;top:22px;left:50%;transform:translateX(-50%);white-space:nowrap;letter-spacing:2px;font:13px/1.6 serif;padding:0 5px 0 7px;background:#13292af5;color:#ffda8f;border:1px solid #bb965f;border-radius:3px}
 #sheet.paper-window.reference>button:not(.thing){margin:3px 6px 3px 0}
 #sheet.reference .meter{background:#091716;border-radius:2px}
 #sheet.reference .meter div{background:#e3c587}
 #sheet.reference .pair{font-size:14px}
 #sheet.reference .slots,#sheet.reference .loose{padding:10px 6px;gap:6px;background:#0b1c1cdc;border-radius:4px}
 #sheet.reference .slot{width:clamp(75px,8vw,95px);border:1px solid #b89a5c;border-radius:4px;background:#071818}
+@media(min-width:810px){
+ #sheet.reference.wide .slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+ #sheet.reference.wide .slot{width:100%;min-width:0}
+}
 #sheet.reference .guest svg{max-width:62px;max-height:78px}
 #sheet.paper-window.reference button.merch{min-width:76px;padding:5px}
 .trip-goal,.trip-finds{display:flex;align-items:center;gap:10px;padding:6px 0;color:#ebd5ac;font-size:14px}
 .trip-slots{padding:3px 0 10px;background:none;gap:clamp(7px,1.3vw,20px)}
 .trip .paper-tools{max-height:144px;overflow:auto;scrollbar-width:thin}
-.trip-finds{border-top:1px solid #ad925e;margin-top:8px;flex-wrap:wrap}
+.trip-finds{border-bottom:1px solid #ad925e;margin-bottom:8px;flex-wrap:wrap;background:#101f21;padding:8px}
+.trip-away{border-top:1px solid #86764e;padding:12px 0;color:#e3c58b}
+.trip-away time{float:right;font-variant-numeric:tabular-nums}
 #sheet .trip-finds .merch{min-width:65px;padding:3px 7px}
 #sheet .trip-finds .merch svg{height:34px;width:42px}
 .trip-finds .merch small{display:block;color:#ffefcd}

@@ -36,7 +36,7 @@ let visibleTip,warning=false
 function save(){if(typeof exhibiting!=='undefined'&&exhibiting)return;S.current=current;S.style=style;try{localStorage.setItem(STORE,JSON.stringify(S))}catch{if(!warning){notice('本机无法保存，当前仅保留本次进度');warning=true}}}
 function add(cat,name,data={}){const id='u'+(++S.serial);S.items[id]={id,cat,name,...data};return id}
 function fetchItem(id){return S.items[id]}
-const owned=()=>Object.values(S.items).filter(x=>!x.loc||S.open.includes(x.loc[0]))
+const owned=(all=false)=>Object.values(S.items).filter(x=>(all||!away(x))&&(!x.loc||S.open.includes(x.loc[0])))
 function has(h){return S.open.includes(h)}
 function bonded(h){return S.study.includes(h)&&S.seen.includes(h)}
 function countEra(e){return rooms.filter(r=>r.e===e&&bonded(r.id)).length}
@@ -71,14 +71,14 @@ function tally(r,wall,placed){
  let {base,need,attr}=cases(r,wall),total=0
  let nums=placed.map((id,i)=>{
  let it=fetchItem(id)
- if(!it||restNeeded(it))return 0
+ if(!it||away(it)||restNeeded(it))return 0
  if(i===0)return scorePerson(it,attr)
  if(i===1||i===2)return it.attr===attr?(i===2?2:it.lv||1):0
  return itemScore(it,attr)
  })
  total=nums.reduce((a,b)=>a+b,base)
  if(wall&&r.e>0)total=Math.min(total,base+10)
- return {base,need,attr,nums,total,pass:!!nums[0]&&total>=need}
+ return {base,need,attr,nums,total,pass:!!nums[0]&&total>=need&&!placed.some(id=>away(fetchItem(id)))}
 }
 function size(t){
  if(t.cat===3)return t.form==='spine'?[16,54]:t.form==='flat'?[66,15]:[41,54]
@@ -119,7 +119,7 @@ function itemBtn(t,where='bag',n=1,attr=''){
  const long=[2,7,8].includes(t.cat)&&t.name.length>4
  const labelClass=!long?'':t.name.length===5?'five-chars':'two-lines'
  const label=labelClass==='two-lines'?SeasonClock.nameBreak(t.name).join('<br>'):t.name
- return `<button type="button" class="thing ${labelClass} ${t.tired?'spent-ash':restNeeded(t)?'tiring':''} ${n>1?'pile':''} ${where==='room'&&t.cat===3&&!S.study.includes(t.source)?'marked':''}" ${attr} ${css} data-id="${t.id}" data-family="${t.cat===7?(memoryLong(t)?'一季':'一日'):itemFamily(t)}" aria-label="${t.name}${t.tired?' · 疲劳':''}" data-from="${where}">${art(t,false,where!=='room')}${where==='room'?'':'<small>'+label+'</small>'}${n>1?'<sup>'+n+'</sup>':''}</button>`
+ return `<button type="button" ${away(t)?'disabled title="随队外出"':''} class="thing ${away(t)?'on-trip':''} ${labelClass} ${t.tired?'spent-ash':restNeeded(t)?'tiring':''} ${n>1?'pile':''} ${where==='room'&&t.cat===3&&!S.study.includes(t.source)?'marked':''}" ${attr} ${css} data-id="${t.id}" data-family="${t.cat===7?(memoryLong(t)?'一季':'一日'):itemFamily(t)}" aria-label="${t.name}${t.tired?' · 疲劳':''}" data-from="${where}">${art(t,false,where!=='room')}${where==='room'?'':'<small>'+label+'</small>'}${n>1?'<sup>'+n+'</sup>':''}</button>`
 }
 function roomItems(i){
  let x=$('r'+i)
@@ -130,7 +130,7 @@ function roomItems(i){
 function allowed(t){return [3,4,5,6].includes(t.cat)}
 function findPlace(t,r,l,x){
  const b=surfaces(r)[l],w=size(t)[0]
- const nearItems=owned().filter(u=>u.id!==t.id&&u.loc&&u.loc[0]===r.id&&u.loc[1]===l)
+ const nearItems=owned(true).filter(u=>u.id!==t.id&&u.loc&&u.loc[0]===r.id&&u.loc[1]===l)
  let start=Math.round(Math.max(0,Math.min(x-w/2,b.len-w)))
  for(let d=0;d<=b.len;d++)for(let v of [start+d,start-d]){
  if(v<0||v+w>b.len)continue
@@ -138,6 +138,7 @@ function findPlace(t,r,l,x){
  }
 }
 function setPlace(t,loc){
+ if(away(t))return
  let prev=t.loc?.[0]
  if(loc)t.loc=loc;else delete t.loc
  if(prev!==undefined)roomItems(prev)

@@ -12,6 +12,7 @@ function seatError(skills,key,place){
  const v=skills.find(t=>t.key===key),s=treeSeats.find(t=>t.key===place)
  if(!s)return '请选树枝上的空位。'
  if(!v?.live)return '请先学会这门技艺。'
+ if(v.away)return '「'+v.title+'」随队外出，归来后才能落印。'
  if(v.spent||v.seat||skills.some(a=>a.title===v.title&&(a.seat||a.spent)))return '「'+v.title+'」已经落印，一门技艺只能入树一次。'
  if(skills.some(a=>a.seat===place))return '这个位置已经落印。'
  if(v.line!==s.line)return '此位只收「'+s.line+'」系技艺。'
@@ -207,7 +208,7 @@ function wisdomTree(host,done,initial,notify){
  document.body.append(box);document.body.classList.add('skyopen')
  const stopReveal=revealTree(box)
  const plane=box.querySelector('#sky-motion'),svg=box.querySelector('#sky-pane'),hint=box.querySelector('#sky-hint')
- let chosen=skills.find(a=>a.key===initial&&a.live)||skills.find(a=>a.live&&!a.spent)||null
+ let chosen=skills.find(a=>a.key===initial&&a.live)||skills.find(a=>a.live&&!a.spent&&!a.away)||null
  let selected=nodes.find(s=>s.key===chosen?.seat)||nodes.find(s=>chosen&&!seatError(skills,chosen.key,s.key))||nodes[0],x,y,z,base,pan,held
  const pointers=new Map(),memoryBySkill=new Map()
  function skillFace(a){
@@ -310,6 +311,7 @@ function wisdomTree(host,done,initial,notify){
      e.stopImmediatePropagation();e.preventDefault()
      const key=host.cardKey(card.dataset.id),v=skills.find(v=>v.key===key)
      if(!v||!v.live){notify('在「技艺」页选一张已学的牌。');return}
+     if(v.away){notify('技艺随队外出，归来后可用。');return}
      choose(v)
      if(v.spent||v.seat){notify('「'+v.title+'」已落印，不能再入树。');return}
      held={v,id:e.pointerId,x:e.clientX,y:e.clientY}
@@ -391,7 +393,15 @@ function wisdomTree(host,done,initial,notify){
  fit();show(selected)
  const handlers={pointerdown:down,pointermove:mv,pointerup:up,pointercancel:up,resize:fit}
  for(const [k,v] of Object.entries(handlers))window.addEventListener(k,v,true)
- return ()=>{stopReveal();pulseCards(null);held?.ghost?.remove();document.body.classList.remove('skyopen');box.remove();for(const [k,v] of Object.entries(handlers))window.removeEventListener(k,v,true)}
+ const hide=()=>{stopReveal();pulseCards(null);held?.ghost?.remove();document.body.classList.remove('skyopen');box.remove();for(const [k,v] of Object.entries(handlers))window.removeEventListener(k,v,true)}
+ hide.refresh=()=>{
+  const updated=host.tree()
+  if(updated.some((v,i)=>v.seat!==skills[i].seat))return true
+  updated.forEach((v,i)=>Object.assign(skills[i],v))
+  show(selected)
+  return false
+ }
+ return hide
 }
 
  const $=id=>document.getElementById('cs-'+id),day=1440, seasons=['春','夏','秋','冬'],hours='卯辰巳午未申酉戌亥子丑寅'
@@ -407,6 +417,7 @@ function wisdomTree(host,done,initial,notify){
   const c=Object.assign(fresh(host.day||1),host.data||{})
   const root=document.createElement('div')
   root.id='cs-root'
+  root.classList.toggle('live-clock',!!host.livePanels)
   root.innerHTML=`<div id="cs-dusk"></div>
   <div id="cs-top">
     <button id="cs-wisdom" class="cs-medal" title="智慧树 · T" aria-label="智慧树">${tree}</button>
@@ -428,6 +439,10 @@ function wisdomTree(host,done,initial,notify){
   <div id="cs-toast" role="status" hidden></div>
   <div id="cs-cover" hidden><section id="cs-panel" role="dialog" aria-modal="true" aria-labelledby="cs-title"><div class="cs-heading"><h2 id="cs-title"></h2><button id="cs-x" aria-label="返回">×</button></div><div id="cs-body"></div></section></div>`
   document.body.append(root)
+  if(host.livePanels){
+   $('x').insertAdjacentHTML('beforebegin','<button id="cs-panel-pause"></button>')
+   $('panel-pause').onclick=()=>rate(0)
+  }
   let panel='',last=performance.now(),stamp='',toastTimer,focus,treePick,saveAt=0,ctx
   function notify(s){$('toast').hidden=false;$('toast').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3600)}
   function atDay(){return dateOf(c.t)}
@@ -436,7 +451,7 @@ function wisdomTree(host,done,initial,notify){
   function life(long){return (long?'换季':'明晨')+'淡去，尚余 '+duration(remain(long))}
   function alarm(){if(!c.chime)return;try{ctx??=new AudioContext();ctx.resume();[523,784].forEach((v,i)=>{let osc=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime+i*.14;osc.type='sine';osc.frequency.value=v;osc.connect(gain);gain.connect(ctx.destination);gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.054,t+.018);gain.gain.exponentialRampToValueAtTime(.0001,t+.8);osc.start(t);osc.stop(t+.9)})}catch{}}
   function busy(){return !!c.job}
-  function hold(){return c.paused||!!panel||document.hidden||!!host.hold?.()}
+  function hold(){return c.paused||(!host.livePanels&&!!panel)||document.hidden||!!host.hold?.()}
   function persist(){host.store?.(c)}
   function begin(job){
    if(busy()){notify('正在'+c.job.label+'，请先做完手上的事。');return false}
@@ -449,10 +464,12 @@ function wisdomTree(host,done,initial,notify){
    if(!Number.isFinite(amount)||amount<=0)return
    const dest=c.t+amount
    const ash=[]
-   let lost=0,seasonChanged=false,days=0
+   let lost=0,seasonChanged=false,days=0,finished=false
    while(c.t<dest){
     const boundary=(atDay()+1)*day
-    c.t=Math.min(boundary,dest,c.job?.end??Infinity)
+    // 分段推进和整段相加可能相差极小的小数，抵达卯时或截止点时取精确值。
+    const next=Math.min(boundary,c.job?.end??Infinity)
+    c.t=next-dest<1e-8?next:dest
     if(c.t===boundary){
      c.speed=1
      days++;const season=atDay()>=c.first+c.span
@@ -461,20 +478,28 @@ function wisdomTree(host,done,initial,notify){
     }
     if(c.job&&c.t>=c.job.end){
      const job=c.job;c.job=null;stamp=''
+     finished=true
+     if(panel==='task')close()
      const result=host.finish(job)
      if(result)notify(result)
      alarm();persist()
     }
    }
    if(days){sunriseFx(ash);persist();notify((seasonChanged?'已入'+seasons[c.season]+' · ':'')+'第 '+(atDay()+1)+' 天，卯时已至'+(lost?' · '+lost+' 段回忆淡去':''))}
+   if(host.livePanels&&(days||finished)){
+    if(panel==='calendar')calendar()
+    if(panel==='settings'&&days)settings()
+    if(hideSky?.refresh()){close();wisdom()}
+   }
    render()
   }
   function render(){
     const t=Math.floor(c.t%day),h=(6+Math.floor(t/60))%24
-    const code=[t,c.speed,hold(),c.season,c.first,c.seconds,c.span,c.night,c.job?.end].join('_')
+    const code=[atDay(),t,panel,c.speed,hold(),c.season,c.first,c.seconds,c.span,c.night,c.job?.end].join('_')
     if(stamp===code)return
     stamp=code
     $('date').textContent=seasons[c.season]+' · 第'+(atDay()-c.first+1)+'日'
+    $('dial').title='入楼第 '+(atDay()+1)+' 天 · 时历与记事'
     $('hour').textContent=hours[Math.floor(t/120)]+'时　'+pad(h)+':'+pad(t%60)
     const p=t/day
     $('star').setAttribute('transform','translate('+(7+194*p)+' '+(25-76*p*(1-p))+')')
@@ -483,6 +508,13 @@ function wisdomTree(host,done,initial,notify){
     $('dusk').style.opacity=c.night?Math.min(.34,Math.max(0,Math.sin((p-.45)*2*Math.PI)*.38)):0
     $('pause').textContent=hold()?'▶':'Ⅱ'
     $('pause').setAttribute('aria-label',c.paused?'继续':'暂停')
+    if(host.livePanels&&panel){
+     $('panel-pause').textContent=pad(h)+':'+pad(t%60)+(c.paused?'　▶ 继续':'　Ⅱ 暂停')
+     if(panel==='calendar'){
+      $('short').textContent=life(false)
+      $('long').textContent=life(true)
+     }
+    }
     root.querySelectorAll('[data-rate]').forEach(el=>el.setAttribute('aria-pressed',!c.paused&&Number(el.dataset.rate)===c.speed))
     $('job').hidden=!c.job
     if(c.job){
@@ -491,10 +523,11 @@ function wisdomTree(host,done,initial,notify){
       $('left').textContent=hold()?'Ⅱ':left+'s'
       $('task').textContent=c.job.label
       $('job').title=c.job.label+' · 剩余 '+duration(c.job.end-c.t)+' · 点击查看'
+      if(panel==='task')$('remaining').textContent=duration(c.job.end-c.t)
     }
     host.tick?.(c)
   }
-  function rate(n){if(panel)return;if(n){c.speed=n;c.paused=false}else c.paused=!c.paused;last=performance.now();render();persist()}
+  function rate(n){if(panel&&!host.livePanels)return;if(n){c.speed=n;c.paused=false}else c.paused=!c.paused;last=performance.now();render();persist()}
   function pulse(){const now=performance.now(),dt=Math.max(0,Math.min(1,(now-last)/1000));last=now
     if(!hold()){advance(dt*day/c.seconds*c.speed);if((saveAt+=dt)>5){saveAt=0;persist()}}else render()
   }
@@ -510,15 +543,16 @@ function wisdomTree(host,done,initial,notify){
    const names=arr=>arr.map(m=>m.name).join('、')||'暂无'
    open('calendar','时历 · '+seasons[c.season]+'季第 '+(atDay()-c.first+1)+' 日',
     '<p>卯时换日，一季 '+c.span+' 天。此刻是入楼第 '+(atDay()+1)+' 天。</p>'+
-    '<h3>一日 · '+life(false)+'</h3><p>'+names(short)+'</p><h3>一季 · '+life(true)+'</h3><p>'+names(long)+'</p>'+
+    '<h3>一日 · <span id="cs-short">'+life(false)+'</span></h3><p>'+names(short)+'</p><h3>一季 · <span id="cs-long">'+life(true)+'</span></h3><p>'+names(long)+'</p>'+
     (host.fatigue?.().length?'<h3>明晨恢复</h3><p>'+host.fatigue().join('、')+'</p>':'')+
+    (host.journal?.()||'')+
     '<div class="cs-note">等候会推进手上的事。卯时旧牌化灰，疲劳属性恢复。已开始研习的用料保留到结算。</div>'+
     '<div class="cs-buttons"><button id="cs-next">等到明晨</button><button id="cs-season">等到换季</button></div>')
    for(const name of ['next','season'])$(name).onclick=()=>{const skip=remain(name==='season');close();advance(skip)}
   }
   function jobPanel(){
     if(!c.job)return
-    open('task','正在'+c.job.label,'<p>尚余 '+duration(c.job.end-c.t)+'。可收起此页继续计时，或中止并收回未用的材料。</p><div class="cs-buttons"><button id="cs-stop">中止事务</button><button id="cs-back">返回</button></div>')
+    open('task','正在'+c.job.label,'<p>尚余 <span id="cs-remaining">'+duration(c.job.end-c.t)+'</span>。</p><p>'+(host.jobDetail?.(c.job)||'中止可收回未用的材料。')+'</p><div class="cs-buttons"><button id="cs-stop">中止事务</button><button id="cs-back">返回</button></div>')
     $('stop').onclick=()=>{const j=c.job;c.job=null;close();host.cancel(j);persist();render();notify('事务已中止，未到期的投入已归还。')}
     $('back').onclick=close
   }
@@ -537,7 +571,7 @@ function wisdomTree(host,done,initial,notify){
     option('length','一日时长',[[72,'72 秒'],[144,'144 秒'],[288,'288 秒']],c.seconds)+
     option('span','每季天数',[3,6,9,12].filter(d=>d>atDay()-c.first).map(d=>[d,d+' 天']),c.span)+
     '<label>昼夜明暗<input id="cs-shade" type="checkbox" '+(c.night?'checked':'')+'></label><label>完成提示音<input id="cs-audio" type="checkbox" '+(c.chime?'checked':'')+'></label>'+
-    '<div class="cs-note">空格暂停或继续。每天卯时自动回到 1×。点日期可查看回忆期限。打开本页和智慧树时停表。</div>'+
+    '<div class="cs-note">空格暂停或继续。每天卯时自动回到 1×。点日期可查看回忆期限。'+(host.livePanels?'打开操作窗时照常计时。':'打开本页和智慧树时停表。')+'</div>'+
     '<div class="cs-buttons"><button id="cs-write">保存进度</button><button id="cs-read" '+(!data?'disabled':'')+'>读取进度</button><button id="cs-defaults">恢复默认设置</button></div><p id="cs-saved">'+(data?'上次保存　'+data.title:'尚未手动保存。')+'</p>')
    $('length').onchange=e=>{c.seconds=+e.target.value;persist()}
    $('span').onchange=e=>{c.span=+e.target.value;persist()}
@@ -563,6 +597,7 @@ function wisdomTree(host,done,initial,notify){
   root.querySelectorAll('[data-rate]').forEach(el=>el.onclick=()=>rate(+el.dataset.rate))
   window.addEventListener('keydown',e=>{
    if(panel){
+    if(host.livePanels&&e.code==='Space'&&!e.repeat&&!e.target.matches('select,input,textarea')){e.preventDefault();rate(0)}
     if(e.key==='Escape'||(e.code==='KeyT'&&hideSky)){e.preventDefault();e.stopImmediatePropagation();close()}
     if(e.key==='Tab'){
      const a=[...$('panel').querySelectorAll('button:not(:disabled),[tabindex="0"],select,input')]

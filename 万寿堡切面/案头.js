@@ -47,6 +47,19 @@ return {draw:k=>aff.some(a=>a[0]===k)?mark(k):icon(seals[k]?k:'器物'),color:k=
 const sheetNote=document.createElement('aside')
 sheetNote.id='sheetNote';sheetNote.hidden=true;document.body.append(sheetNote)
 let noteHold,peekTimer,panelMove,panelXY,noteBase,pinnedId
+// 放牌后候选列会重新排版。指针没动时，别让挪到指针下的下一张牌抢走说明。
+let cardPointer
+function chooseCard(e,id,slot){
+ cardPointer=[e.clientX,e.clientY]
+ place(id,slot)
+}
+function stationaryCard(e){
+ if(!cardPointer)return false
+ if(e.clientX===cardPointer[0]&&e.clientY===cardPointer[1])return true
+ cardPointer=null
+ return false
+}
+document.addEventListener('pointermove',stationaryCard)
 function dismissItem(){
  clearTimeout(noteHold);clearTimeout(peekTimer)
  pinnedId=null
@@ -92,10 +105,11 @@ function noteInfo(data){
  const card=sheetNote.querySelector('.paper-card')
  if(data.detail)card.querySelector('.note-line').insertAdjacentHTML('beforebegin','<p class="note-detail">'+data.detail+'</p>')
  if(data.actions)card.insertAdjacentHTML('beforeend','<div class="note-actions">'+data.actions+'</div>')
- $('noteX').onclick=()=>{noteBase=null;dismissItem()}
+ $('noteX').onclick=()=>{if(active)delete active.noteId;noteBase=null;dismissItem()}
 }
 function noteFor(t){
  const r=rooms[t.source],cat=kinds[t.cat],family=itemFamily(t)
+ if(away(t))return {title:t.name+'〔外出〕',img:art(t,true),body:'正在'+wilds[hallClock.c.job.site][0]+'搜寻，归来后可以再用。',by:cat,marks:paperMark(cat)}
  const key=t.brew?.attr||t.attr||r?.attr
  let mark=key?paperMark(key,t.empty||t.brew?1:!restNeeded(t)&&[1,2,4].includes(t.cat)?t.cat===1?2:t.cat===2?t.lv:1:asMemory(t)?t.points||1:0):''
  if(t.cat===0)mark=attrs.map(a=>paperMark(a,scorePerson(t,a))).join('')
@@ -137,7 +151,7 @@ document.addEventListener('pointerover',e=>{
  if(chip)showPaperMark(chip)
  if(e.target.closest('#sheetNote'))clearTimeout(noteHold)
  const b=e.target.closest('.thing[data-id]')
- if(!b||b.contains(e.relatedTarget)||pinnedId||mouse||mapMode||exhibiting)return
+ if(!b||b.contains(e.relatedTarget)||pinnedId||mouse||mapMode||exhibiting||stationaryCard(e))return
  clearTimeout(peekTimer);clearTimeout(noteHold)
  const t=fetchItem(b.dataset.id)
  if(t)peekTimer=setTimeout(()=>{if(!mouse)previewItem(t)},100)
@@ -153,6 +167,7 @@ document.addEventListener('pointerout',e=>{
 })
 document.addEventListener('click',e=>{const b=e.target.closest('.paper-mark');if(b)showPaperMark(b)})
 function endPaper(){clearLit();
+ cardPointer=null
  clearTimeout(peekTimer);clearTimeout(noteHold)
  noteBase=null;dismissItem();panelXY=null;panelMove=null
  veil.classList.remove('paper');document.body.classList.remove('at-paper')
@@ -168,6 +183,9 @@ function rigidSlot(label,img,title){
 function paperHeading(title,icon){
  return '<div class="paper-heading"><i>'+hallMarks.draw(icon)+'</i><h2>'+title+'</h2><button id="close" aria-label="关窗" onclick="closeSheet()">×</button></div>'
 }
+function atTable(){
+ return active&&!veil.hidden&&sheet.matches('.paper-window')&&!!sheet.querySelector('.slot[data-slot],.still-card')
+}
 function openPaper(html,context,style=''){
  if(pinnedId)dismissItem()
  clearLit();clearTimeout(peekTimer);clearTimeout(noteHold)
@@ -177,7 +195,8 @@ function openPaper(html,context,style=''){
  sheet.className='paper-window '+style
  sheet.innerHTML=html
  sheet.scrollTop=0
- noteBase=context;noteInfo(context)
+ const selected=atTable()&&fetchItem(active.noteId)
+ noteBase=selected?noteFor(selected):context;noteInfo(noteBase)
  if(panelXY)placePaper(panelXY.x,panelXY.y)
 }
 function paperWindow({title,icon,copy,hint,slots,checks,controls,context,head='',pool=''}){
@@ -207,12 +226,12 @@ function folio(t){
 function folioPanel(){
  const a=active,t=fetchItem(a.put[0]),r=rooms[t.source],known=S.study.includes(r.id),plan=bookPlan(r.id)
  const count=a.put.slice(1).filter(Boolean).length
- const cost=60-10*count,score=bookScore(r.id,a.put.slice(1)),need=known?1:plan.need
+ const cost=readingTime(r.id,count),score=bookScore(r.id,a.put.slice(1)),need=known?1:plan.need
  const slots=rigidSlot('研读',art(t,true),t.name)+(known?'':a.slots.slice(1).map((s,i)=>paperSlot(s,a.put[i+1],i+1,s,true)).join(''))
  const ctrls=cmd('换摆法','rotateBook(\''+t.id+'\')')+
  (known&&fetchItem('s'+r.id)?cmd('查看技艺','inspect(\'s'+r.id+'\')'):'')+
- cmd((known?'重读':'开始研读')+' · '+cost+' 分','readFolio()','yes',score<need)
- const hint=known?'重读只重温「'+plan.memory+'」，不再获得心得。':'首读得 '+plan.rank+' 页心得。自带一分，同相牌各省十分。属性用后疲劳，放入的回忆会消耗。'
+ cmd((known?'重读':'开始研读')+' · '+timeLabel(cost),'readFolio()','yes',score<need)
+ const hint=known?'重读只重温「'+plan.memory+'」，不再获得心得。':'首读得 '+plan.rank+' 页心得。自带一分，同相牌各省半小时。属性用后疲劳，放入的回忆会消耗。'
  const checks=paperMark(r.attr)+' '+score+' / '+need+(score<need?'　缺 '+(need-score)+' 点':'')+'　'+paperMark('回忆')+plan.memory+paperMark(r.attr,plan.points)
  const context={img:art(t,true),title:'《'+r.book+'》 · '+plan.rank+' 级',body:(known?'首读心得已领完。':'首读心得　'+plan.pages.map(p=>p.name).join('、')+'。')+'<br>回忆　'+plan.memory+' · '+plan.rare+' · '+(plan.long?'一季':'一日'),by:r.name+' · '+(known?'已读':'初读需 '+r.attr+' '+need),marks:paperMark('书卷')+paperMark('回忆')+paperMark(r.attr,plan.points)}
  paperWindow({title:'研读 · '+r.book,icon:'书卷',copy:r.text.replace(/\n+/g,'<br>'),hint,slots,checks,controls:ctrls,context})
@@ -227,7 +246,7 @@ function readFolio(){
  if(active?.kind!=='read')return
  const a=active
  if(a.put.slice(1).some((id,j)=>id&&slotFor(fetchItem(id))!==j+1))return
- study(a.id,false,60-a.put.slice(1).filter(Boolean).length*10,...a.put.slice(1))
+ study(a.id,false,...a.put.slice(1))
 }
 function talkPanel(){
  const a=active,[house,name,i,,,,,line]=village[a.id],p=roster[i],t=fetchItem(a.put[0]),v=townState()
@@ -250,7 +269,7 @@ function makePanel(a,j){
  paperWindow({title:desk.name+' · '+j.name,icon:j.food?'饮食':'器物',copy:j.detail,hint:workEffect(j)+'<br>'+(missing.length?'缺少 '+missing.join('、')+'，可去镇上找找。':'点下方材料或从抽屉拖入。'),slots,head,
  pool:pool?'<span>可选原料</span>'+pool:'',
  checks:'<span>所需</span>'+j.needs.map(n=>paperMark(SeasonClock.type(n))).join('')+'<span>做成</span>'+paperMark(j.food?'饮食':'器物')+(j.attr?paperMark(j.attr,1):''),
- controls:'<span>'+a.put.filter(Boolean).length+' / '+j.needs.length+' 份原料</span>'+cmd('开始制作 · '+workTime(j)+' 分','resolveTable()','yes',!workInputsValid(a,j)),
+ controls:'<span>'+a.put.filter(Boolean).length+' / '+j.needs.length+' 份原料</span>'+cmd('开始制作 · '+timeLabel(workTime(j)),'resolveTable()','yes',!workInputsValid(a,j)),
  context:roomPaper(rooms[a.id])})
 }
 function echoPanel(a){
@@ -259,7 +278,7 @@ function echoPanel(a){
  paperWindow({title:r.name+' · '+verb,icon:'证物',copy:'「'+r.artifact+'」上有一处印记，像是刻意留给另一件东西的。',hint:t?'将「'+key+'」放入证物格。原物和证物都会保留。':'先去'+({6:'现代放映室寻找磁带',10:'现代广播站复听',20:'民国晒相间对焦'})[r.id],
  slots:rigidSlot('原物',art(fetchItem('o'+a.id),true),r.artifact)+paperSlot(key,x,0,'证物'),
  pool:!x&&t?'<span>可选证物</span>'+itemBtn(t,'pool'):'',checks:'<span>查证</span>'+paperMark(r.attr)+paperMark('证物'),
- controls:cmd(verb+' · 90 分','resolveTable()','yes',!x),context:roomPaper(r)})
+ controls:cmd(verb+' · '+timeLabel(PLAN.echo),'resolveTable()','yes',!x),context:roomPaper(r)})
 }
 
 // 槽位预览与放牌使用同一份匹配规则。
@@ -293,7 +312,7 @@ function revealSlot(slot,choose=false){
 }
 sheet.addEventListener('pointerover',e=>{
  const slot=e.target.closest('.slot[data-slot]')
- if(slot&&!slot.contains(e.relatedTarget)&&!slot.querySelector('.thing'))revealSlot(slot)
+ if(slot&&!slot.contains(e.relatedTarget)&&!slot.querySelector('.thing')&&!stationaryCard(e))revealSlot(slot)
 })
 sheet.addEventListener('pointerout',e=>{
  const slot=e.target.closest('.slot[data-slot]')

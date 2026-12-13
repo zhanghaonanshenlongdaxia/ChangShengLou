@@ -88,7 +88,7 @@ function paint(){
  return `<div class="room era${r.e}" data-r="${i}" id="r${i}" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px">${body}</div>`
  }).join('')+plotLayer()
  if(!exhibiting)S.open.forEach(roomItems)
- drawDock();badge();if(!exhibiting)save()
+ drawDock();badge();trailBadges();if(!exhibiting)save()
 }
 world.addEventListener('click',e=>{
  let room=e.target.closest('.room')

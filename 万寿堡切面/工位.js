@@ -104,7 +104,7 @@ function workPanel(a){
  if(!j||!atWork(a.id))return closeSheet()
  makePanel(a,j)
 }
-function workTime(j){return j.food?45:j.fee?90:120}
+function workTime(j){return j.food?PLAN.meal:j.fee?PLAN.draft:PLAN.tool}
 function finishWork(a){
  const j=workRecipe(a.id,a.n)
  if(!atWork(a.id)||!workInputsValid(a,j))return
@@ -119,7 +119,7 @@ function deliverWork(job){
  if(!j||a.id!==STALL&&!has(a.id)){cancelHallJob(job);return '工位已关闭，原料已归还。'}
  const cat=j.food?6:4
  const item=add(cat,j.name,{madeAt:a.id,icon:j.icon||j.name,attr:j.attr,food:j.food,fee:j.fee})
- closeSheet();paint();tab(kinds[cat])
+ paint();tab(kinds[cat])
  const tray=$('dock').querySelector('.tray[data-i="'+(j.food?3:2)+'"] .inside')
  const made=tray.querySelector('[data-id="'+item+'"]')||tray.querySelector('[aria-label="'+j.name+'"]')
  if(made)tray.scrollTop=made.offsetTop-tray.firstElementChild.offsetTop

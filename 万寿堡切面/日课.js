@@ -1,5 +1,54 @@
 // 试玩版适配。旧档沿用原键及已开启的房间，计时任务随游戏存储。
 let hallClock
+// 卯时起算，一昼夜 1440 分。面板预览和开工用同一张时长表，已开始的事务沿用存档里的截止时间。
+const PLAN={
+ trip:360,look:180,observe:120,eat:60,muse:120,tea:120,
+ learn:180,echo:240,branch:360,meal:180,draft:240,tool:300
+}
+function timeLabel(n){
+ const hours=Math.floor(n/60),minutes=n%60
+ return (hours?hours+' 小时':'')+(minutes?minutes+' 分':'')
+}
+function readingTime(i,count){
+ return S.study.includes(i)?120:240+(bookPlan(i).rank-1)*60-count*30
+}
+function practiceTime(lv){return 300+(lv-1)*120}
+function away(t){return !!t&&!!hallClock?.c.job?.reserved?.includes(t.id)}
+
+// 以入楼后的绝对天数编排。日历跳过多天也逐日登记，同一事件在一份存档内只触发一次。
+const storySchedule=[]
+function storyDay(dayNo){
+ for(const entry of storySchedule){
+  if(entry.day!==dayNo||S.journal?.some(e=>e.id===entry.id))continue
+  S.journal??=[]
+  S.journal.push({...entry})
+  if(entry.visitor!=null){
+   const met=townState().met
+   if(!met.includes(entry.visitor))met.push(entry.visitor)
+  }
+  window.dispatchEvent(new CustomEvent('hall-story',{detail:{...entry}}))
+ }
+}
+function journalPage(){
+ if(!S.journal?.length)return ''
+ return '<h3>楼中记事</h3>'+S.journal.slice().reverse().map(e=>{
+  const guest=roster[e.visitor]?.[0]
+  return '<p>第 '+e.day+' 天　'+e.title+(guest?' · '+guest+'来访':'')+(e.body?'<br>'+e.body:'')+'</p>'
+ }).join('')
+}
+function refreshTable(){
+ if(!active)return
+ active.put=active.put.map((id,j)=>{
+  if(active.kind==='read'&&j>0&&S.study.includes(active.id))return null
+  const t=fetchItem(id)
+  if(active.kind==='tavern'&&!t?.tired)return null
+  return t&&!away(t)?id:null
+ })
+ if(!atTable())return
+ const top=sheet.scrollTop
+ tableDraw()
+ sheet.scrollTop=top
+}
 function memoryLong(t){return t.long||['窗影','逆水墨痕'].includes(t.name)}
 function memoryName(i){return i===23?'檐下铜响':studyBooks[i].memory}
 function itemFamily(t){
@@ -35,12 +84,12 @@ function gameDawn(season,job,dayNo,ash){
  }
  if(fx.length||expired){
   ash.push(...fx)
-  if(active?.kind==='tavern')closeSheet()
-  if(active?.kind==='practice'){active.put=active.put.map(id=>fetchItem(id)?id:null);practicePanel()}
-  if(active?.kind==='read'&&active.put[3]&&!fetchItem(active.put[3])){active.put[3]=null;folioPanel()}
-  if(active?.kind==='door'||active?.kind==='trip')tableDraw()
-  drawDock();noteInfo(null)
+  if(mouse?.type==='item'&&!fetchItem(mouse.id))release({type:'pointercancel',pointerId:mouse.p})
+  drawDock()
+  if(!active)noteInfo(null)
  }
+ storyDay(dayNo)
+ refreshTable()
  return lost
 }
 function cancelHallJob(job){
@@ -58,17 +107,20 @@ function cancelHallJob(job){
  if(['branch','read'].includes(job.kind)&&job.faded)delete S.items[job.memory]
  if(job.kind==='practice')for(const id of job.faded||[])delete S.items[id]
  paint()
+ refreshTable()
 }
 function runHallJob(job){
  if(hallClock.busy()){hallClock.notify('请先完成手头的事。');return false}
  if(!veil.hidden||pinnedId)closeSheet()
  if(!hallClock.begin(job))return false
+ if(job.kind==='trip')updateTrail(job)
  drawDock()
  return true
 }
 function completeHallJob(job){
  if(job.helper)tire(job.helper)
  switch(job.kind){
+  case 'trip':return finishTrip(job)
   case 'recover':{
    const t=fetchItem(job.card);if(!t?.tired){townState().cash+=job.paid;return '属性已自然恢复，退回酒钱'}
    delete t.tired;tab('属性');return t.name+' 已恢复 · 今日可以再用'
@@ -86,7 +138,7 @@ function completeHallJob(job){
    return ordinaryMemory(job.m,job.label)
   case 'echo':{
    const i=job.room
-   if(!roomReady(i)||S.echoes?.includes(i))return
+   if(!has(i)||S.echoes?.includes(i))return
    S.echoes??=[];S.echoes.push(i)
    const [, ,name,story]=stations[i]
    add(4,name,{icon:name,story});echoSound(i);tab('器物')
@@ -98,9 +150,12 @@ function completeHallJob(job){
 }
 function installHallTime(){
  loadSkills()
+ storyDay(townState().day)
  const c=SeasonClock.install({
   key:'hall-1',data:S.time,day:townState().day,
-  hold:()=>!veil.hidden||mapMode||exhibiting||!!mouse,
+  livePanels:true,hold:()=>exhibiting,tick:tickTrail,
+  journal:journalPage,
+  jobDetail:job=>job.kind==='trip'?'随行　'+job.reserved.map(id=>fetchItem(id)?.name).join('、')+'。归来后到'+wilds[job.site][0]+'拾取。':'',
   openSkills:()=>{dismissItem();filterTray(1,'技艺')},
   skillArt:id=>art(fetchItem(id)),
   tree:hallTree,cardKey:id=>fetchItem(id)?.cat===2?id:null,train:inspect,source:id=>inspect(owned().find(t=>t.cat===8&&t.lesson===+id.slice(1))?.id||'b'+id.slice(1)),
@@ -108,10 +163,14 @@ function installHallTime(){
   store:clock=>{S.time=clock;save()},
   snapshot:()=>S,
   restore:(s,clock)=>{
-   closeSheet();S=s;S.time=clock;loadSkills();current=S.current;style=S.style
+   closeSheet();S=s;S.time=clock;loadSkills();current=S.current;style=S.style;storyDay(townState().day)
    paintTheme();paint();at(has(current)?current:0)
   },
-  dawn:gameDawn,finish:completeHallJob,cancel:cancelHallJob,
+  dawn:gameDawn,finish:job=>{
+   const result=completeHallJob(job)
+   refreshTable()
+   return result
+  },cancel:cancelHallJob,
   fatigue:()=>owned().filter(t=>t.cat===1&&t.tired).map(t=>t.name),
   memories:()=>owned().filter(t=>t.cat===7).map(t=>({name:t.name,long:memoryLong(t)}))
  })

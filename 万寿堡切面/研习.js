@@ -117,7 +117,7 @@ function practicePanel() {
   const required = a.slots,
     ready = canPractice(t, a.put, lv)
   const missing = (kind) => required.filter((s, j) => s === kind && !a.put[j]).length
-  const cost = 60 * lv
+  const cost = practiceTime(lv)
   const copy =
     '在' +
     rooms[a.id].name +
@@ -146,7 +146,7 @@ function practicePanel() {
     hint,
     slots,
     checks,
-    controls: cmd('开始研习 · ' + lv + ' 小时', 'beginPractice()', 'yes', !ready),
+    controls: cmd('开始研习 · ' + timeLabel(cost), 'beginPractice()', 'yes', !ready),
     context: noteFor(t),
   })
 }
@@ -160,7 +160,7 @@ function beginPractice() {
     skill: t.id,
     level: t.lv,
     ids: a.put.slice(),
-    minutes: 60 * t.lv,
+    minutes: practiceTime(t.lv),
     label: '研习 · ' + t.name,
   })
 }
@@ -178,13 +178,14 @@ function finishPractice(job) {
 function heldForStudy(t) {
   const j = hallClock?.c.job
   return (
+    away(t) ||
     (j?.kind === 'practice' && j.ids.includes(t.id)) ||
     (j?.kind === 'learn' && j.page === t.id) ||
     j?.memory === t.id
   )
 }
 function branchAttr() {
-  const options = attrs.filter((a) => !owned().some((v) => v.cat === 1 && v.attr === a))
+  const options = attrs.filter((a) => !owned(true).some((v) => v.cat === 1 && v.attr === a))
   return options.length ? options : ['留印']
 }
 function hallTree() {
@@ -208,7 +209,7 @@ function hallTree() {
         : hallClock?.busy()
           ? '先完成手头的事。'
           : stock.length
-            ? '落印需时三小时，消耗所选的一份回忆。每门技艺只能落印一次。'
+            ? '落印需时六小时，消耗所选的一份回忆。每门技艺只能落印一次。'
             : '到' + r.name + '把「' + r.artifact + '」拖到「观物」，或重读《' + r.book + '》取回忆。'
     return {
       key: id,
@@ -217,6 +218,7 @@ function hallTree() {
       known: !!page || has(r.id),
       page: !!page,
       live,
+      away: away(t),
       seat: S.seats[id],
       spent,
       lv: t?.lv,
@@ -247,7 +249,7 @@ function commit(id, attr, seat, memoryId) {
     seat,
     memory: m.id,
     label: '开枝 · ' + t.name,
-    minutes: 180,
+    minutes: PLAN.branch,
   })
 }
 function finishBranch(job) {
@@ -368,13 +370,13 @@ function learnNote(id) {
   )
     return false
   const r = rooms[t.lesson]
-  if (owned().some((v) => v.cat === 2 && v.name === r.skill)) return false
+  if (owned(true).some((v) => v.cat === 2 && v.name === r.skill)) return false
   return runHallJob({
     kind: 'learn',
     page: id,
     lesson: t.lesson,
     label: '领会 · ' + r.skill,
-    minutes: 60,
+    minutes: PLAN.learn,
   })
 }
 function finishLearning(job) {
@@ -386,7 +388,7 @@ function finishLearning(job) {
     t.cat !== 8 ||
     t.lesson !== job.lesson ||
     fetchItem(key) ||
-    owned().some((v) => v.cat === 2 && v.name === r.skill)
+    owned(true).some((v) => v.cat === 2 && v.name === r.skill)
   )
     return '已有这门技艺，心得保留'
   delete S.items[t.id]

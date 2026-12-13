@@ -5,7 +5,7 @@ function drawDock(){
  S.heights??=[1,1,1,1]
  S.filters??=Array(4).fill(null)
  const dock=$('dock'),old=Array.from(dock.querySelectorAll('.inside'),n=>n.scrollTop)
- let all=owned().filter(t=>!t.loc)
+ let all=owned(true).filter(t=>!t.loc)
  if(S.sort)all.sort((a,b)=>a.cat-b.cat||a.name.localeCompare(b.name,'zh'))
  let h=rackHeights()
  dock.innerHTML=drawers.map((cats,i)=>{

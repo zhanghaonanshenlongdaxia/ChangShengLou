@@ -4,16 +4,17 @@ function table(id,wall){
  tableDraw()
 }
 function slotFor(t){
- if(!active||!t)return -1
+ if(!active||!t||away(t))return -1
  if(active.kind==='tea')return t.cat===5&&teaPortions[t.name]?0:-1
  if(active.kind==='muse')return t.cat===1&&!restNeeded(t)?0:-1
  if(active.kind==='practice')return practiceSlot(t)
  if(heldForStudy(t))return -1
  if(active.kind==='tavern')return t.cat===1&&t.tired?0:-1
  if(restNeeded(t))return -1
+ if(active.kind==='read'&&S.study.includes(active.id))return -1
  if(active.kind==='read')return (t.cat!==8||validNote(t))&&t.attr===rooms[active.id].attr?({1:1,2:2,7:3,8:3})[t.cat]??-1:-1
  if(active.kind==='talk')return [4,5,6].includes(t.cat)?0:-1
- if(active.kind==='trip')return tripSlot(t,wilds[active.id][1])
+ if(active.kind==='trip')return hallClock.c.job?.site===active.id?-1:tripSlot(t,wilds[active.id][1])
  if(active.kind==='echo')return t.name===active.slots[0]?0:-1
  if(active.kind==='work'){
   const j=workRecipe(active.id,active.n)
@@ -58,6 +59,10 @@ function place(id,to=-1){
  if(!active)return
  const t=fetchItem(id)
  if(!t)return
+ if(away(t))return notice('这张牌正在外出搜寻')
+ active.noteId=id
+ clearTimeout(peekTimer);clearTimeout(noteHold)
+ noteInfo(noteBase=noteFor(t))
  const slot=active.kind==='practice'?practiceSlot(t,to):slotFor(t)
  if(active.kind==='practice'&&slot<0)return notice('请放入不同内容的同系心得或回忆。')
  if(slot<0&&t?.tired)return notice('此牌已疲劳，明早恢复，或去乌溪镇听雨酒馆歇脚。')
@@ -71,7 +76,7 @@ function resolveTable(){
  if(a.kind==='echo'){
  if(!a.put[0]||!roomReady(a.id)||current!==a.id||slotFor(fetchItem(a.put[0]))!==0||!owned().includes(fetchItem(a.put[0])))return
  S.echoes??=[];if(S.echoes.includes(a.id))return
- runHallJob({kind:'echo',room:a.id,label:stations[a.id][0]+' · '+r.name,minutes:90});return
+ runHallJob({kind:'echo',room:a.id,label:stations[a.id][0]+' · '+r.name,minutes:PLAN.echo});return
  }
  if(a.kind==='door'){
  if(has(a.id)||!available(r)||a.wall===S.seals.includes(r.e)||!a.wall&&!S.puzzles.includes(a.id)||!tally(r,a.wall,a.put).pass)return
@@ -93,11 +98,11 @@ function ledger(){
 }
 function help(){
  dialog(heading('看守人手记','一九九六年　／　按住空处拖动画面，滚轮缩放。')+
- '<p>点上方日期查看时历，空格暂停，卯时回到一倍速，T 开智慧树。普通回忆在次日卯时淡去，长存回忆留到换季。把原物拖到「观物」可重温。属性牌出力后疲劳，明晨卯时复原。想当天再用，可到乌溪镇听雨酒馆付三元歇一小时。读书、观物、开枝与制作开始后，点环形计时器可以中止。打开对话、设置、智慧树或看剖面时暂停。</p><p>大地图向西到乌溪镇，向东到山岭与河滩。点镇上招牌进店，点人像交谈。搜寻需同行人、当地相性的属性和技艺，可选带同相工具。每次只让投入的属性疲劳，有可用牌就能再搜。点上方「山居」看住处，点「现代」看调查站。全堡远景下先点界门靠近，再点它选人。先用看守人和「识」卡开现代界门。开过界门，第一间屋仍要单独解谜，选人开门。</p><p>书上红菱表示尚未读过。读完书，把同室的原物拖到右侧「观物」，办完就能合印。点击屋底匾额可找书查物。起步可到乌溪镇便民摊煮粥、泡粗茶、做木直尺。开了收发室可发信请人。灶台和工位只在对应房间里使用，点案头的铜牌或把材料拖到原物或铜牌上。现代伙房能做饭泡茶，机修间能做工具。不同年代各有自己的做法。开到区域东端任一房便能试探下一区。首读新书得一至四页永存心得，再读只重温该书的回忆。点心得可领会尚未学会的技艺。点技艺研习升级，或拖到智慧树同系空位落印。每门只收一张技艺牌，只可落印一次。</p><p>点一下固定说明。拖起器物、材料或饮食，松在右侧临时出现的落点，研究或尝用后留下一日回忆。把回忆拖到人物、器物或饮食上，增强对应相性至明晨。把属性拖到听窗、观火、击鼓等铜牌上也能得到回忆。乌溪供销社卖茶饼。便民摊、柴灶、焙茶炉、迎客茶案可以沏一壶，壶拖到空盏上分茶。茶饼分三盏，茶叶分两盏。<br>物件拖到亮起的搁板上随处摆放，拖回下方收起。点书可换摆法。四屉分别上下拉黄铜把手或点击开合。数字键 1–8 筛选，0 复原。双击房间聚焦，Esc 关闭或回全堡。「代序图」查看时代位置、解锁次序及规划房尺寸。「看剖面」只读预览。</p>'+
+ '<p>点上方日期查看时历，空格暂停，卯时回到一倍速，T 开智慧树。普通回忆在次日卯时淡去，长存回忆留到换季。把原物拖到「观物」可重温。属性牌出力后疲劳，明晨卯时复原。想当天再用，可到乌溪镇听雨酒馆付三元歇一小时。读书、观物、开枝与制作开始后，点环形计时器可以中止。操作窗内照常计时，想慢慢选牌可按空格暂停。</p><p>大地图向西到乌溪镇，向东到山岭与河滩。点镇上招牌进店，点人像交谈。搜寻需同行人、当地相性的属性和技艺，可选带同相工具。一趟六小时，随行人物、卡牌和工具都要等归来才能再用。到原地拾取收获，只有投入的属性会疲劳。点上方「山居」看住处，点「现代」看调查站。全堡远景下先点界门靠近，再点它选人。先用看守人和「识」卡开现代界门。开过界门，第一间屋仍要单独解谜，选人开门。</p><p>书上红菱表示尚未读过。读完书，把同室的原物拖到右侧「观物」，办完就能合印。点击屋底匾额可找书查物。起步可到乌溪镇便民摊煮粥、泡粗茶、做木直尺。开了收发室可发信请人。灶台和工位只在对应房间里使用，点案头的铜牌或把材料拖到原物或铜牌上。现代伙房能做饭泡茶，机修间能做工具。不同年代各有自己的做法。开到区域东端任一房便能试探下一区。首读新书得一至四页永存心得，再读只重温该书的回忆。点心得可领会尚未学会的技艺。点技艺研习升级，或拖到智慧树同系空位落印。每门只收一张技艺牌，只可落印一次。</p><p>点一下固定说明。拖起器物、材料或饮食，松在右侧临时出现的落点，研究或尝用后留下一日回忆。把回忆拖到人物、器物或饮食上，增强对应相性至明晨。把属性拖到听窗、观火、击鼓等铜牌上也能得到回忆。乌溪供销社卖茶饼。便民摊、柴灶、焙茶炉、迎客茶案可以沏一壶，壶拖到空盏上分茶。茶饼分三盏，茶叶分两盏。<br>物件拖到亮起的搁板上随处摆放，拖回下方收起。点书可换摆法。四屉分别上下拉黄铜把手或点击开合。数字键 1–8 筛选，0 复原。双击房间聚焦，Esc 关闭或回全堡。「代序图」查看时代位置、解锁次序及规划房尺寸。「看剖面」只读预览。</p>'+
  cmd('看合印','ledger()')+cmd('回到住处','closeSheet();at(0)')+cmd(ambience.enabled()?'暂停动景':'开启动景','ambience.toggle();help()')+
  '<p>另有一件怪事。带放映室的磁带去找广播站的收音机。<br>每区共八间，六印加满配开门人即可越区。启声后有物音。进度自动保存在当前浏览器。此文件仅供切面试验。</p><a href="三种画风.html">同室三稿</a>　<a href="图录.html">书物图录</a>　'+cmd('重开试验','restart()'))
 }
-function restart(){if(confirm('清空本切面的摆放和开门记录？')){S=init();loadSkills();current=0;closeSheet();hallClock.reset();paint();at(0)}}
+function restart(){if(confirm('清空本切面的摆放和开门记录？')){S=init();loadSkills();storyDay(1);current=0;closeSheet();hallClock.reset();paint();at(0)}}
 function pickupTip(t){
  if(!t)return ''
  return t.name+(itemFamily(t)?' · '+itemFamily(t):'')+(t.cat===7?' · '+hallClock.life(memoryLong(t)):'')+(t.attr?'　'+t.attr:'')+(t.cat===3?'　点读 · 拖动摆放':t.cat===0?'　'+attrs.map(k=>k+scorePerson(t,k)).join(' '):'')
@@ -122,16 +127,17 @@ function beginItemDrag(g,t){
  }
  if(t.cat===3||!veil.hidden&&g.from!=='list')return
  const original=t.cat===4&&t.source!==undefined
- const m=original?{name:memoryName(t.source),minutes:45,attr:rooms[t.source].attr}:researchOf(t)
+ const m=original?{name:memoryName(t.source),minutes:PLAN.look,attr:rooms[t.source].attr}:researchOf(t)
  if(!m)return
  g.observe=original?'original':'ordinary'
  const verb=m.consume?m.verb:'观物'
  g.blocked=hallClock.busy()?'先等手头的事办完':!original&&!m.consume&&hasMemory(m.name)?'已记住「'+m.name+'」':''
  studyDrop.classList.toggle('blocked',!!g.blocked)
- studyDrop.innerHTML='<i>'+hallMarks.draw(m.consume?kinds[t.cat]:'识')+'</i><div><b>'+verb+' · '+m.minutes+' 分</b><small>'+(g.blocked||m.name+(m.consume?' · 消耗一份':''))+'</small></div>'
+ studyDrop.innerHTML='<i>'+hallMarks.draw(m.consume?kinds[t.cat]:'识')+'</i><div><b>'+verb+' · '+timeLabel(m.minutes)+'</b><small>'+(g.blocked||m.name+(m.consume?' · 消耗一份':''))+'</small></div>'
  studyDrop.hidden=false
 }
 function stow(t){
+ if(away(t))return
  if(!veil.hidden)closeSheet()
  if(t.cat===5)S.materialFilter=''
  setPlace(t,null)
@@ -151,7 +157,7 @@ function boostTarget(el){
  if(t&&[0,4,6].includes(t.cat))return t
 }
 function boostError(m,t){
- if(heldForStudy(m))return '这张牌正在使用'
+ if(away(t)||heldForStudy(m))return '这张牌正在使用'
  if(t.boost)return t.name+' 已有「'+t.boost.name+'」，卯时后可再用'
  const need=active?.kind==='door'?rooms[active.id].attr:active?.kind==='trip'?wilds[active.id][1]:null
  if(need&&m.attr!==need)return '此处需要「'+need+'」回忆'
@@ -186,7 +192,7 @@ function boostWithMemory(m,t){
 }
 function before(e){
  let id=e.target.closest('.thing')?.dataset.id,t=fetchItem(id)
- if(!t||mouse||exhibiting)return
+ if(!t||away(t)||mouse||exhibiting)return
  e.preventDefault();let el=e.target.closest('.thing')
  mouse={id,type:'item',p:e.pointerId,x:e.clientX,y:e.clientY,el,from:el.dataset.from};fx(t);$('tip').style.display='none'
 }
@@ -262,14 +268,14 @@ function release(e){
  }
  if(g.drag&&t.loc&&['folio','list'].includes(g.from)&&target?.closest('#dock'))return stow(t)
  if(g.from==='folio'||g.from==='note'&&!g.drag)return
- if(veil.classList.contains('paper')&&active&&['bag','room'].includes(g.from)){
+ if(atTable()&&['bag','room'].includes(g.from)){
  const sl=target?.closest('.slot')
- if(!g.drag||sl)place(g.id,sl&&g.drag?+sl.dataset.slot:-1)
+ if(!g.drag||sl)chooseCard(e,g.id,sl&&g.drag?+sl.dataset.slot:-1)
  return
  }
  if(g.from==='pool'||g.from==='slot'){
  let sl=target?.closest('.slot')
- if(!g.drag||sl||g.from==='slot')place(g.id,sl&&g.drag?+sl.dataset.slot:-1)
+ if(!g.drag||sl||g.from==='slot')chooseCard(e,g.id,sl&&g.drag?+sl.dataset.slot:-1)
  return
  }
  if(!g.drag)return inspect(t.id)

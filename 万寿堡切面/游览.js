@@ -93,7 +93,7 @@ function inspect(id){
  let actions='',detail=''
  if(t.cat===4&&r){
   info.body='与《'+r.book+'》上的印记相同。'
-  detail='拖到「观物」，45 分钟后'+(S.seen.includes(r.id)?'重温':'留下')+'「'+memoryName(r.id)+'」。'
+  detail='拖到「观物」，'+timeLabel(PLAN.look)+'后'+(S.seen.includes(r.id)?'重温':'留下')+'「'+memoryName(r.id)+'」。'
   if(stations[r.id]&&roomReady(r.id)){
    const [verb,key,,line]=stations[r.id]
    detail+='<br>'+((S.echoes||[]).includes(r.id)?line:'试把「'+key+'」带到这里。')
@@ -116,7 +116,7 @@ function inspect(id){
  }else if(t.cat===8){
   const lesson=rooms[t.lesson],known=validNote(t)
   detail=known?'用后消耗，同一轮不得重复。':'每门技艺只得一张。同门其余心得可用于研习或当作回忆。'
-  actions=known?cmd('查看技艺',`inspect('s${t.lesson}')`):cmd('领会「'+lesson.skill+'」 · 1 小时',`learnNote('${id}')`,'yes',busy)
+  actions=known?cmd('查看技艺',`inspect('s${t.lesson}')`):cmd('领会「'+lesson.skill+'」 · '+timeLabel(PLAN.learn),`learnNote('${id}')`,'yes',busy)
  }else if(t.cat===1){
   detail=t.tired?'酒钱 3 元，歇息一小时。':'开门时加 2，辅助研读能缩短时间。完成后当天疲劳，卯时复原。'
   if(t.tired)actions=cmd('去听雨酒馆','tavern()','yes')
@@ -130,14 +130,14 @@ function inspect(id){
   const m=researchOf(t)
   if(m){
    const known=!m.consume&&hasMemory(m.name)
-   detail+=known?'已有「'+m.name+'」。':('拖到「'+(m.consume?m.verb:'观物')+'」留下「'+m.name+'」 · '+m.minutes+' 分钟。'+(m.consume?'消耗一份，中止退回。':'保留原物。'))
-   if(m.consume)actions+=cmd(m.verb+'一份 · '+m.minutes+' 分',`observe('${id}')`,'yes',busy)
+   detail+=known?'已有「'+m.name+'」。':('拖到「'+(m.consume?m.verb:'观物')+'」留下「'+m.name+'」 · '+timeLabel(m.minutes)+'。'+(m.consume?'消耗一份，中止退回。':'保留原物。'))
+   if(m.consume)actions+=cmd(m.verb+'一份 · '+timeLabel(m.minutes),`observe('${id}')`,'yes',busy)
   }
   actions+=teaChoices(t)
  }
  pinItem(t,{...info,detail,actions})
 }
-function study(i,obj=false,cost=60,helper=null,skill=null,memory=null){
+function study(i,obj=false,helper=null,skill=null,memory=null){
  if(!roomReady(i)||hallClock.busy())return
  const r=rooms[i]
  if(!owned().includes(fetchItem((obj?'o':'b')+i)))return
@@ -145,10 +145,10 @@ function study(i,obj=false,cost=60,helper=null,skill=null,memory=null){
   const score=bookScore(i,[helper,skill,memory])
   if(!score||(!S.study.includes(i)&&score<bookPlan(i).need))return notice('未达到书卷要求')
  }
- runHallJob({helper,memory,kind:obj?'look':'read',room:i,label:obj?'观物 · '+r.artifact:'研读 · '+r.book,minutes:obj?45:cost})
+ runHallJob({helper,memory,kind:obj?'look':'read',room:i,label:obj?'观物 · '+r.artifact:'研读 · '+r.book,minutes:obj?PLAN.look:readingTime(i,[helper,skill,memory].filter(Boolean).length)})
 }
 function finishStudy(i,obj){
- if(!roomReady(i))return
+ if(!has(i))return
  const r=rooms[i],a=obj?S.seen:S.study,prior=bonded(i),first=!a.includes(i)
  if(first)a.push(i)
  if(obj){

@@ -110,6 +110,9 @@ body:has(#dawn-cards:not(.rise)) :is(#large,#info){visibility:hidden}
 @media(prefers-reduced-motion:reduce){.tree-prayer,.tree-glow{animation:none}}
 #sky-pane text{font-family:"STKaiti","KaiTi","Noto Serif SC",serif}
 .skyopen #sideBench,.skyopen #study,.skyopen #cs-root #cs-top{display:none!important}
+.skyopen #cs-root.live-clock #cs-top{display:flex!important;transform:translateX(-50%) scale(.82);transform-origin:top center}
+.skyopen #cs-root.live-clock #cs-job{top:147px}
+#cs-root #cs-panel-pause{font-size:13px;color:#edcf97;white-space:nowrap;margin:0 9px 0 auto;padding:5px 8px;border:1px solid #887449;border-radius:4px}
 #sky-hint{top:16%;background:linear-gradient(130deg,#142e29f5,#0b1c1cea)}
 #sky-nav{top:99px}
 
@@ -157,6 +160,7 @@ body:has(#dawn-cards:not(.rise)) :is(#large,#info){visibility:hidden}
 #dock .tray .inside .thing[data-family="一季"]:before,#dock .tray .inside .thing[data-family="一日"]:before{content:attr(data-family);position:absolute;top:3px;right:2px;background:#102727;border:1px solid #99865b;padding:1px 3px;color:#edce95;font-size:10px;line-height:1.35;border-radius:3px}
 #dock .tray .inside .thing[data-family="一季"]:before{background:#356e67;color:#fff4d1}
 #cs-root #cs-toast{top:25%}
+@media(min-width:651px){body.at-paper #cs-root #cs-toast{top:auto;bottom:calc(var(--dock,119px) + 22px);right:2vw;left:auto;transform:none;max-width:37vw}}
 .showcase #cs-root,.survey #cs-root{display:none}
 @media(max-width:1150px){#nav{top:95px}.tray .rail:has(#hall-material) em{display:none}#hall-material{font-size:12px}.right button{font-size:13px!important;padding:3px 6px!important}}
 @media(max-width:960px){.tray .rail:has(#hall-material) .handle{display:none}#nav{top:90px}#cs-root #cs-job{zoom:.88;top:51px;left:8px}}

@@ -88,6 +88,14 @@ function landscapeControls(){
  s+=wilds.map(([a,b,x,y],i)=>box(x,y,a,'wild','trail('+i+')')).join('')
  s+=box(-2380,2600,'乌溪镇','halo','goOut("town")')+box(12980,3130,'松岭与白石滩','halo','goOut("wild")')+box(5060,2370,'万寿堡','halo','panorama()')
  $('county').innerHTML=s
+ trailBadges()
+}
+function trailBadges(){
+ const v=townState()
+ document.querySelectorAll('#county .site.wild').forEach((el,i)=>{
+  const count=v.finds.filter(t=>t.i===i).length
+  el.textContent=wilds[i][0]+(count?' · 待拾 '+count:'')
+ })
 }
 function goOut(where){
  if(exhibiting){exhibiting=false;current=S.current;paint()}
@@ -97,6 +105,7 @@ function goOut(where){
 }
 function talk(j){
  let [house,name,i,,,,,line]=village[j],v=townState()
+ if(away(fetchItem('p'+i)))return hallClock.notify(name+'随队外出，归来后再聊。')
  if(!v.met.includes(i)){v.met.push(i);save()}
  active={kind:'talk',id:j,slots:['问物'],put:[null]}
  talkPanel()
@@ -131,7 +140,7 @@ function sell(j,n){
 }
 function reportNews(id){
  let v=townState(),t=fetchItem(id)
- if(!t?.fee||t.loc||!roomReady(t.madeAt)||S.study.filter(x=>x>0).length<v.reported+3)return
+ if(!t?.fee||away(t)||t.loc||!roomReady(t.madeAt)||S.study.filter(x=>x>0).length<v.reported+3)return
  delete S.items[id];v.cash+=t.fee;v.reported+=3;drawDock();save();shop(2)
 }
 function nextDay(pay=false){
@@ -162,41 +171,65 @@ function tripScore(){
 }
 function tripPanel(){
  const v=townState(),i=active.id,[name,a,,,line,loot]=wilds[i]
- const {ready,value}=tripScore(),stock=owned()
- const pool=stock.filter(t=>tripSlot(t,a)>=0&&!active.put.includes(t.id)).sort((x,y)=>x.cat-y.cat)
- const anyPower=stock.some(t=>tripSlot(t,a)===1)
- const tired=stock.some(t=>t.cat===1&&t.attr===a&&t.tired)
- const hint=!anyPower?(tired?'「'+a+'」已疲劳，可去酒馆恢复。':'需要可用的「'+a+'」属性卡。'):
-  !stock.some(t=>tripSlot(t,a)===2)?'需先学会「'+a+'」系技艺。':'搜寻后，只有属性卡会疲劳。'
- const slots=active.slots.map((k,j)=>paperSlot(k,active.put[j],j,['人物','属性','技艺','器物'][j],j===3)).join('')
+ const job=hallClock.c.job,here=job?.kind==='trip'&&job.site===i
  const finds=v.finds.filter(k=>k.i===i)
- let h=paperHeading(name+' · 搜寻',a)+
-  '<div class="trip-goal">'+paperMark(a,value)+'<span>'+a+' 达到 6 点，额外找到「'+loot[2]+'」。</span></div>'+
-  '<div class="paper-slots trip-slots">'+slots+'</div>'+
-  (pool.length?'<div class="paper-tools">'+pool.map(t=>itemBtn(t,'pool')).join('')+'</div>':'')+
-  '<footer><span>'+hint+'</span>'+cmd('搜寻 · '+a+' '+value,'explore()','yes',!ready)+'</footer>'
+ let h=paperHeading(name+(here?' · 搜寻中':' · 搜寻'),a)
  if(finds.length){
   const groups=[...new Set(finds.map(t=>t.name))]
-  h+='<div class="trip-finds">'+groups.map(n=>{
+  h+='<div class="trip-finds"><span>待拾取</span>'+groups.map(n=>{
    const group=finds.filter(t=>t.name===n)
    return '<button class="merch" onclick="pick('+i+','+group[0].serial+')">'+art({cat:5,name:n})+'<small>'+n+' ×'+group.length+'</small></button>'
   }).join('')+cmd('全部拾起','pick('+i+')','yes')+'</div>'
  }
- openPaper(h,{title:name,img:hallMarks.draw(a),body:line,by:'带一位同行人，放入「'+a+'」属性和同系技艺。可另带同相工具。',marks:paperMark(a)+paperMark('人物')+paperMark('属性')+paperMark('技艺')},'trip')
+ const context={title:name,img:hallMarks.draw(a),body:line,by:'带一位同行人，放入「'+a+'」属性和同系技艺。可另带同相工具。',marks:paperMark(a)+paperMark('人物')+paperMark('属性')+paperMark('技艺')}
+ if(here){
+  const cards=job.reserved.map((id,j)=>rigidSlot(active.slots[j],art(fetchItem(id),true),fetchItem(id).name)).join('')
+  h+='<div class="paper-slots trip-slots">'+cards+'</div><div class="trip-away"><time id="trip-left"></time>归来后可拾取。点左上方的计时环可中止。</div>'
+  openPaper(h,context,'trip')
+  tickTrail(hallClock.c)
+  return
+ }
+ const {ready,value}=tripScore(),stock=owned()
+ const pool=stock.filter(t=>tripSlot(t,a)>=0&&!active.put.includes(t.id)).sort((x,y)=>x.cat-y.cat)
+ const anyPower=stock.some(t=>tripSlot(t,a)===1)
+ const tired=stock.some(t=>t.cat===1&&t.attr===a&&t.tired)
+ const hint=job?(job.kind==='trip'?wilds[job.site][0]+'搜寻中，归来后再出发。':'请先完成手头的事。'):!anyPower?(tired?'「'+a+'」已疲劳，可去酒馆恢复。':'需要可用的「'+a+'」属性卡。'):
+  !stock.some(t=>tripSlot(t,a)===2)?'需先学会「'+a+'」系技艺。':'搜寻后，只有属性卡会疲劳。'
+ const slots=active.slots.map((k,j)=>paperSlot(k,active.put[j],j,['人物','属性','技艺','器物'][j],j===3)).join('')
+ h+='<div class="trip-goal">'+paperMark(a,value)+'<span>'+a+' 达到 6 点，额外找到「'+loot[2]+'」。</span></div>'+
+  '<div class="paper-slots trip-slots">'+slots+'</div>'+
+  (pool.length?'<div class="paper-tools">'+pool.map(t=>itemBtn(t,'pool')).join('')+'</div>':'')+
+  '<footer><span>'+hint+'</span>'+cmd('搜寻 · '+timeLabel(PLAN.trip),'explore()','yes',!ready||!!job)+'</footer>'
+ openPaper(h,context,'trip')
+}
+function tickTrail(c){
+ const remaining=$('trip-left')
+ if(remaining&&c.job?.kind==='trip')remaining.textContent='还需 '+hallClock.duration(c.job.end-c.t)
 }
 function explore(){
  if(active?.kind!=='trip'||mapMode||exhibiting)return
  const {ready,value,power}=tripScore()
- if(!ready)return
- const v=townState(),i=active.id,loot=wilds[i][5]
- tire(power.id);active.put[1]=null
- const got=[loot[(v.day+i)%2],loot[(v.day+i+1)%2]]
+ if(!ready||hallClock.busy())return
+ const i=active.id
+ runHallJob({kind:'trip',site:i,value,day:townState().day,helper:power.id,reserved:active.put.filter(Boolean),
+  label:'搜寻 · '+wilds[i][0],minutes:PLAN.trip})
+}
+function updateTrail(job){
+ for(const id of job.reserved){
+  const t=fetchItem(id)
+  if(t?.loc)roomItems(t.loc[0])
+ }
+}
+function finishTrip(job){
+ const v=townState(),{site:i,value,day}=job,loot=wilds[i][5]
+ const got=[loot[(day+i)%2],loot[(day+i+1)%2]]
  if(value>=6)got.push(loot[2])
  if(i===1)got.push('青石')
  v.findSerial??=v.finds.reduce((max,t)=>Math.max(max,t.serial),0)
  for(const name of got)v.finds.push({name,i,serial:++v.findSerial})
- drawDock();save();tripPanel();hiss(i===1?1500:700,.54,.24)
- sheet.scrollTop=sheet.scrollHeight
+ updateTrail(job);drawDock();trailBadges();hiss(i===1?1500:700,.54,.24)
+ if(focusMode==='wild'&&veil.hidden&&!mouse&&!pinnedId&&$('cs-cover').hidden&&!document.body.classList.contains('skyopen'))trail(i)
+ return wilds[i][0]+' · 搜寻归来，'+got.length+' 件物品待拾取'
 }
 function pick(i,id){
  let v=townState(),got=v.finds.filter(t=>t.i===i&&(id===undefined||id===t.serial))
@@ -204,6 +237,6 @@ function pick(i,id){
  S.materialFilter=''
  for(let t of got)add(5,t.name,{icon:t.name})
  v.finds=v.finds.filter(t=>!got.includes(t));tab('材料')
- tripPanel()
+ trailBadges();tripPanel()
  notice('拾得　'+got.map(t=>t.name).join('、'));tone(526)
 }

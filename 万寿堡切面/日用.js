@@ -35,7 +35,7 @@ const objectThoughts = {
 }
 function researchOf(t) {
   if (!t || ![4, 5, 6].includes(t.cat) || t.source !== undefined) return
-  if (t.empty) return { name: t.teaMemory, attr: t.attr, consume: true, verb: '喝掉', minutes: 20 }
+  if (t.empty) return { name: t.teaMemory, attr: t.attr, consume: true, verb: '喝掉', minutes: PLAN.eat }
   const meal = t.cat === 6,
     drink = meal && (t.food || t.icon) !== '饭'
   const [name, attr, consume = false, verb = '研究'] =
@@ -43,7 +43,7 @@ function researchOf(t) {
     (meal
       ? [drink ? '茶汤回甘' : '腹中暖意', '和', true, drink ? '喝掉' : '吃掉']
       : [t.fee || t.story ? '字里行间' : '指下纹理', t.attr || '识'])
-  return { name, attr, verb, consume, minutes: meal ? 20 : 30 }
+  return { name, attr, verb, consume, minutes: meal ? PLAN.eat : PLAN.observe }
 }
 function hasMemory(name) {
   return owned().some((t) => t.cat === 7 && t.name === name)
@@ -140,7 +140,7 @@ function furniturePanel() {
     pool: options.length ? '<span>可用</span>' + options.map((v) => itemBtn(v, 'pool')).join('') : '',
     controls:
       (workshops[i] ? cmd('回到制作', 'startWork(' + i + ')') : '') +
-      cmd(verb + ' · 45 分', 'startFurniture()', 'yes', known || !id || restNeeded(fetchItem(id))),
+      cmd(verb + ' · ' + timeLabel(PLAN.muse), 'startFurniture()', 'yes', known || !id || restNeeded(fetchItem(id))),
     context: roomPaper(rooms[i]),
   })
 }
@@ -151,7 +151,7 @@ function startFurniture() {
   if (!roomReady(i) || !atWork(i) || !furnishing[i] || !t || t.cat !== 1 || restNeeded(t)) return
   const [title, verb, name] = furnishing[i]
   if (hasMemory(name)) return
-  if (runHallJob({ kind: 'muse', room: i, helper: t.id, label: verb + ' · ' + title, minutes: 45 })) {
+  if (runHallJob({ kind: 'muse', room: i, helper: t.id, label: verb + ' · ' + title, minutes: PLAN.muse })) {
     if (i === 20 || i === 23)
       [1, 1.5, 1.33, 2].forEach((q, j) =>
         tone((i === 20 ? 84 : 261) * q, i === 20 ? 0.32 : 0.88, 0.04, j * 0.32),
@@ -224,7 +224,7 @@ function drawTea() {
     checks:
       paperMark('饮食') + name + paperMark(attr, 1) + (servings ? '　可分 ' + servings + ' 盏' : ''),
     controls:
-      cmd('回到制作', 'startWork(' + a.id + ')') + cmd('冲泡 · 60 分', 'startTea()', 'yes', !servings),
+      cmd('回到制作', 'startWork(' + a.id + ')') + cmd('冲泡 · ' + timeLabel(PLAN.tea), 'startTea()', 'yes', !servings),
     context: roomPaper(rooms[a.id]),
   })
 }
@@ -250,7 +250,7 @@ function startTea() {
   runHallJob({
     kind: 'tea',
     label: '冲泡 · ' + name,
-    minutes: 60,
+    minutes: PLAN.tea,
     held,
     brew: { name, attr, points: 1, memory, remaining: teaPortions[t.name], house: id },
   })
@@ -267,7 +267,7 @@ function finishTea(job) {
   return job.brew.name + '已沏好 · 可分 ' + job.brew.remaining + ' 盏'
 }
 function pourAtCup(pot, cup) {
-  if (!pot || pot !== fetchItem('kettle') || !emptyCups().includes(cup) || mapMode || exhibiting) return
+  if (!pot || away(pot) || pot !== fetchItem('kettle') || !emptyCups().includes(cup) || mapMode || exhibiting) return
   if (!pot.brew) return teaPanel(teaStation())
   if (pot.loc && cup.loc && pot.loc[0] !== cup.loc[0]) return notice('先把铜壶或茶盏收进抽屉。')
   const q = pot.brew
