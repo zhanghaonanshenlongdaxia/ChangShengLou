@@ -29,6 +29,7 @@ function object(v,placed=false){
  const dial=Q(32,28,21,D)+Q(32,28,18,G)+Q(32,28,15,P)+seq(12,i=>`<g transform="rotate(${i*30} 32 28)">${rect(31,14,2,3,D)}</g>`)
  let fig
  switch(v){
+ case '茶饼':fig=Q(32,34,26,D)+Q(32,31,26,W)+Q(32,31,21,P)+Q(32,31,15,C)+B(27,11,10,40,R)+L('M30 19H34M32 17V26M30 25L34 21M30 32H34M30 37H34M32 33V43',P,1.4);break
  case '铜片':fig=path('M6 45L15 25L43 12L51 16L59 37L33 52Z','#c27a51',D,2)+path('M6 45L15 25L29 29L33 52Z',G,D,2)+path('M15 25L43 12L51 16L29 29Z',P,D,2)+L('M36 37L48 31M38 43L50 37',P,2);break
  case '青石':fig=path('M5 42L16 21L37 12L55 26L59 43L40 53H16Z',C,D,2)+path('M16 21L34 33L37 12Z',P)+path('M5 42L34 33L16 21Z',T)+path('M34 33L55 26L59 43L40 53Z','#35515e')+L('M15 35L33 39L46 32',P,2);break
  case '檐下风铃':fig=L('M12 16L32 2L52 16',D,2)+B(5,15,54,6,W)+L('M14 21V39M32 21V54M50 21V39',D,2)+B(10,25,8,18,G)+B(28,26,8,19,G)+B(46,25,8,18,G)+Q(32,55,6,T);break

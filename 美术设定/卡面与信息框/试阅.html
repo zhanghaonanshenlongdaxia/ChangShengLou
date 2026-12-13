@@ -283,6 +283,21 @@ body:has(#dawn-cards:not(.rise)) :is(#large,#info){visibility:hidden}
 .skyopen #sky-hint{max-height:calc(84vh - 180px);overflow-y:auto}
 @media(max-width:720px){.skyopen #sky-hint{top:68px;right:5px;max-height:27vh}.skyopen #sky-nav{top:24px}}
 
+#sky-motion .sky-node.valid .sky-border{stroke:#ffdd91;stroke-width:3.3;stroke-dasharray:6 3;fill:#3a4936}
+#sky-motion .sky-node.picked .sky-border{stroke-dasharray:none;fill:#865627}
+#sky-motion .sky-node.picked.lit .sky-border{fill:#94602d}
+#sky-hint h3{margin:12px 0 0;font:600 16px/1.5 serif;color:var(--tone)}
+#sky-hint p.seat-error{color:#ffb996}
+#sky-hint .twig-index{padding-top:10px;margin-top:12px;border-top:1px solid #82784d99}
+#sky-hint .twig-index small{display:block;color:#ecd299;margin-bottom:7px}
+#longSky #sky-hint .twig-index button,#longSky #sky-hint [data-train]{font-size:13px;font-weight:400;padding:4px 7px;background:#1f3834;border:1px solid #987b50;color:#ffe8b7}
+#sky-hint .twig-index>div{display:flex;flex-wrap:wrap;gap:4px}
+#longSky #sky-hint .twig-index button.unknown{color:#bbbdad;background:transparent;border-color:#516458}
+#longSky #sky-hint .twig-index button.inked,#longSky #sky-hint .twig-index button:hover{border-color:#e0bb71;background:#65502d;color:#ffeab3}
+@media(min-width:721px){.skyopen #sky-hint{top:80px;max-height:calc(100vh - 225px);scrollbar-width:thin}}
+
+#sky-hint #branch-memory{font:14px/1.6 "Microsoft YaHei",sans-serif;width:100%;padding:5px 7px;background:#1a3030;color:#ffdd93;border:1px solid #86764e}
+
 .brass{position:absolute;top:63.2%;transform:translate(-50%,-50%);background:#193433f7;border:1px solid #d5ac71;padding:3px 17px;color:#ffe1a7;font-size:max(14px,1em);letter-spacing:.15em;box-shadow:0 2px 6px #2224;border-radius:3px;z-index:3}
 .brass:hover{background:#e8c585;color:#203b3a}
 #cs-work{left:12.5%}#cs-book{left:65.8%;top:62.1%}#cs-recall{left:45.7%;top:45.2%}
@@ -325,6 +340,11 @@ body:has(#dawn-cards:not(.rise)) :is(#large,#info){visibility:hidden}
 #info #intro.worn h1 small{font-size:.64em}
 #info #intro.worn h1 small:after{content:" · 疲劳"}
 #sideBench .benchCards{flex-wrap:wrap}
+
+#panel-1-1,#panel-2-0,#panel-1-2{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#bca476 transparent;margin:-9px -4px -9px;height:calc(var(--cw)*1.42 + 19px);padding:10px 4px 7px;touch-action:pan-x}
+#sideBench .benchCards:has(#readAid){gap:7px}
+
+.card .name{text-align:center}
 </style>
 </head>
 <body>
@@ -359,12 +379,33 @@ body:has(#dawn-cards:not(.rise)) :is(#large,#info){visibility:hidden}
 <script>
 /* 长生楼 · 以卯初为日界。所有活动共享游戏分钟，存档不计离线时间。 */
 window.SeasonClock=(()=>{
+// 槽位有独立编号。每一格只接受同系且达到最低等级的未落印技艺。
+function nameBreak(name){
+ if(name.length<=4)return [name]
+ const cut={'无线电台调谐技法':4,'古籍纸墨断代学':4,'电报码听译法':3}[name]||Math.floor(name.length/2)
+ return [name.slice(0,cut),name.slice(cut)]
+}
+const treeSeats=['识','巧','听','和'].flatMap(line=>
+ (line==='识'?[1,2,2,2,3,3,4]:[1,2,2,3,3,4]).map((need,i)=>({key:line+(i+1),line,need})))
+function seatError(skills,key,place){
+ const v=skills.find(t=>t.key===key),s=treeSeats.find(t=>t.key===place)
+ if(!s)return '请选树枝上的空位。'
+ if(!v?.live)return '请先学会这门技艺。'
+ if(v.spent||v.seat||skills.some(a=>a.title===v.title&&(a.seat||a.spent)))return '「'+v.title+'」已经落印，一门技艺只能入树一次。'
+ if(skills.some(a=>a.seat===place))return '这个位置已经落印。'
+ if(v.line!==s.line)return '此位只收「'+s.line+'」系技艺。'
+ if(!(v.lv>=s.need))return '此位至少要 '+s.need+' 级。「'+v.title+'」目前 '+v.lv+' 级。'
+ return ''
+}
 // 古樟传艺。木牌按书卷分枝，枝序只表示来处，不构成学习的前置条件。
 const branchMarks=[["识","辨认真伪","<path fill-rule=\"evenodd\" d=\"M2 50Q26 20 50 22Q74 20 98 50Q74 80 50 78Q26 80 2 50Z M12 50Q50 9 88 50Q50 91 12 50Z\"/><path fill-rule=\"evenodd\" d=\"M50 30a20 20 0 1 1 0 40a20 20 0 1 1 0-40 M50 35a15 15 0 1 0 .1 0\"/><circle cx=\"43\" cy=\"50\" r=\"5.25\"/><circle cx=\"57\" cy=\"50\" r=\"5.25\"/><path fill-rule=\"evenodd\" d=\"M24 7L42 18L31 20Z M24 93L42 82L31 80Z\"/><g transform=\"translate(100 0) scale(-1 1)\"><path fill-rule=\"evenodd\" d=\"M24 7L42 18L31 20Z M24 93L42 82L31 80Z\"/></g><path fill-rule=\"evenodd\" d=\"M50 2L56 16H44Z M50 98L56 84H44Z\"/>"],["巧","拆合器物","<path fill-rule=\"evenodd\" d=\"M8 28L50 5L92 28L76 37L50 23L24 37Z M30 40L50 29L70 40L50 51Z M8 35L24 44V58L42 68V54L50 59L58 54V68L76 58V44L92 35V72L50 95L8 72Z M15 55V68L46 85V77L21 63V58Z M85 55V68L54 85V77L79 63V58Z\"/>"],["听","分辨余响","<path fill-rule=\"evenodd\" d=\"M39 21V15A11 11 0 1 1 61 15V21Q76 26 76 41Q77 57 86 66H14Q24 55 24 41Q24 26 39 21Z M45 19H55V14a5 5 0 1 0-10 0Z M36 32Q28 40 30 55H36Q34 42 41 35Z M46 51L50 44L54 51L50 58Z\"/><path fill-rule=\"evenodd\" d=\"M14 71H86L90 78H10Z\"/><circle cx=\"50\" cy=\"85\" r=\"6\"/><path fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M15 27Q4 39 9 52\"/><path fill-rule=\"evenodd\" d=\"M14 84Q26 86 39 93Q23 92 14 84Z\"/><g transform=\"translate(100 0) scale(-1 1)\"><path fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M15 27Q4 39 9 52\"/><path fill-rule=\"evenodd\" d=\"M14 84Q26 86 39 93Q23 92 14 84Z\"/></g>"],["和","化解相冲","<g transform=\"rotate(0 50 50)\"><path fill-rule=\"evenodd\" d=\"M50 3Q72 20 50 40Q28 20 50 3Z M50 13Q41.5 21 50 31Q58.5 21 50 13Z\"/></g><g transform=\"rotate(60 50 50)\"><path fill-rule=\"evenodd\" d=\"M50 3Q72 20 50 40Q28 20 50 3Z M50 13Q41.5 21 50 31Q58.5 21 50 13Z\"/></g><g transform=\"rotate(120 50 50)\"><path fill-rule=\"evenodd\" d=\"M50 3Q72 20 50 40Q28 20 50 3Z M50 13Q41.5 21 50 31Q58.5 21 50 13Z\"/></g><g transform=\"rotate(180 50 50)\"><path fill-rule=\"evenodd\" d=\"M50 3Q72 20 50 40Q28 20 50 3Z M50 13Q41.5 21 50 31Q58.5 21 50 13Z\"/></g><g transform=\"rotate(240 50 50)\"><path fill-rule=\"evenodd\" d=\"M50 3Q72 20 50 40Q28 20 50 3Z M50 13Q41.5 21 50 31Q58.5 21 50 13Z\"/></g><g transform=\"rotate(300 50 50)\"><path fill-rule=\"evenodd\" d=\"M50 3Q72 20 50 40Q28 20 50 3Z M50 13Q41.5 21 50 31Q58.5 21 50 13Z\"/></g><g transform=\"rotate(0 50 50)\"><circle cx=\"67.4\" cy=\"19.9\" r=\"3.7\"/></g><g transform=\"rotate(60 50 50)\"><circle cx=\"67.4\" cy=\"19.9\" r=\"3.7\"/></g><g transform=\"rotate(120 50 50)\"><circle cx=\"67.4\" cy=\"19.9\" r=\"3.7\"/></g><g transform=\"rotate(180 50 50)\"><circle cx=\"67.4\" cy=\"19.9\" r=\"3.7\"/></g><g transform=\"rotate(240 50 50)\"><circle cx=\"67.4\" cy=\"19.9\" r=\"3.7\"/></g><g transform=\"rotate(300 50 50)\"><circle cx=\"67.4\" cy=\"19.9\" r=\"3.7\"/></g><circle cx=\"50\" cy=\"50\" r=\"7\"/>"],["火","掌握火候","<path fill-rule=\"evenodd\" d=\"M44 3C73 19 63 36 73 43Q81 38 79 25C110 63 82 90 61 92C79 77 73 55 55 41C59 63 36 58 43 83Q19 70 34 46Q14 61 26 82C1 68 11 39 24 27Q24 42 33 42C35 30 53 24 44 3Z M40 96Q43 89 47 86Q49 73 58 65Q65 83 53 94Z\"/>"],["香","留香寻物","<path fill-rule=\"evenodd\" d=\"M27 67Q12 67 11 54H4Q5 75 29 74Z M73 67Q88 67 89 54H96Q95 75 71 74Z\"/><path fill-rule=\"evenodd\" d=\"M21 53H79Q79 80 67 82L72 94H61L56 85H44L39 94H28L33 82Q21 80 21 53Z M42 68L50 60L58 68L50 76Z M16 43H84V49H16Z\"/><path fill-rule=\"evenodd\" d=\"M46 39Q27 29 45 21Q59 14 48 3Q76 12 53 25Q39 30 52 39Z M29 39Q14 33 24 24Q29 19 25 14Q41 18 31 30Q28 32 35 39Z M70 39Q58 33 69 23Q75 18 70 11Q87 19 75 29Q70 34 77 39Z\"/>"],["脉","探山寻水","<path fill-rule=\"evenodd\" d=\"M2 60L32 14L48 39L65 8L98 59L68 55L64 36L59 48L52 54L39 51L31 34L22 54Z M6 68Q30 56 49 59Q14 72 49 79Q65 83 44 95L6 74Z M62 59Q42 69 67 72Q88 76 52 95L95 73L95 65Z\"/><circle cx=\"46\" cy=\"15\" r=\"5\"/>"],["时","校准时辰","<path fill-rule=\"evenodd\" d=\"M15 18H83L78 43L63 47L54 47L51 53L46 47H23Z M24 25H75L74 30H25Z M22 70H78V76H22Z M27 80H73L80 93H20Z M42 6H58V13H42Z\"/><path fill-rule=\"evenodd\" d=\"M50 54Q61 67 50 67Q39 67 50 54Z\"/><path fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M10 28V78M88 28V78M12 56H21M79 56H88\"/>"],["身","以物代身","<path fill-rule=\"evenodd\" d=\"M50 4A13 13 0 0 1 57 28V33L67 34L88 20L96 33L73 56L64 53L64 65L82 87L62 96L50 75L38 96L18 87L36 65L36 53L27 56L4 33L12 20L33 34L43 33V28A13 13 0 0 1 50 4Z M50 38L58 50L50 62L42 50Z M45 17L50 11L55 17L50 22Z\"/>"],["名","凭名认主","<path fill-rule=\"evenodd\" d=\"M17 76H83V82H17Z M10 87H90V94H10Z M24 71V26L39 13V9Q50 -1 61 9V13L76 26V71Z M32 66H68V29L50 15L32 29Z M38 60V32L50 23L62 32V60Z M46 35H54V55H46Z\"/><path fill-rule=\"evenodd\" d=\"M8 69V39H15V69Z M11 20Q20 29 11 35Q3 30 11 20Z\"/><g transform=\"translate(100 0) scale(-1 1)\"><path fill-rule=\"evenodd\" d=\"M8 69V39H15V69Z M11 20Q20 29 11 35Q3 30 11 20Z\"/></g>"],["影","摄取形影","<path fill-rule=\"evenodd\" d=\"M50 4A35 35 0 1 1 49.9 4Z M50 11A28 28 0 1 0 50.1 11Z M41 77H59L56 83L58 96H42L44 83Z\"/><path fill-rule=\"evenodd\" d=\"M50 15Q74 16 74 40Q73 61 48 63L56 55L54 50L46 50L45 42L40 40L46 31Q44 21 50 15Z\"/><path fill-rule=\"evenodd\" d=\"M30 19L33 27L40 30L33 33L30 42L27 33L19 30L27 27Z\"/>"],["梦","传递梦境","<path fill-rule=\"evenodd\" d=\"M59 3A27 27 0 1 0 79 42Q41 44 59 3Z M68 12L71 20L79 23L71 26L68 34L65 26L57 23L65 20Z M9 59Q50 72 91 59L84 86Q50 77 16 86Z M33 72L50 77L67 72L50 69Z M23 89Q50 84 77 89V95H23Z\"/><path fill-rule=\"evenodd\" d=\"M8 52Q1 39 15 34Q30 34 27 47Q19 37 15 44Q14 53 33 55L36 60Q16 58 8 52Z\"/><g transform=\"translate(100 0) scale(-1 1)\"><path fill-rule=\"evenodd\" d=\"M8 52Q1 39 15 34Q30 34 27 47Q19 37 15 44Q14 53 33 55L36 60Q16 58 8 52Z\"/></g>"],["镇","镇住异动","<path fill-rule=\"evenodd\" d=\"M48 13L36 4L28 16L10 12L13 28L3 36L12 49L5 66L19 67L25 82L36 75L38 67L29 69L27 57L37 60L46 54L39 49Q30 57 21 47Q12 38 16 31L43 38L48 47Z M23 22L40 25L42 31L27 28Z\"/><circle cx=\"29\" cy=\"43\" r=\"5.2\"/><g transform=\"translate(100 0) scale(-1 1)\"><path fill-rule=\"evenodd\" d=\"M48 13L36 4L28 16L10 12L13 28L3 36L12 49L5 66L19 67L25 82L36 75L38 67L29 69L27 57L37 60L46 54L39 49Q30 57 21 47Q12 38 16 31L43 38L48 47Z M23 22L40 25L42 31L27 28Z\"/><circle cx=\"29\" cy=\"43\" r=\"5.2\"/></g><path fill-rule=\"evenodd\" d=\"M50 24L44 15L50 6L56 15Z M42 56L50 51L58 56L50 64Z M44 66H56L63 81L50 96L37 81Z M50 73L45 81L50 87L55 81Z\"/>"],["引","循迹招引","<path fill=\"none\" stroke=\"currentColor\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M50 4V16M34 16H66M34 70H66\"/><path fill-rule=\"evenodd\" d=\"M30 22H70Q94 43 70 64H30Q6 43 30 22Z M44 27Q35 43 44 59H37Q25 43 37 27Z M56 27Q65 43 56 59H63Q75 43 63 27Z M50 74L58 81L63 96L50 92L37 96L42 81Z\"/><circle cx=\"50\" cy=\"81\" r=\"4\"/>"],["愿","应人所求","<path fill-rule=\"evenodd\" d=\"M50 3Q69 23 50 42Q31 23 50 3Z\"/><path fill-rule=\"evenodd\" d=\"M16 20Q35 20 44 45Q23 44 16 20Z M11 45Q32 42 46 57Q31 64 11 45Z M4 47Q12 66 40 68L47 76V96L14 76L6 64Z\"/><g transform=\"translate(100 0) scale(-1 1)\"><path fill-rule=\"evenodd\" d=\"M16 20Q35 20 44 45Q23 44 16 20Z M11 45Q32 42 46 57Q31 64 11 45Z M4 47Q12 66 40 68L47 76V96L14 76L6 64Z\"/></g>"],["蜕","脱去旧身","<path fill-rule=\"evenodd\" d=\"M37 33C18 22 3 35 8 85Q30 77 38 59Z M30 40L15 71Q14 44 30 40Z M22 11Q28 3 37 8L43 17L34 23L25 21Z\"/><path fill-rule=\"evenodd\" d=\"M44 21L31 29L44 32L46 59L50 68V30Z\"/><g transform=\"translate(100 0) scale(-1 1)\"><path fill-rule=\"evenodd\" d=\"M37 33C18 22 3 35 8 85Q30 77 38 59Z M30 40L15 71Q14 44 30 40Z M22 11Q28 3 37 8L43 17L34 23L25 21Z\"/><path fill-rule=\"evenodd\" d=\"M44 21L31 29L44 32L46 59L50 68V30Z\"/></g><path fill-rule=\"evenodd\" d=\"M47 6H53L57 12L50 19L43 12Z M40 62H60L64 72L50 96L36 72Z M43 70H57L55 76H45Z\"/>"]]
 function wisdomTree(host,done,initial,notify){
  const box=document.createElement('section')
  box.id='longSky';box.setAttribute('aria-label','智慧树 · 古樟传艺')
- const nodes=host.tree()
+ const skills=host.tree(),nodes=treeSeats.map(s=>{
+   const placed=skills.find(v=>v.seat===s.key)
+   return {...s,placed,live:!!placed,spent:!!placed,title:placed?.title||s.line+' '+s.need,status:placed?'已落印':'至少 '+s.need+' 级'}
+ })
  const lines=['识','巧','听','和'],inks=['#a6d9cd','#edba74','#bbcaef','#bfdf95']
  const themes=['鉴照','造化','听微','调和']
  const groups=lines.map(k=>nodes.filter(n=>n.line===k))
@@ -473,10 +514,10 @@ function wisdomTree(host,done,initial,notify){
    if(j===4||j===2||j===6)pendants+=votive(x+sign*44,y-24,j===4?99:43,.86)
    if(bright)growth+=path('M'+u+' '+v+'Q'+x+' '+(v-19)+' '+x+' '+y,hue,3,.83)+disk(x,y,87,'url(#bloom)',.64)+spray(x+5,y-20,34,1,['#ddb458','#fbde91'])
    const plaque='M-48 -15L-41 -23H41L48 -15V15L41 23H-41L-48 15Z'
-   mark+=g('data-tree="'+t.key+'" class="sky-node'+(bright?' lit':'')+'" role="button" aria-label="'+t.title+'，'+t.status+'" '+at(x,y)+' style="color:'+hue+'"',
+   mark+=g('data-tree="'+t.key+'" data-min="'+t.need+'" data-affinity="'+t.line+'" class="sky-node'+(bright?' lit':'')+'" role="button" aria-label="'+t.title+'，'+t.status+'" '+at(x,y)+' style="color:'+hue+'"',
      path('M-29 -22L0 -47L29 -22','#c89e59',2.2)+disk(0,-46,3,'#f2cd88')+
      '<path class="sky-border" d="'+plaque+'" stroke="'+(bright?'#ffe5a0':'#ad9864')+'" stroke-width="2" fill="'+(bright?'#edcf83':'#172a27')+'"/>'+
-     path('M-41 -10V10M41 -10V10',bright?'#a7723c':'#9b7952',2)+label(t.title,26,9,bright?'#412718':'#dfd6ae')+
+     path('M-41 -10V10M41 -10V10',bright?'#a7723c':'#9b7952',2)+(bright?(t.title.length>4?nameBreak(t.title).map((w,j)=>label(w,18,j?16:-3,'#412718')).join(''):label(t.title,t.title.length>3?19:24,8,'#412718')):g(at(-28,-13,'scale(.26)'),' <g fill="currentColor">'+symbol(t.line)+'</g>')+g(at(16,0),label(t.need,26,9,hue)))+
      (t.spent?g(at(42,17,'rotate(-9)'),fill('M-14 -14H14V14H-14Z','#b03c22')+label('印',20,7,'#fff0c1')):''))
   }
   const key=lines[i]
@@ -496,13 +537,14 @@ function wisdomTree(host,done,initial,notify){
   <svg width="100%" height="100%" viewBox="0 0 2048 900" preserveAspectRatio="none">${back+fog}</svg>
   <g id="sky-motion">${ground+canopy+trunk+crown+branches+roots+rope+pendants+lights}
   <g id="sky-origin" role="button" aria-label="归根">${shrine}</g>${tokens+gates}</g></svg>
- <div class="sky-caption"><div>古<br>樟</div><section><strong>智 慧 树</strong><small>已学　${nodes.filter(t=>t.live).length} / ${nodes.length}　　落印　${nodes.filter(t=>t.spent).length}</small></section></div>
+ <div class="sky-caption"><div>古<br>樟</div><section><strong>智 慧 树</strong><small>已学　${skills.filter(t=>t.live).length} / ${skills.length}　　落印　${nodes.filter(t=>t.spent).length}</small></section></div>
  <aside id="sky-hint"></aside>
  <div id="sky-nav"><button data-zoom="out" aria-label="缩小树冠">−</button><button data-zoom="center">全图</button><button data-zoom="in" aria-label="放大树冠">＋</button></div>
  <button id="sky-close">返回古堡　×</button>`
  document.body.append(box);document.body.classList.add('skyopen')
  const plane=box.querySelector('#sky-motion'),svg=box.querySelector('#sky-pane'),hint=box.querySelector('#sky-hint')
- let selected=nodes.find(x=>x.key===initial)||nodes.find(x=>x.live&&!x.spent)||nodes[0],x,y,z,base,pan,held
+ let chosen=skills.find(a=>a.key===initial&&a.live)||skills.find(a=>a.live&&!a.spent)||null
+ let selected=nodes.find(s=>s.key===chosen?.seat)||nodes.find(s=>chosen&&!seatError(skills,chosen.key,s.key))||nodes[0],x,y,z,base,pan,held
  const pointers=new Map()
  const draw=()=>{plane.setAttribute('transform','translate('+x+' '+y+') scale('+z+')')}
  function fit(){
@@ -515,27 +557,62 @@ function wisdomTree(host,done,initial,notify){
   draw()
  }
  function zoom(f,a=x,b=y){const old=z;z=Math.min(Math.max(2.6,base*4),Math.max(base*.48,z*f));x=a-(a-x)*z/old;y=b-(b-y)*z/old;draw()}
- function focus(v){
-  z=Math.max(z,Math.min(base*2.35,1.45));x=innerWidth*.425-v.x*z;y=innerHeight*.44-v.y*z;draw()
- }
+
  function track(k){box.querySelectorAll('[data-thread]').forEach(g=>g.classList.toggle('dim',!!k&&k!==g.dataset.thread))}
  function show(v,preview=false){
    const idx=lines.indexOf(v.line)
    if(!preview)selected=v
-   box.querySelectorAll('[data-tree]').forEach(g=>g.classList.toggle('picked',g.dataset.tree===v.key))
+   const owned=skills.filter(a=>a.line===v.line&&a.live)
+   const fit=a=>!seatError(skills,a.key,v.key)
+   const choice=v.placed||chosen
+   const error=choice?seatError(skills,choice.key,v.key):''
+   const why=choice&&!v.placed?error||choice.hint:choice?choice.hint:'从抽屉拖入一张未落印的同系技艺。'
+   const first=owned.filter(fit).map(a=>a.title).join('、')
+   box.querySelectorAll('[data-tree]').forEach(g=>{
+    g.classList.toggle('picked',g.dataset.tree===v.key)
+    g.classList.toggle('valid',!!chosen&&!seatError(skills,chosen.key,g.dataset.tree))
+   })
    hint.style.setProperty('--tone',inks[idx])
-   hint.innerHTML='<header><svg viewBox="0 0 100 100" fill="currentColor">'+symbol(v.line)+'</svg><div><h2>'+v.title+'</h2><small>'+themes[idx]+' · '+v.status+'</small></div></header><p>'+v.hint+'</p>'+
-    '<section>'+(v.choices||[]).map((w,j)=>'<button data-branch="'+j+'">'+w+'</button>').join('')+'</section><footer>拖动移图 · 滚轮缩放<br>将技艺拖到同系枝牌，查看开枝</footer>'
-   hint.querySelectorAll('[data-branch]').forEach(b=>b.onclick=()=>{const j=+b.dataset.branch;done(v.key);host.branch(v.key,j)})
+   const label=v.placed?v.title:v.line+' · '+v.need+' 级以上'
+   const list=skills.filter(a=>a.line===v.line).map(a=>'<button data-candidate="'+a.key+'" class="'+(a.key===choice?.key?'inked':'')+(a.live?'':' unknown')+'">'+a.title+(a.live?' '+a.lv+(a.spent?' 印':''):'')+'</button>').join('')
+   const memoryOptions=!v.placed&&!error&&choice?.choices?.length&&choice.stock?.length?'<select id="branch-memory" aria-label="落印消耗的回忆">'+choice.stock.map(t=>'<option value="'+t.id+'">'+t.title+'</option>').join('')+'</select>':''
+   const actions=!v.placed&&choice&&!error?(choice.choices||[]).map((w,j)=>'<button data-branch="'+j+'">'+w+'</button>').join(''):''
+   hint.innerHTML='<header><svg viewBox="0 0 100 100" fill="currentColor">'+symbol(v.line)+'</svg><div><h2>'+label+'</h2><small>'+themes[idx]+' · '+(v.placed?'已落印 · '+v.placed.lv+' 级':'空位')+'</small></div></header>'+
+   (choice?'<h3>'+choice.title+'　'+choice.line+' '+choice.lv+' 级'+(choice.spent?' · 已落印':'')+'</h3>':'')+
+   '<p class="'+(error&&!v.placed?'seat-error':'')+'">'+why+'</p>'+
+   '<section>'+memoryOptions+actions+(choice&&host.train?'<button data-train>查看技艺</button>':'')+'</section>'+
+   '<div class="twig-index"><small>'+(v.placed?'同枝技艺':first?'可放 · '+first:'暂无合适技艺')+'</small><div>'+list+'</div></div>'+
+   '<footer>木牌数字为最低等级 · 一技一印<br>点选或拖入技艺，确认后落印</footer>'
+   hint.querySelectorAll('[data-branch]').forEach(b=>b.onclick=()=>{
+    const fail=seatError(host.tree(),choice.key,v.key)
+    if(fail)return notify(fail)
+    if(host.branch(choice.key,+b.dataset.branch,v.key,hint.querySelector('#branch-memory')?.value))done(choice.key)
+   })
+   const train=hint.querySelector('[data-train]')
+   if(train)train.onclick=()=>{done(choice.key);host.train(choice.key)}
+   hint.querySelectorAll('[data-candidate]').forEach(b=>b.onclick=()=>{
+    const a=skills.find(q=>q.key===b.dataset.candidate)
+    if(!a.live){
+      hint.querySelector('p').textContent=a.hint
+      hint.querySelector('section').innerHTML=host.source&&a.known?'<button data-source>查看书卷</button>':''
+      const src=hint.querySelector('[data-source]')
+      if(src&&a.page)src.textContent='查看心得'
+      if(src)src.onclick=()=>{done(a.key);host.source(a.key)}
+      return
+    }
+    choose(a)
+   })
  }
- function glow(k,word,detail){
-   hint.style.setProperty('--tone','#e9c886')
-   hint.innerHTML='<header><svg viewBox="0 0 100 100" fill="currentColor">'+symbol(k)+'</svg><div><h2>'+k+' · '+word+'</h2><small>传艺谱</small></div></header><p>'+detail+'</p>'
+ function choose(a){
+  chosen=a
+  const v=nodes.find(t=>t.key===a.seat)||(!seatError(skills,a.key,selected.key)?selected:null)||
+    nodes.find(t=>!seatError(skills,a.key,t.key))||nodes.find(t=>t.line===a.line&&!t.placed)||nodes.find(t=>t.line===a.line)
+  show(v);track(a.line)
  }
  function gate(k){
+   chosen=skills.find(a=>a.line===k&&a.live&&!a.spent)||null
    const row=groups[lines.indexOf(k)]
-   const pick=row.find(x=>x===selected&&x.live)||row.find(x=>x.live&&!x.spent)||row[0]
-   show(pick);track(k)
+   show(row.find(t=>!t.placed)||row[0]);track(k)
  }
  const cardFrom=el=>el?.closest?.('#dock [data-id]')
  function down(e){
@@ -543,10 +620,11 @@ function wisdomTree(host,done,initial,notify){
    const card=cardFrom(e.target)
    if(card){
      e.stopImmediatePropagation();e.preventDefault()
-     const key=host.cardKey(card.dataset.id),v=nodes.find(v=>v.key===key)
+     const key=host.cardKey(card.dataset.id),v=skills.find(v=>v.key===key)
      if(!v||!v.live){notify('在「技艺」页选一张已学的牌。');return}
-     held={v,id:e.pointerId,x:e.clientX,y:e.clientY};show(v);track(v.line)
-     const g=box.querySelector('[data-line="'+v.line+'"]');g.classList.add('valid')
+     choose(v)
+     if(v.spent||v.seat){notify('「'+v.title+'」已落印，不能再入树。');return}
+     held={v,id:e.pointerId,x:e.clientX,y:e.clientY}
      return
    }
    if(!svg.contains(e.target))return
@@ -576,12 +654,14 @@ function wisdomTree(host,done,initial,notify){
   const abort=e.type==='pointercancel'
   if(held&&held.id===e.pointerId){
    e.stopImmediatePropagation()
-   const {v,ghost}=held;held=null;ghost?.remove();box.querySelectorAll('.valid').forEach(g=>g.classList.remove('valid'))
+   const {v,ghost}=held;held=null;ghost?.remove()
    if(abort)return
-   const g=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-line]')
-   if(!ghost)focus(v)
-   else if(g?.dataset.line!==v.line){notify('请把「'+v.title+'」拖到「'+v.line+'」枝牌。');return}
-   show(v);track(v.line)
+   if(!ghost){choose(v);return}
+   const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-tree]')
+   const target=nodes.find(s=>s.key===el?.dataset.tree)
+   const fail=seatError(skills,v.key,target?.key)
+   if(fail)notify(fail)
+   if(target){show(target);track(target.line)}
    return
   }
   if(!pointers.has(e.pointerId))return
@@ -601,7 +681,7 @@ function wisdomTree(host,done,initial,notify){
   if(!el||el.contains(e.relatedTarget))return
   const {tree,line}=el.dataset
   if(tree){const v=nodes.find(n=>n.key===tree);show(v,true);track(v.line)}
-  if(line){track(line);glow(line, themes[lines.indexOf(line)],'习得 '+groups[lines.indexOf(line)].filter(t=>t.live).length+' / '+groups[lines.indexOf(line)].length+' 门。点木牌看出处，金底为已习得，朱印为已开枝。')}
+  if(line)track(line)
  }
  svg.onpointerout=e=>{
   const el=e.target.closest('[data-tree],[data-line]')
@@ -619,7 +699,7 @@ function wisdomTree(host,done,initial,notify){
  const art=(path)=>'<svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'
  const tree=art('M16 28V12M16 21L6 13M16 18L25 10M16 24L24 20M10 28H22M16 12Q10 7 16 2Q22 7 16 12ZM9 15Q1 15 3 8Q10 8 9 15ZM22 13Q20 5 29 5Q30 12 22 13ZM21 22Q22 16 29 18Q27 24 21 22ZM11 25Q4 27 3 20Q11 19 11 25Z')
  const tune=art('M4 8H12M18 8H28M4 16H19M25 16H28M4 24H8M14 24H28M12 8l3-3 3 3-3 3ZM19 16l3-3 3 3-3 3ZM8 24l3-3 3 3-3 3Z')
- const mat={'食材':['米','茶叶','桂花','溪螺'],'木材':['木料','竹节','松木'],'金属':['铜片','铜料','铁片'],'石料':['青石','石片','矿石'],'颜料':['朱砂','墨水'],'纸张':['牛皮纸','竹纸'],'丝线':['线轴','蜡绳'],'香料':['松脂'],'拓片':['残拓']}
+ const mat={'食材':['米','茶叶','茶饼','桂花','溪螺'],'木材':['木料','竹节','松木'],'金属':['铜片','铜料','铁片'],'石料':['青石','石片','矿石'],'颜料':['朱砂','墨水'],'纸张':['牛皮纸','竹纸'],'丝线':['线轴','蜡绳'],'香料':['松脂'],'拓片':['残拓']}
  function type(name){return Object.keys(mat).find(k=>mat[k].includes(name))||'杂料'}
  const pad=n=>String(n).padStart(2,'0')
  const dateOf=t=>Math.floor(t/day)
@@ -743,11 +823,11 @@ function wisdomTree(host,done,initial,notify){
     $('back').onclick=close
   }
   let hideSky
-  function wisdom(){
+  function wisdom(prefer){
    if(hideSky){close();return}
    if(panel)close()
    panel='wisdom';render()
-   hideSky=wisdomTree(host,k=>{treePick=k;close()},treePick,notify)
+   hideSky=wisdomTree(host,k=>{treePick=k;close()},prefer||treePick,notify)
   }
   function settings(){
    const key='changshenglou-clock-'+host.key
@@ -862,7 +942,7 @@ function burn(el){
  requestAnimationFrame(frame)
 }
 
- return {install,type,mat,sunriseFx}
+ return {install,type,mat,sunriseFx,seatError,treeSeats,nameBreak}
 })()
 ;
 
@@ -901,14 +981,14 @@ const cards=[
  ['看守人','人物','','自己','我只接了三个月的差事。钥匙串上却有一枚，刻着我明年的生辰。','山居 · 随时可以出面开门','#95513e'],
  ['过目','属性','识2','常驻','名单扫过一遍，闭上眼，漏掉的那一行自己浮了出来。','核对字据时，给出面的人添识 2。','#356579'],
  ['辨音','属性','听2','常驻','墙外那两声叩门，一声是指节，一声是指甲。','查听异响时，给出面的人添听 2。','#514977'],
- ['辨律','技艺','听3脉2','可研习 未开枝','檐上只落了两滴雨，水底却响了第三声。','听雨轩《雨谱》 · 辨余响，循水声寻路。','#394573',3],
- ['滤去底噪','心得','听1','现代 一次','先把电流的嘶声认熟。剩下的那口气，才是井里的人。','广播站《山中报时》 · 校频所得','#aa6039'],
- ['四水归处','心得','脉1','民国 一次','把四道檐沟接在一张纸上。水都朝着那间没有门的屋子去。','堪舆馆《四水归堂》 · 定向所得','#9a783b'],
+ ['听雨辨律法','技艺','听3脉2','可研习 未开枝','檐上只落了两滴雨，水底却响了第三声。','听雨轩《雨谱》 · 辨余响，循水声寻路。','#394573',3],
+ ['滤去底噪','心得','听1','现代 一次','先把电流的嘶声认熟。剩下的那口气，才是井里的人。','广播站《山中报时》 · 无线电台调谐技法所得','#aa6039'],
+ ['四水归处','心得','脉1','民国 一次','把四道檐沟接在一张纸上。水都朝着那间没有门的屋子去。','堪舆馆《四水归堂》 · 堪舆学所得','#9a783b'],
  ['碗沿三响','回忆','听1和1','音律 一次','我只敲了一下。第二声在碗里，第三声在空座上。','山居 · 轻叩桌边的蓝边茶盏','#286675'],
  ['逆水墨痕','回忆','脉1识1','见闻 一次','纸上的一缕墨沿着等高线，一寸寸爬回山顶。','测绘室 · 对照窗距重描旧图','#30746a'],
  ['檐下第三滴','回忆','听1脉1','音律 一次','今天没有下雨。那第三滴还在老地方等我。','听雨轩 · 静听圆窗下的雨声','#41628a'],
  ['灶膛余红','回忆','火1','见闻 一次','火已经灭了，灶灰下还亮着半枚指印。','伙房 · 掀开夜班留下的锅盖','#a64431'],
- ['雨谱','书卷','听1脉1','清代 已读','每页只画檐瓦和水点。翻到末页，竟能听出今晚的雨势。','清代 · 听雨轩　读后习得「辨律」。','#766038'],
+ ['雨谱','书卷','听1脉1','清代 已读','每页只画檐瓦和水点。翻到末页，竟能听出今晚的雨势。','清代 · 听雨轩　已读。重温「檐下第三滴」。','#766038'],
  ['四水归堂','书卷','脉1时1','民国 已读','旧宅的图样里没有井，末页却记着每天汲水的时辰。','民国 · 堪舆馆　读后习得「定向」。','#39545a'],
  ['铜铃','器物','听1引1','可携','铃舌早已锈死。把它对着空井，仍有人在下面摇。','听雨轩 · 可带在身边，引出暗处的回声。','#835238'],
  ['茶叶','材料','香1','一次','捻开叶尖，有一股雨后松针的香味。','乌溪镇 · 可泡山茶，也可窨桂花盖碗。','#456945'],
@@ -924,8 +1004,13 @@ const cards=[
  ['铜片','材料','巧1听1','一次','切口有两层。敲一下，会隔半拍再响一次。','九记工料铺 · 修铃案的发声片。','#567577'],
  ['青石','材料','镇1脉1','一次','石心里封着一道细白的水纹。','乌溪河滩 · 制铃时用作坠子。','#4b6275'],
  ['檐下风铃','器物','听2引1','可携','一片铜，一颗石。没有风的时候，也能听到隔壁的雨。','听雨轩 · 修铃案制成','#775238'],
- ['分声','技艺','听1','常驻','把井里的回声和今夜的雨声分开。','智慧树 · 辨律开枝所得','#485a84',1],
+ ['分声法','技艺','听1','常驻','把井里的回声和今夜的雨声分开。','智慧树 · 听雨辨律法开枝所得','#485a84',1],
  ['察脉','属性','脉2','常驻','把手贴在墙上，能摸到井水的流向。','传艺谱 · 听泉一枝','#31796e'],
+ ['听雨别录','书卷','听3','清代 未读','夹在《雨谱》背后的别本，页边写着三种听雨的法子。','听雨轩 · 首读需 3 点，得三页听雨辨律法心得与一段长存回忆。','#5a586e'],
+ ['分辨余响','心得','听1','清代 一次','指腹贴着铃口，迟到的那一声才从梁上传过来。','《听雨别录》 · 听雨辨律法已习得，可作回忆。','#905437'],
+ ['听水寻源','心得','脉1','清代 一次','沿青苔摸到井沿，手指浸进一池冷雨。','《听雨别录》 · 听雨辨律法已习得，可作回忆。','#577d73'],
+ ['檐沟试音','心得','听1','清代 一次','往檐沟倒一盏水，数一数响过几道墙。','《听雨别录》 · 听雨辨律法已习得，可作回忆。','#74533e'],
+ ['梁上旧雨','回忆','听2脉1','音律 一次 一季','这一滴雨从梁上落下时，井里已过了百年。','《听雨别录》 · 重读可再次获得。','#464871'],
 ].map(([name,type,aspect,tags,desc,from,hue,lv],id)=>({name,type,aspect,tags:tags.split(' '),desc,from,hue,lv,id}))
 const boxes=[
  {types:['人物','属性'],active:'属性'},
@@ -967,6 +1052,7 @@ function art(c){
    a=group('opacity=".15"',rep(5,j=>line('M0 '+(15+16*j)+'Q20 '+(5+16*j)+' 50 '+(15+16*j)+'T100 '+(15+16*j),ivory,1.4)))
    if(i===6)a+=ripples+path('M15 47Q19 68 39 73L39 78H62V73Q79 70 85 47Z',ivory,ink,2)+path('M15 47Q50 36 85 47Q50 58 15 47Z',mint,ink,2)+line('M25 61Q48 70 75 61',bg,3)+rep(3,j=>line('M'+(23+6*j)+' '+(34-6*j)+'Q50 '+(21-6*j)+' '+(77-6*j)+' '+(34-6*j),gold,2.3))
    if(i===7)a+=hill+path('M56 49Q8 62 47 67Q123 73 37 103H12Q105 76 41 71Q-3 65 56 49Z',ivory)+circ(36,25,10,gold)+drop(61,41,.65,ivory)
+   if(i===32)a+=hill+ripples+drop(48,57,1.9,ivory)+drop(30,40,.75,ivory)+drop(72,56,.85,mint)+star(62,72,.72)
    if(i===8)a+=circ(70,23,14,gold)+group('opacity=".58"',rep(7,j=>line('M'+(14*j+8)+' 16l-5 19m2 20-5 16',ivory,1.4)))+ripples+drop(48,57,1.9,ivory)+drop(30,40,.55,ivory)+drop(72,56,.85,mint)+star(62,72,.72)
    if(i===9)a+=path('M39 88Q9 75 27 44Q31 55 38 55Q31 34 52 12Q51 32 65 44L69 28Q98 62 68 86Z',gold)+path('M45 87Q29 73 49 48L52 64L63 52Q74 76 58 88Z',ivory)+line('M21 88h59M30 94h40',ink,3)
    if(i===19)a+=circ(50,50,34,ivory)+path('M19 58Q29 38 38 58V78H31ZM60 58Q71 42 79 58L72 77H60Z',ink)+circ(32,43,8,ink)+circ(67,43,8,ink)+line('M50 15v70M16 50h68',bg,4)
@@ -991,13 +1077,17 @@ const $=s=>document.getElementById(s)
 let current=-1, fixed=false, drag=null, learned=false, used=[], staged=[3,null,null,null,null,null]
 const cn=['','一','二','三','四']
 function face(c,attrs=''){
- const n=c.name.length,fs=n<3?24:n===3?21:n===4?20:17.5,ls=n===2?'.09em':'0px'
+ const n=c.name.length,fs=n<3?24:n===3?21:n===4?20:16,ls=n===2?'.09em':'0px'
+ const label=n<=5?c.name:SeasonClock.nameBreak(c.name).join('<br>')
  const flag=c.lv?'<span class="level">'+c.lv+'</span>':'<span class="badge">'+icon(c.type)+'</span>'
  const tag=attrs?'button':'div'
- return '<'+tag+' class="card'+(attrs?' deckcard':'')+(tired.has(c.id)?' spent-ash':'')+'" style="--name:'+fs+'cqw;--ls:'+ls+'" '+attrs+'>'+art(c)+flag+'<span class="name">'+c.name+'</span></'+tag+'>'
+ return '<'+tag+' class="card'+(attrs?' deckcard':'')+(tired.has(c.id)?' spent-ash':'')+'" style="--name:'+fs+'cqw;--ls:'+ls+'" '+attrs+'>'+art(c)+flag+'<span class="name">'+label+'</span></'+tag+'>'
 }
 let tired=new Set(),purse=18
+let sampleSeat=null,extraRead=false
 Object.assign(seals,{
+ 未读:['M4 3H20V21H4ZM9 3V21M13 8H17','未读书卷','达到相性门槛，首读才有心得。'],
+ 永存:['M2 12C2 4 9 5 12 12S22 20 22 12S15 5 12 12S2 20 2 12','读书所得','不会因换日、换季消失。已有对应技艺，可代回忆，同轮只算一次。'],
  疲劳:['M5 6l4 4-4 4m14-8-4 4 4 4M6 20q6-6 12 0','今日已用','明晨卯时自动恢复。也可在听雨酒馆付三元歇一小时，今天再用。'],
  一日:['M12 2V5M12 19v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0','朝暮之间','次日卯时淡去。'],
  一季:['M5 20Q1 8 21 3Q20 21 5 20M3 22 17 8M9 16v-6m0 6h7','长存回忆','换季时淡去。'],
@@ -1008,12 +1098,13 @@ Object.assign(seals,{
  颜料:['M5 14Q5 10 12 2Q19 11 19 14A7 7 0 1 1 5 14ZM9 15Q9 18 12 18','研磨与着色','可用来制墨、写字、落款。'],
  已开枝:['M3 12l6 7L21 5','已盖印','同一门技艺只能在传艺谱上开枝一次。']
 })
-const permanent=new Set([7,19])
+for(const c of cards)if(c.type==='心得')c.tags.push('永存')
+const permanent=new Set([7,19,32])
 const memoriesInStudy=[6,7,8,9,19]
 for(const id of memoriesInStudy)cards[id].tags.push(permanent.has(id)?'一季':'一日')
 for(const c of cards)if(c.type==='材料')c.tags.unshift(SeasonClock.type(c.name))
 let runningClock,branchChoice=null,filterMat='',bench=null
-const startupHidden=[25,26,27]
+const startupHidden=[25,26,27,29,30,31,32]
 used=startupHidden.slice()
 
 function matPicker(){
@@ -1254,20 +1345,21 @@ addEventListener('blur',()=>end(null,true))
 
 const needs=['技艺','心得','心得','回忆','回忆','回忆']
 function accept(id,j){
- return j===0?id===3:cards[id].type===needs[j]&&/[听脉]/.test(cards[id].aspect)
+ return j===0?id===3:(cards[id].type===needs[j]||needs[j]==='回忆'&&cards[id].type==='心得')&&/[听脉]/.test(cards[id].aspect)
 }
 function insert(id,j=-1){
  if(learned)return
  const c=cards[id]
- if(staged.includes(id)){
-  const s=document.querySelectorAll('.slot')[staged.indexOf(id)]
+ const duplicate=staged.findIndex(n=>n!==null&&cards[n].name===c.name)
+ if(duplicate>=0){
+  const s=document.querySelectorAll('.slot')[duplicate]
   s.animate([{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:270})
-  $('status').textContent=c.type==='技艺'?'「辨律」已经在案上了。':'「'+c.name+'」已经放过了。同一内容只算一次。'
+  $('status').textContent=c.type==='技艺'?'「听雨辨律法」已经在案上了。':'「'+c.name+'」已经放过了。同一内容只算一次。'
   return
  }
  if(j===-1)j=staged.findIndex((v,k)=>v===null&&accept(id,k))
  if(j<0||!accept(id,j)){
-  $('status').textContent=j===0?'这张书案只研习「辨律」。':j>0?'这里要一'+(j<=2?'页心得':'段回忆')+'，带听或脉都可以。':'请选带听或脉的心得或回忆。'
+  $('status').textContent=j===0?'这张书案只研习「听雨辨律法」。':j>0?'这里要一'+(j<=2?'页心得':'段回忆')+'，带听或脉都可以。':'请选带听或脉的心得或回忆。'
   return
  }
  staged[j]=id;renderStudy()
@@ -1288,7 +1380,7 @@ function renderStudy(){
  })
  const pending=staged.map((n,k)=>n===null?needs[k]:'').filter(Boolean)
  $('finish').disabled=!!pending.length
- $('status').textContent=pending.length?'还缺 '+[['技艺','张'],['心得','页'],['回忆','段']].map(([t,q])=>{const n=pending.filter(a=>a===t).length;return n?n+' '+q+t:''}).filter(Boolean).join('、')+'。':'确认将消耗案上的两页心得与三段回忆。'
+ $('status').textContent=pending.length?'还缺 '+[['技艺','张'],['心得','页'],['回忆','段']].map(([t,q])=>{const n=pending.filter(a=>a===t).length;return n?n+' '+q+t:''}).filter(Boolean).join('、')+'。':'确认消耗 '+staged.filter(v=>cards[v].type==='心得').length+' 页心得和 '+staged.filter(v=>cards[v].type==='回忆').length+' 段回忆。'
  updateCards()
 }
 function openStudy(){
@@ -1296,10 +1388,10 @@ function openStudy(){
  closeBench()
  $('study').hidden=false;$('large').hidden=true
  fixed=false;view(3,true)
- $('studytitle').innerHTML=icon('技艺')+'听雨轩 · 研习<small>辨律</small>'
+ $('studytitle').innerHTML=icon('技艺')+'听雨轩 · 研习<small>听雨辨律法</small>'
  $('slots').hidden=learned
- $('require').textContent=learned?'雨停了。水面上，自己起了一圈涟漪。':'每一份都要带「听」或「脉」，内容各不相同。点选或拖入卡片，点案上的牌可取回。'
- $('result').innerHTML=learned?'<strong>辨律 · 四级</strong><span>听 4　脉 3　·　'+(branchChoice?'已':'未')+'开枝</span>':'<strong>辨律　三级 → 四级</strong><span>听 3 → 4　　脉 2 → 3</span>'
+ $('require').textContent=learned?'雨停了。水面上，自己起了一圈涟漪。':'需听或脉。已学技艺的心得可抵回忆，内容不能重复。'
+ $('result').innerHTML=learned?'<strong>听雨辨律法 · 四级</strong><span>听 4　脉 3　·　'+(branchChoice?'已':'未')+'开枝</span>':'<strong>听雨辨律法　三级 → 四级</strong><span>听 3 → 4　　脉 2 → 3</span>'
  $('finish').textContent=learned?'收起':'研习 · 3 时'
  if(learned){$('finish').disabled=false;$('status').textContent='这门技艺已练至本篇最高级。';updateCards()}
  else{staged=[3,null,null,null,null,null];renderStudy()}
@@ -1310,10 +1402,10 @@ function leave(){
 $('desk').onclick=openStudy
 $('leave').onclick=leave
 $('finish').onclick=()=>{
- if(!learned&&(staged.includes(null)||new Set(staged).size!==6||!staged.every(accept)))return
+ if(!learned&&(staged.includes(null)||new Set(staged.map(n=>cards[n].name)).size!==6||!staged.every(accept)))return
  if(learned)return leave()
  if(staged.some(id=>used.includes(id)))return
- const job={kind:'level',label:'研习 · 辨律',minutes:180,ids:staged.slice()}
+ const job={kind:'level',label:'研习 · 听雨辨律法',minutes:180,ids:staged.slice()}
  if(runningClock.begin(job)){leave();updateCards()}
 }
 addEventListener('keydown',e=>{
@@ -1345,7 +1437,7 @@ function openBench(mode,id){
  if(mode==='make'&&!used.includes(25)){closeBench();leave();pickTab('器物');fixed=true;view(25);return}
  leave()
  const read=mode==='read',make=mode==='make'
- const opts=mode==='wine'?[...tired]:read?[10,11,20]:make?[22,23,24]:memoriesInStudy.filter(n=>used.includes(n))
+ const opts=mode==='wine'?[...tired]:read?[10,11,20,28]:make?[22,23,24]:memoriesInStudy.filter(n=>used.includes(n))
  if(!opts.length)return runningClock.notify('眼下的五段回忆都还在。')
  bench={mode,opts,ids:make?[]:[opts.includes(id)?id:opts[0]]}
  $('sideBench').hidden=false
@@ -1356,7 +1448,7 @@ function openBench(mode,id){
  view(bench.ids[0]??22);$('large').hidden=true
  drawBench()
 }
-const readMem={10:8,11:7,20:19}
+const readMem={10:8,11:7,20:19,28:32}
 function canReadWith(id,book){
  const a=cards[id]
  return a.type==='属性'&&!tired.has(id)&&(a.aspect[0]==='识'||cards[book].aspect.includes(a.aspect[0]))
@@ -1379,13 +1471,14 @@ function benchPlace(id){
 function drawBench(){
  const {mode,ids,opts}=bench,read=mode==='read',make=mode==='make',id=ids[0]
  const wine=mode==='wine',soon=runningClock.remain(false)<=60
+ const first=read&&id===28&&!extraRead
  const title=wine?'听雨酒馆 · 歇脚':read?'研读书卷':make?'修铃案':'重温旧事'
- const text=wine?(soon?'天快亮了，等卯时就能自然恢复。':purse<3?'酒钱不够，明早卯时也会恢复。':'付三元歇一小时，选中的疲劳属性今天能再用一次。中止退钱。'):read?'重读《'+cards[id].name+'》，重温「'+cards[readMem[id]].name+'」。辅以「识」或同相属性可省十分，用后疲劳。':
+ const text=wine?(soon?'天快亮了，等卯时就能自然恢复。':purse<3?'酒钱不够，明早卯时也会恢复。':'付三元歇一小时，选中的疲劳属性今天能再用一次。中止退钱。'):first?'首读《听雨别录》需 3 点。放入「辨音」或「过目」，可得三页听雨辨律法心得和长存回忆「梁上旧雨」。':read?'重读《'+cards[id].name+'》，重温「'+cards[readMem[id]].name+'」。辅以「识」或同相属性可省十分，用后疲劳。':
  make?'以木料作梁，铜片发声，青石作坠。点选下方原料或从抽屉拖入。':'选一段淡去的往事，循着声音与气味再走一回。'
  const buttons=opts.map(n=>'<button data-prep="'+n+'" class="'+(ids.includes(n)?'marked':'')+'">'+face(cards[n])+'</button>').join('')
  const aid=read?'<button id="readAid" class="'+(bench.helper?'marked':'')+'">'+(bench.helper?cards[bench.helper].name+'<br>取回':'属性<br>可选')+'</button>':''
- const line=wine?'随身 '+purse+' 元 · 酒钱 3 元':make?'做成「檐下风铃」 · '+ids.length+' / 3':(permanent.has(read?readMem[id]:id)?'长存至换季':'留到次日卯时')
- $('sideBench').innerHTML='<button class="close" aria-label="关闭" id="sideX">×</button><h2>'+icon(wine?'饮食':read?'书卷':make?'器物':'回忆')+title+'</h2><p>'+text+'</p><div class="benchCards">'+buttons+aid+'</div><footer><span>'+line+'</span><button id="sideGo" '+(make&&ids.length!==3||wine&&(soon||purse<3)?'disabled':'')+'>'+(wine?'歇息 · 60 分':make?'制铃 · 2 时':read?(bench.helper?'研读 · 50 分':'研读 · 1 时'):'重温 · 半时')+'</button></footer>'
+ const line=first?'研读　'+(bench.helper?3:1)+' / 3 点':wine?'随身 '+purse+' 元 · 酒钱 3 元':make?'做成「檐下风铃」 · '+ids.length+' / 3':(permanent.has(read?readMem[id]:id)?'长存至换季':'留到次日卯时')
+ $('sideBench').innerHTML='<button class="close" aria-label="关闭" id="sideX">×</button><h2>'+icon(wine?'饮食':read?'书卷':make?'器物':'回忆')+title+'</h2><p>'+text+'</p><div class="benchCards">'+buttons+aid+'</div><footer><span>'+line+'</span><button id="sideGo" '+(first&&!bench.helper||make&&ids.length!==3||wine&&(soon||purse<3)?'disabled':'')+'>'+(wine?'歇息 · 60 分':make?'制铃 · 2 时':read?(bench.helper?'研读 · 50 分':'研读 · 1 时'):'重温 · 半时')+'</button></footer>'
  if(read)$('readAid').onclick=()=>{bench.helper=null;pickTab('属性');drawBench()}
  $('sideX').onclick=closeBench
  $('sideBench').querySelectorAll('[data-prep]').forEach(el=>{
@@ -1394,6 +1487,7 @@ function drawBench(){
   el.onpointerenter=()=>{if(!drag&&!fixed&&mode!=='recall')view(n)}
  })
  $('sideGo').onclick=()=>{
+  if(first&&!bench.helper)return
   if(wine&&(!tired.has(id)||runningClock.remain(false)<=60||purse<3)){drawBench();return}
   if(read&&bench.helper&&!canReadWith(bench.helper,id))return
   const job={kind:wine?'recover':mode,helper:bench.helper,ids:ids.slice(),minutes:wine?60:read?(bench.helper?50:60):make?120:30,label:wine?'酒馆歇息 · '+cards[id].name:read?'研读 · '+cards[id].name:make?'制物 · 檐下风铃':'重温 · '+cards[id].name}
@@ -1403,15 +1497,17 @@ function drawBench(){
 }
 document.querySelectorAll('[data-mode]').forEach(el=>el.onclick=()=>openBench(el.dataset.mode))
 function syncStudy(){
+ cards[28].tags=['清代',extraRead?'已读':'未读']
+ cards[28].from=extraRead?'听雨轩 · 再读只得回忆「梁上旧雨」。':'听雨轩 · 首读需 3 点，得三页听雨辨律法心得与一段长存回忆。'
  const skill=cards[3]
  skill.lv=learned?4:3;skill.aspect=learned?'听4脉3':'听3脉2'
  skill.tags=[learned?'已满级':'可研习',branchChoice?'已开枝':'未开枝']
- cards[26].name=branchChoice||'分声';cards[26].aspect=branchChoice==='听泉'?'脉1':'听1'
+ cards[26].name=branchChoice==='听泉'?'听泉术':'分声法';cards[26].aspect=branchChoice==='听泉'?'脉1':'听1'
  cards[26].desc=branchChoice==='听泉'?'从回声里听出水的来路。':'把井里的回声和今夜的雨声分开。'
  deck();updateWorld()
 }
 function sampleDawn(season,job,dayNo,queue){
- const lost=availableMem().filter(n=>(season||!permanent.has(n))&&!job?.ids.includes(n))
+ const lost=[...availableMem(),...(!used.includes(32)?[32]:[])].filter(n=>(season||!permanent.has(n))&&!job?.ids.includes(n))
  const ash=lost.map(n=>[face(cards[n]),null])
  const fresh=[...tired]
  for(const id of fresh){
@@ -1442,49 +1538,55 @@ function sampleFinish(job){
  }else if(job.kind==='level'){
   learned=true
   job.ids.slice(1).forEach(n=>setOwned(n,false))
-  id=3;report='辨律升至四级 · 听 4　脉 3'
+  id=3;report='听雨辨律法升至四级 · 听 4　脉 3'
  }else if(job.kind==='make'){
   job.ids.forEach(n=>setOwned(n,false));id=25;setOwned(id,true);report='风铃做好了 · 已收入器物'
  }else{
   id=job.kind==='read'?readMem[job.ids[0]]:job.ids[0]
   setOwned(id,true);report=(job.kind==='read'?'研读完毕 · ':'重温 · ')+cards[id].name
+  if(job.kind==='read'&&job.ids[0]===28&&!extraRead){
+   extraRead=true;for(const n of [29,30,31])setOwned(n,true)
+   report='首读 · 三页永存心得 · 梁上旧雨'
+  }
  }
  if(job.helper){id=job.helper;report+=' · '+cards[id].name+'疲劳'}
  syncStudy();pickTab(cards[id].type);fixed=false;view(id,true)
  return report
 }
 function sampleTree(){
- const names=[["山居","看守人日志","清点","识"],["收发室","未寄的信","验邮","识"],["校时房","停钟日记","校时","巧"],["放映室","静场记录","辨带","听"],["测绘室","墙后五米","读图","识"],["伙房","夜班菜谱","候汤","和"],["广播站","山中报时","校频","听"],["机修间","齿轮抄本","合齿","巧"],["资料库","第十三人","合卷","和"],["玻璃廊","光痕录","验光","识"],["晒相间","晒相便条","接片","巧"],["蜡筒室","留声本","拾音","听"],["堪舆馆","四水归堂","定向","和"],["铅字房","反字帖","排字","巧"],["标本室","南山草谱","辨叶","识"],["译书斋","异名考","校勘","和"],["电报房","断电之后","译拍","听"],["月门厅","留春园记","迎客","和"],["砚田斋","不老书目","辨墨","识"],["织绣楼","空针法","补绣","巧"],["戏台","空座曲","续拍","听"],["香房","衣上闻","留香","和"],["妆楼","借面谱","描妆","巧"],["听雨轩","雨谱","辨律","听"],["封书阁","延年杂录","断代","识"]]
+ const names=[["山居","看守人日志","盘点法","识"],["收发室","未寄的信","邮戳鉴定术","识"],["校时房","停钟日记","校时法","巧"],["放映室","静场记录","录音鉴识学","听"],["测绘室","墙后五米","测绘学","识"],["伙房","夜班菜谱","掌火诀","和"],["广播站","山中报时","无线电台调谐技法","听"],["机修间","齿轮抄本","齿轮装配法","巧"],["资料库","第十三人","档案学","和"],["玻璃廊","光痕录","照影术","识"],["晒相间","晒相便条","暗房拼接法","巧"],["蜡筒室","留声本","蜡筒留声术","听"],["堪舆馆","四水归堂","堪舆学","和"],["铅字房","反字帖","活字印刷术","巧"],["标本室","南山草谱","本草学","识"],["译书斋","异名考","校勘学","和"],["电报房","断电之后","电报码听译法","听"],["月门厅","留春园记","茶道","和"],["砚田斋","不老书目","研墨法","识"],["织绣楼","空针法","无痕针法","巧"],["戏台","空座曲","锣鼓经","听"],["香房","衣上闻","合香法","和"],["妆楼","借面谱","易容术","巧"],["听雨轩","雨谱","听雨辨律法","听"],["封书阁","延年杂录","古籍纸墨断代学","识"]]
  return names.map(([room,book,title,line],i)=>i===23?
- {key:'listen',title,line:'听',live:true,spent:!!branchChoice,status:(learned?'四':'三')+'级 · '+(branchChoice?'已传「'+branchChoice+'」':'可开枝'),
- hint:branchChoice?'印记已定。研习仍会提高原技艺的点数。':'择一枝，得一门手艺。分声对应的辨音已有，听泉可再得察脉。落印后另一枝将关闭。',
- choices:branchChoice?[]:['开枝 · 分声','开枝 · 听泉']}:
- {key:'p'+i,title,line,live:false,status:'尚未掌握',hint:'在'+room+'研读《'+book+'》。本次试阅展示听雨轩的「辨律」。'})
- .concat(branchChoice?[{key:'carved',title:branchChoice,line:'听',live:true,spent:true,status:'已习得',hint:'自辨律开枝习得，不再继续开枝。'}]:[])
+ {key:'listen',title,line:'听',lv:cards[3].lv,seat:sampleSeat,live:true,spent:!!branchChoice,status:(learned?'四':'三')+'级 · '+(branchChoice?'已传「'+branchChoice+'」':'可开枝'),
+ hint:branchChoice?'印记已定。研习仍会提高原技艺的点数。':'择一枝，得一门手艺。分声法对应的辨音已有，听泉术可再得察脉。落印后另一枝将关闭。',
+ choices:branchChoice?[]:['开枝 · 分声法','开枝 · 听泉术']}:
+ {key:'p'+i,title,line,live:false,status:'尚未掌握',hint:'在'+room+'研读《'+book+'》。本次试阅展示听雨轩的「听雨辨律法」。'})
+ .concat(branchChoice?[{key:'carved',title:cards[26].name,line:'听',lv:1,live:true,spent:true,status:'已习得',hint:'自听雨辨律法开枝习得，不再继续开枝。'}]:[])
 }
-function sampleBranch(key,index){
+function sampleBranch(key,index,seat){
+ if(SeasonClock.seatError(sampleTree(),key,seat)||runningClock.busy()||![0,1].includes(index))return false
  const name=index?'听泉':'分声'
- if(key!=='listen'||branchChoice||!confirm('选择「'+name+'」后，辨律不能再次开枝。现在落印？'))return
- branchChoice=name;setOwned(26,true);if(index)setOwned(27,true)
- syncStudy();pickTab('技艺');view(26,true);runningClock.notify('已盖印 · 习得'+name)
+ const title=index?'听泉术':'分声法'
+ if(key!=='listen'||branchChoice||!confirm('选择「'+title+'」后，听雨辨律法不能再次开枝。现在落印？'))return
+ sampleSeat=seat;branchChoice=name;setOwned(26,true);if(index)setOwned(27,true)
+ syncStudy();pickTab('技艺');view(26,true);runningClock.notify('已盖印 · 习得'+title);return true
 }
 syncStudy();view(3)
 runningClock=SeasonClock.install({
  key:'listening-preview-1',
- tree:sampleTree,cardKey:id=>+id===3?'listen':+id===26?'carved':null,branch:sampleBranch,finish:sampleFinish,dawn:sampleDawn,
+ tree:sampleTree,train:key=>key==='listen'?openStudy():view(26,true),cardKey:id=>+id===3?'listen':+id===26?'carved':null,branch:sampleBranch,finish:sampleFinish,dawn:sampleDawn,
  fatigue:()=>[...tired].map(id=>cards[id].name),
- memories:()=>availableMem().map(id=>({name:cards[id].name,long:permanent.has(id)})),
+ memories:()=>[...availableMem(),...(!used.includes(32)?[32]:[])].map(id=>({name:cards[id].name,long:permanent.has(id)})),
  cancel:job=>{
   if(job.kind==='recover')purse+=3
   if(job.kind==='level'){
-   for(const n of job.ids.filter(n=>memoriesInStudy.includes(n))){
+   for(const n of job.ids.filter(n=>cards[n].type==='回忆')){
     if(permanent.has(n)?job.start<runningClock.c.first*1440:Math.floor(job.start/1440)<Math.floor(runningClock.c.t/1440))setOwned(n,false)
    }
   }
   if(used.includes(current))dismiss();syncStudy()
  },
- snapshot:()=>({used,learned,branchChoice,boxes,staged,tired:[...tired],purse}),
- restore:w=>{closeBench();leave();dismiss();tired=new Set(w.tired||[]);purse=w.purse??18;used=w.used;learned=w.learned;branchChoice=w.branchChoice;filterMat='';boxes.forEach((v,i)=>Object.assign(v,w.boxes[i]));syncStudy();view(3,true)},
+ snapshot:()=>({used,learned,branchChoice,sampleSeat,extraRead,boxes,staged,tired:[...tired],purse}),
+ restore:w=>{closeBench();leave();dismiss();tired=new Set(w.tired||[]);purse=w.purse??18;used=w.used;learned=w.learned;branchChoice=w.branchChoice;sampleSeat=w.sampleSeat||(branchChoice?'听1':null);extraRead=!!w.extraRead;if(w.extraRead===undefined)used.push(29,30,31,32);filterMat='';boxes.forEach((v,i)=>Object.assign(v,w.boxes[i]));syncStudy();view(3,true)},
  tick:c=>{if(bench?.mode==='wine'&&runningClock?.remain(false)<=60&&!$('sideGo')?.disabled)drawBench();const el=document.querySelector('#row .seal.hot');if(el&&['一日','一季'].includes(el.dataset.key)&&runningClock)help(el)}
 })
 

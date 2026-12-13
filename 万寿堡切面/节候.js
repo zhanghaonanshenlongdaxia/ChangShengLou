@@ -1,11 +1,32 @@
 /* 长生楼 · 以卯初为日界。所有活动共享游戏分钟，存档不计离线时间。 */
 window.SeasonClock=(()=>{
+// 槽位有独立编号。每一格只接受同系且达到最低等级的未落印技艺。
+function nameBreak(name){
+ if(name.length<=4)return [name]
+ const cut={'无线电台调谐技法':4,'古籍纸墨断代学':4,'电报码听译法':3}[name]||Math.floor(name.length/2)
+ return [name.slice(0,cut),name.slice(cut)]
+}
+const treeSeats=['识','巧','听','和'].flatMap(line=>
+ (line==='识'?[1,2,2,2,3,3,4]:[1,2,2,3,3,4]).map((need,i)=>({key:line+(i+1),line,need})))
+function seatError(skills,key,place){
+ const v=skills.find(t=>t.key===key),s=treeSeats.find(t=>t.key===place)
+ if(!s)return '请选树枝上的空位。'
+ if(!v?.live)return '请先学会这门技艺。'
+ if(v.spent||v.seat||skills.some(a=>a.title===v.title&&(a.seat||a.spent)))return '「'+v.title+'」已经落印，一门技艺只能入树一次。'
+ if(skills.some(a=>a.seat===place))return '这个位置已经落印。'
+ if(v.line!==s.line)return '此位只收「'+s.line+'」系技艺。'
+ if(!(v.lv>=s.need))return '此位至少要 '+s.need+' 级。「'+v.title+'」目前 '+v.lv+' 级。'
+ return ''
+}
 // 古樟传艺。木牌按书卷分枝，枝序只表示来处，不构成学习的前置条件。
 const branchMarks=[["识","辨认真伪","<path fill-rule=\"evenodd\" d=\"M2 50Q26 20 50 22Q74 20 98 50Q74 80 50 78Q26 80 2 50Z M12 50Q50 9 88 50Q50 91 12 50Z\"/><path fill-rule=\"evenodd\" d=\"M50 30a20 20 0 1 1 0 40a20 20 0 1 1 0-40 M50 35a15 15 0 1 0 .1 0\"/><circle cx=\"43\" cy=\"50\" r=\"5.25\"/><circle cx=\"57\" cy=\"50\" r=\"5.25\"/><path fill-rule=\"evenodd\" d=\"M24 7L42 18L31 20Z M24 93L42 82L31 80Z\"/><g transform=\"translate(100 0) scale(-1 1)\"><path fill-rule=\"evenodd\" d=\"M24 7L42 18L31 20Z M24 93L42 82L31 80Z\"/></g><path fill-rule=\"evenodd\" d=\"M50 2L56 16H44Z M50 98L56 84H44Z\"/>"],["巧","拆合器物","<path fill-rule=\"evenodd\" d=\"M8 28L50 5L92 28L76 37L50 23L24 37Z M30 40L50 29L70 40L50 51Z M8 35L24 44V58L42 68V54L50 59L58 54V68L76 58V44L92 35V72L50 95L8 72Z M15 55V68L46 85V77L21 63V58Z M85 55V68L54 85V77L79 63V58Z\"/>"],["听","分辨余响","<path fill-rule=\"evenodd\" d=\"M39 21V15A11 11 0 1 1 61 15V21Q76 26 76 41Q77 57 86 66H14Q24 55 24 41Q24 26 39 21Z M45 19H55V14a5 5 0 1 0-10 0Z M36 32Q28 40 30 55H36Q34 42 41 35Z M46 51L50 44L54 51L50 58Z\"/><path fill-rule=\"evenodd\" d=\"M14 71H86L90 78H10Z\"/><circle cx=\"50\" cy=\"85\" r=\"6\"/><path fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M15 27Q4 39 9 52\"/><path fill-rule=\"evenodd\" d=\"M14 84Q26 86 39 93Q23 92 14 84Z\"/><g transform=\"translate(100 0) scale(-1 1)\"><path fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M15 27Q4 39 9 52\"/><path fill-rule=\"evenodd\" d=\"M14 84Q26 86 39 93Q23 92 14 84Z\"/></g>"],["和","化解相冲","<g transform=\"rotate(0 50 50)\"><path fill-rule=\"evenodd\" d=\"M50 3Q72 20 50 40Q28 20 50 3Z M50 13Q41.5 21 50 31Q58.5 21 50 13Z\"/></g><g transform=\"rotate(60 50 50)\"><path fill-rule=\"evenodd\" d=\"M50 3Q72 20 50 40Q28 20 50 3Z M50 13Q41.5 21 50 31Q58.5 21 50 13Z\"/></g><g transform=\"rotate(120 50 50)\"><path fill-rule=\"evenodd\" d=\"M50 3Q72 20 50 40Q28 20 50 3Z M50 13Q41.5 21 50 31Q58.5 21 50 13Z\"/></g><g transform=\"rotate(180 50 50)\"><path fill-rule=\"evenodd\" d=\"M50 3Q72 20 50 40Q28 20 50 3Z M50 13Q41.5 21 50 31Q58.5 21 50 13Z\"/></g><g transform=\"rotate(240 50 50)\"><path fill-rule=\"evenodd\" d=\"M50 3Q72 20 50 40Q28 20 50 3Z M50 13Q41.5 21 50 31Q58.5 21 50 13Z\"/></g><g transform=\"rotate(300 50 50)\"><path fill-rule=\"evenodd\" d=\"M50 3Q72 20 50 40Q28 20 50 3Z M50 13Q41.5 21 50 31Q58.5 21 50 13Z\"/></g><g transform=\"rotate(0 50 50)\"><circle cx=\"67.4\" cy=\"19.9\" r=\"3.7\"/></g><g transform=\"rotate(60 50 50)\"><circle cx=\"67.4\" cy=\"19.9\" r=\"3.7\"/></g><g transform=\"rotate(120 50 50)\"><circle cx=\"67.4\" cy=\"19.9\" r=\"3.7\"/></g><g transform=\"rotate(180 50 50)\"><circle cx=\"67.4\" cy=\"19.9\" r=\"3.7\"/></g><g transform=\"rotate(240 50 50)\"><circle cx=\"67.4\" cy=\"19.9\" r=\"3.7\"/></g><g transform=\"rotate(300 50 50)\"><circle cx=\"67.4\" cy=\"19.9\" r=\"3.7\"/></g><circle cx=\"50\" cy=\"50\" r=\"7\"/>"],["火","掌握火候","<path fill-rule=\"evenodd\" d=\"M44 3C73 19 63 36 73 43Q81 38 79 25C110 63 82 90 61 92C79 77 73 55 55 41C59 63 36 58 43 83Q19 70 34 46Q14 61 26 82C1 68 11 39 24 27Q24 42 33 42C35 30 53 24 44 3Z M40 96Q43 89 47 86Q49 73 58 65Q65 83 53 94Z\"/>"],["香","留香寻物","<path fill-rule=\"evenodd\" d=\"M27 67Q12 67 11 54H4Q5 75 29 74Z M73 67Q88 67 89 54H96Q95 75 71 74Z\"/><path fill-rule=\"evenodd\" d=\"M21 53H79Q79 80 67 82L72 94H61L56 85H44L39 94H28L33 82Q21 80 21 53Z M42 68L50 60L58 68L50 76Z M16 43H84V49H16Z\"/><path fill-rule=\"evenodd\" d=\"M46 39Q27 29 45 21Q59 14 48 3Q76 12 53 25Q39 30 52 39Z M29 39Q14 33 24 24Q29 19 25 14Q41 18 31 30Q28 32 35 39Z M70 39Q58 33 69 23Q75 18 70 11Q87 19 75 29Q70 34 77 39Z\"/>"],["脉","探山寻水","<path fill-rule=\"evenodd\" d=\"M2 60L32 14L48 39L65 8L98 59L68 55L64 36L59 48L52 54L39 51L31 34L22 54Z M6 68Q30 56 49 59Q14 72 49 79Q65 83 44 95L6 74Z M62 59Q42 69 67 72Q88 76 52 95L95 73L95 65Z\"/><circle cx=\"46\" cy=\"15\" r=\"5\"/>"],["时","校准时辰","<path fill-rule=\"evenodd\" d=\"M15 18H83L78 43L63 47L54 47L51 53L46 47H23Z M24 25H75L74 30H25Z M22 70H78V76H22Z M27 80H73L80 93H20Z M42 6H58V13H42Z\"/><path fill-rule=\"evenodd\" d=\"M50 54Q61 67 50 67Q39 67 50 54Z\"/><path fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M10 28V78M88 28V78M12 56H21M79 56H88\"/>"],["身","以物代身","<path fill-rule=\"evenodd\" d=\"M50 4A13 13 0 0 1 57 28V33L67 34L88 20L96 33L73 56L64 53L64 65L82 87L62 96L50 75L38 96L18 87L36 65L36 53L27 56L4 33L12 20L33 34L43 33V28A13 13 0 0 1 50 4Z M50 38L58 50L50 62L42 50Z M45 17L50 11L55 17L50 22Z\"/>"],["名","凭名认主","<path fill-rule=\"evenodd\" d=\"M17 76H83V82H17Z M10 87H90V94H10Z M24 71V26L39 13V9Q50 -1 61 9V13L76 26V71Z M32 66H68V29L50 15L32 29Z M38 60V32L50 23L62 32V60Z M46 35H54V55H46Z\"/><path fill-rule=\"evenodd\" d=\"M8 69V39H15V69Z M11 20Q20 29 11 35Q3 30 11 20Z\"/><g transform=\"translate(100 0) scale(-1 1)\"><path fill-rule=\"evenodd\" d=\"M8 69V39H15V69Z M11 20Q20 29 11 35Q3 30 11 20Z\"/></g>"],["影","摄取形影","<path fill-rule=\"evenodd\" d=\"M50 4A35 35 0 1 1 49.9 4Z M50 11A28 28 0 1 0 50.1 11Z M41 77H59L56 83L58 96H42L44 83Z\"/><path fill-rule=\"evenodd\" d=\"M50 15Q74 16 74 40Q73 61 48 63L56 55L54 50L46 50L45 42L40 40L46 31Q44 21 50 15Z\"/><path fill-rule=\"evenodd\" d=\"M30 19L33 27L40 30L33 33L30 42L27 33L19 30L27 27Z\"/>"],["梦","传递梦境","<path fill-rule=\"evenodd\" d=\"M59 3A27 27 0 1 0 79 42Q41 44 59 3Z M68 12L71 20L79 23L71 26L68 34L65 26L57 23L65 20Z M9 59Q50 72 91 59L84 86Q50 77 16 86Z M33 72L50 77L67 72L50 69Z M23 89Q50 84 77 89V95H23Z\"/><path fill-rule=\"evenodd\" d=\"M8 52Q1 39 15 34Q30 34 27 47Q19 37 15 44Q14 53 33 55L36 60Q16 58 8 52Z\"/><g transform=\"translate(100 0) scale(-1 1)\"><path fill-rule=\"evenodd\" d=\"M8 52Q1 39 15 34Q30 34 27 47Q19 37 15 44Q14 53 33 55L36 60Q16 58 8 52Z\"/></g>"],["镇","镇住异动","<path fill-rule=\"evenodd\" d=\"M48 13L36 4L28 16L10 12L13 28L3 36L12 49L5 66L19 67L25 82L36 75L38 67L29 69L27 57L37 60L46 54L39 49Q30 57 21 47Q12 38 16 31L43 38L48 47Z M23 22L40 25L42 31L27 28Z\"/><circle cx=\"29\" cy=\"43\" r=\"5.2\"/><g transform=\"translate(100 0) scale(-1 1)\"><path fill-rule=\"evenodd\" d=\"M48 13L36 4L28 16L10 12L13 28L3 36L12 49L5 66L19 67L25 82L36 75L38 67L29 69L27 57L37 60L46 54L39 49Q30 57 21 47Q12 38 16 31L43 38L48 47Z M23 22L40 25L42 31L27 28Z\"/><circle cx=\"29\" cy=\"43\" r=\"5.2\"/></g><path fill-rule=\"evenodd\" d=\"M50 24L44 15L50 6L56 15Z M42 56L50 51L58 56L50 64Z M44 66H56L63 81L50 96L37 81Z M50 73L45 81L50 87L55 81Z\"/>"],["引","循迹招引","<path fill=\"none\" stroke=\"currentColor\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M50 4V16M34 16H66M34 70H66\"/><path fill-rule=\"evenodd\" d=\"M30 22H70Q94 43 70 64H30Q6 43 30 22Z M44 27Q35 43 44 59H37Q25 43 37 27Z M56 27Q65 43 56 59H63Q75 43 63 27Z M50 74L58 81L63 96L50 92L37 96L42 81Z\"/><circle cx=\"50\" cy=\"81\" r=\"4\"/>"],["愿","应人所求","<path fill-rule=\"evenodd\" d=\"M50 3Q69 23 50 42Q31 23 50 3Z\"/><path fill-rule=\"evenodd\" d=\"M16 20Q35 20 44 45Q23 44 16 20Z M11 45Q32 42 46 57Q31 64 11 45Z M4 47Q12 66 40 68L47 76V96L14 76L6 64Z\"/><g transform=\"translate(100 0) scale(-1 1)\"><path fill-rule=\"evenodd\" d=\"M16 20Q35 20 44 45Q23 44 16 20Z M11 45Q32 42 46 57Q31 64 11 45Z M4 47Q12 66 40 68L47 76V96L14 76L6 64Z\"/></g>"],["蜕","脱去旧身","<path fill-rule=\"evenodd\" d=\"M37 33C18 22 3 35 8 85Q30 77 38 59Z M30 40L15 71Q14 44 30 40Z M22 11Q28 3 37 8L43 17L34 23L25 21Z\"/><path fill-rule=\"evenodd\" d=\"M44 21L31 29L44 32L46 59L50 68V30Z\"/><g transform=\"translate(100 0) scale(-1 1)\"><path fill-rule=\"evenodd\" d=\"M37 33C18 22 3 35 8 85Q30 77 38 59Z M30 40L15 71Q14 44 30 40Z M22 11Q28 3 37 8L43 17L34 23L25 21Z\"/><path fill-rule=\"evenodd\" d=\"M44 21L31 29L44 32L46 59L50 68V30Z\"/></g><path fill-rule=\"evenodd\" d=\"M47 6H53L57 12L50 19L43 12Z M40 62H60L64 72L50 96L36 72Z M43 70H57L55 76H45Z\"/>"]]
 function wisdomTree(host,done,initial,notify){
  const box=document.createElement('section')
  box.id='longSky';box.setAttribute('aria-label','智慧树 · 古樟传艺')
- const nodes=host.tree()
+ const skills=host.tree(),nodes=treeSeats.map(s=>{
+   const placed=skills.find(v=>v.seat===s.key)
+   return {...s,placed,live:!!placed,spent:!!placed,title:placed?.title||s.line+' '+s.need,status:placed?'已落印':'至少 '+s.need+' 级'}
+ })
  const lines=['识','巧','听','和'],inks=['#a6d9cd','#edba74','#bbcaef','#bfdf95']
  const themes=['鉴照','造化','听微','调和']
  const groups=lines.map(k=>nodes.filter(n=>n.line===k))
@@ -114,10 +135,10 @@ function wisdomTree(host,done,initial,notify){
    if(j===4||j===2||j===6)pendants+=votive(x+sign*44,y-24,j===4?99:43,.86)
    if(bright)growth+=path('M'+u+' '+v+'Q'+x+' '+(v-19)+' '+x+' '+y,hue,3,.83)+disk(x,y,87,'url(#bloom)',.64)+spray(x+5,y-20,34,1,['#ddb458','#fbde91'])
    const plaque='M-48 -15L-41 -23H41L48 -15V15L41 23H-41L-48 15Z'
-   mark+=g('data-tree="'+t.key+'" class="sky-node'+(bright?' lit':'')+'" role="button" aria-label="'+t.title+'，'+t.status+'" '+at(x,y)+' style="color:'+hue+'"',
+   mark+=g('data-tree="'+t.key+'" data-min="'+t.need+'" data-affinity="'+t.line+'" class="sky-node'+(bright?' lit':'')+'" role="button" aria-label="'+t.title+'，'+t.status+'" '+at(x,y)+' style="color:'+hue+'"',
      path('M-29 -22L0 -47L29 -22','#c89e59',2.2)+disk(0,-46,3,'#f2cd88')+
      '<path class="sky-border" d="'+plaque+'" stroke="'+(bright?'#ffe5a0':'#ad9864')+'" stroke-width="2" fill="'+(bright?'#edcf83':'#172a27')+'"/>'+
-     path('M-41 -10V10M41 -10V10',bright?'#a7723c':'#9b7952',2)+label(t.title,26,9,bright?'#412718':'#dfd6ae')+
+     path('M-41 -10V10M41 -10V10',bright?'#a7723c':'#9b7952',2)+(bright?(t.title.length>4?nameBreak(t.title).map((w,j)=>label(w,18,j?16:-3,'#412718')).join(''):label(t.title,t.title.length>3?19:24,8,'#412718')):g(at(-28,-13,'scale(.26)'),' <g fill="currentColor">'+symbol(t.line)+'</g>')+g(at(16,0),label(t.need,26,9,hue)))+
      (t.spent?g(at(42,17,'rotate(-9)'),fill('M-14 -14H14V14H-14Z','#b03c22')+label('印',20,7,'#fff0c1')):''))
   }
   const key=lines[i]
@@ -137,13 +158,14 @@ function wisdomTree(host,done,initial,notify){
   <svg width="100%" height="100%" viewBox="0 0 2048 900" preserveAspectRatio="none">${back+fog}</svg>
   <g id="sky-motion">${ground+canopy+trunk+crown+branches+roots+rope+pendants+lights}
   <g id="sky-origin" role="button" aria-label="归根">${shrine}</g>${tokens+gates}</g></svg>
- <div class="sky-caption"><div>古<br>樟</div><section><strong>智 慧 树</strong><small>已学　${nodes.filter(t=>t.live).length} / ${nodes.length}　　落印　${nodes.filter(t=>t.spent).length}</small></section></div>
+ <div class="sky-caption"><div>古<br>樟</div><section><strong>智 慧 树</strong><small>已学　${skills.filter(t=>t.live).length} / ${skills.length}　　落印　${nodes.filter(t=>t.spent).length}</small></section></div>
  <aside id="sky-hint"></aside>
  <div id="sky-nav"><button data-zoom="out" aria-label="缩小树冠">−</button><button data-zoom="center">全图</button><button data-zoom="in" aria-label="放大树冠">＋</button></div>
  <button id="sky-close">返回古堡　×</button>`
  document.body.append(box);document.body.classList.add('skyopen')
  const plane=box.querySelector('#sky-motion'),svg=box.querySelector('#sky-pane'),hint=box.querySelector('#sky-hint')
- let selected=nodes.find(x=>x.key===initial)||nodes.find(x=>x.live&&!x.spent)||nodes[0],x,y,z,base,pan,held
+ let chosen=skills.find(a=>a.key===initial&&a.live)||skills.find(a=>a.live&&!a.spent)||null
+ let selected=nodes.find(s=>s.key===chosen?.seat)||nodes.find(s=>chosen&&!seatError(skills,chosen.key,s.key))||nodes[0],x,y,z,base,pan,held
  const pointers=new Map()
  const draw=()=>{plane.setAttribute('transform','translate('+x+' '+y+') scale('+z+')')}
  function fit(){
@@ -156,27 +178,62 @@ function wisdomTree(host,done,initial,notify){
   draw()
  }
  function zoom(f,a=x,b=y){const old=z;z=Math.min(Math.max(2.6,base*4),Math.max(base*.48,z*f));x=a-(a-x)*z/old;y=b-(b-y)*z/old;draw()}
- function focus(v){
-  z=Math.max(z,Math.min(base*2.35,1.45));x=innerWidth*.425-v.x*z;y=innerHeight*.44-v.y*z;draw()
- }
+
  function track(k){box.querySelectorAll('[data-thread]').forEach(g=>g.classList.toggle('dim',!!k&&k!==g.dataset.thread))}
  function show(v,preview=false){
    const idx=lines.indexOf(v.line)
    if(!preview)selected=v
-   box.querySelectorAll('[data-tree]').forEach(g=>g.classList.toggle('picked',g.dataset.tree===v.key))
+   const owned=skills.filter(a=>a.line===v.line&&a.live)
+   const fit=a=>!seatError(skills,a.key,v.key)
+   const choice=v.placed||chosen
+   const error=choice?seatError(skills,choice.key,v.key):''
+   const why=choice&&!v.placed?error||choice.hint:choice?choice.hint:'从抽屉拖入一张未落印的同系技艺。'
+   const first=owned.filter(fit).map(a=>a.title).join('、')
+   box.querySelectorAll('[data-tree]').forEach(g=>{
+    g.classList.toggle('picked',g.dataset.tree===v.key)
+    g.classList.toggle('valid',!!chosen&&!seatError(skills,chosen.key,g.dataset.tree))
+   })
    hint.style.setProperty('--tone',inks[idx])
-   hint.innerHTML='<header><svg viewBox="0 0 100 100" fill="currentColor">'+symbol(v.line)+'</svg><div><h2>'+v.title+'</h2><small>'+themes[idx]+' · '+v.status+'</small></div></header><p>'+v.hint+'</p>'+
-    '<section>'+(v.choices||[]).map((w,j)=>'<button data-branch="'+j+'">'+w+'</button>').join('')+'</section><footer>拖动移图 · 滚轮缩放<br>将技艺拖到同系枝牌，查看开枝</footer>'
-   hint.querySelectorAll('[data-branch]').forEach(b=>b.onclick=()=>{const j=+b.dataset.branch;done(v.key);host.branch(v.key,j)})
+   const label=v.placed?v.title:v.line+' · '+v.need+' 级以上'
+   const list=skills.filter(a=>a.line===v.line).map(a=>'<button data-candidate="'+a.key+'" class="'+(a.key===choice?.key?'inked':'')+(a.live?'':' unknown')+'">'+a.title+(a.live?' '+a.lv+(a.spent?' 印':''):'')+'</button>').join('')
+   const memoryOptions=!v.placed&&!error&&choice?.choices?.length&&choice.stock?.length?'<select id="branch-memory" aria-label="落印消耗的回忆">'+choice.stock.map(t=>'<option value="'+t.id+'">'+t.title+'</option>').join('')+'</select>':''
+   const actions=!v.placed&&choice&&!error?(choice.choices||[]).map((w,j)=>'<button data-branch="'+j+'">'+w+'</button>').join(''):''
+   hint.innerHTML='<header><svg viewBox="0 0 100 100" fill="currentColor">'+symbol(v.line)+'</svg><div><h2>'+label+'</h2><small>'+themes[idx]+' · '+(v.placed?'已落印 · '+v.placed.lv+' 级':'空位')+'</small></div></header>'+
+   (choice?'<h3>'+choice.title+'　'+choice.line+' '+choice.lv+' 级'+(choice.spent?' · 已落印':'')+'</h3>':'')+
+   '<p class="'+(error&&!v.placed?'seat-error':'')+'">'+why+'</p>'+
+   '<section>'+memoryOptions+actions+(choice&&host.train?'<button data-train>查看技艺</button>':'')+'</section>'+
+   '<div class="twig-index"><small>'+(v.placed?'同枝技艺':first?'可放 · '+first:'暂无合适技艺')+'</small><div>'+list+'</div></div>'+
+   '<footer>木牌数字为最低等级 · 一技一印<br>点选或拖入技艺，确认后落印</footer>'
+   hint.querySelectorAll('[data-branch]').forEach(b=>b.onclick=()=>{
+    const fail=seatError(host.tree(),choice.key,v.key)
+    if(fail)return notify(fail)
+    if(host.branch(choice.key,+b.dataset.branch,v.key,hint.querySelector('#branch-memory')?.value))done(choice.key)
+   })
+   const train=hint.querySelector('[data-train]')
+   if(train)train.onclick=()=>{done(choice.key);host.train(choice.key)}
+   hint.querySelectorAll('[data-candidate]').forEach(b=>b.onclick=()=>{
+    const a=skills.find(q=>q.key===b.dataset.candidate)
+    if(!a.live){
+      hint.querySelector('p').textContent=a.hint
+      hint.querySelector('section').innerHTML=host.source&&a.known?'<button data-source>查看书卷</button>':''
+      const src=hint.querySelector('[data-source]')
+      if(src&&a.page)src.textContent='查看心得'
+      if(src)src.onclick=()=>{done(a.key);host.source(a.key)}
+      return
+    }
+    choose(a)
+   })
  }
- function glow(k,word,detail){
-   hint.style.setProperty('--tone','#e9c886')
-   hint.innerHTML='<header><svg viewBox="0 0 100 100" fill="currentColor">'+symbol(k)+'</svg><div><h2>'+k+' · '+word+'</h2><small>传艺谱</small></div></header><p>'+detail+'</p>'
+ function choose(a){
+  chosen=a
+  const v=nodes.find(t=>t.key===a.seat)||(!seatError(skills,a.key,selected.key)?selected:null)||
+    nodes.find(t=>!seatError(skills,a.key,t.key))||nodes.find(t=>t.line===a.line&&!t.placed)||nodes.find(t=>t.line===a.line)
+  show(v);track(a.line)
  }
  function gate(k){
+   chosen=skills.find(a=>a.line===k&&a.live&&!a.spent)||null
    const row=groups[lines.indexOf(k)]
-   const pick=row.find(x=>x===selected&&x.live)||row.find(x=>x.live&&!x.spent)||row[0]
-   show(pick);track(k)
+   show(row.find(t=>!t.placed)||row[0]);track(k)
  }
  const cardFrom=el=>el?.closest?.('#dock [data-id]')
  function down(e){
@@ -184,10 +241,11 @@ function wisdomTree(host,done,initial,notify){
    const card=cardFrom(e.target)
    if(card){
      e.stopImmediatePropagation();e.preventDefault()
-     const key=host.cardKey(card.dataset.id),v=nodes.find(v=>v.key===key)
+     const key=host.cardKey(card.dataset.id),v=skills.find(v=>v.key===key)
      if(!v||!v.live){notify('在「技艺」页选一张已学的牌。');return}
-     held={v,id:e.pointerId,x:e.clientX,y:e.clientY};show(v);track(v.line)
-     const g=box.querySelector('[data-line="'+v.line+'"]');g.classList.add('valid')
+     choose(v)
+     if(v.spent||v.seat){notify('「'+v.title+'」已落印，不能再入树。');return}
+     held={v,id:e.pointerId,x:e.clientX,y:e.clientY}
      return
    }
    if(!svg.contains(e.target))return
@@ -217,12 +275,14 @@ function wisdomTree(host,done,initial,notify){
   const abort=e.type==='pointercancel'
   if(held&&held.id===e.pointerId){
    e.stopImmediatePropagation()
-   const {v,ghost}=held;held=null;ghost?.remove();box.querySelectorAll('.valid').forEach(g=>g.classList.remove('valid'))
+   const {v,ghost}=held;held=null;ghost?.remove()
    if(abort)return
-   const g=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-line]')
-   if(!ghost)focus(v)
-   else if(g?.dataset.line!==v.line){notify('请把「'+v.title+'」拖到「'+v.line+'」枝牌。');return}
-   show(v);track(v.line)
+   if(!ghost){choose(v);return}
+   const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-tree]')
+   const target=nodes.find(s=>s.key===el?.dataset.tree)
+   const fail=seatError(skills,v.key,target?.key)
+   if(fail)notify(fail)
+   if(target){show(target);track(target.line)}
    return
   }
   if(!pointers.has(e.pointerId))return
@@ -242,7 +302,7 @@ function wisdomTree(host,done,initial,notify){
   if(!el||el.contains(e.relatedTarget))return
   const {tree,line}=el.dataset
   if(tree){const v=nodes.find(n=>n.key===tree);show(v,true);track(v.line)}
-  if(line){track(line);glow(line, themes[lines.indexOf(line)],'习得 '+groups[lines.indexOf(line)].filter(t=>t.live).length+' / '+groups[lines.indexOf(line)].length+' 门。点木牌看出处，金底为已习得，朱印为已开枝。')}
+  if(line)track(line)
  }
  svg.onpointerout=e=>{
   const el=e.target.closest('[data-tree],[data-line]')
@@ -260,7 +320,7 @@ function wisdomTree(host,done,initial,notify){
  const art=(path)=>'<svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'
  const tree=art('M16 28V12M16 21L6 13M16 18L25 10M16 24L24 20M10 28H22M16 12Q10 7 16 2Q22 7 16 12ZM9 15Q1 15 3 8Q10 8 9 15ZM22 13Q20 5 29 5Q30 12 22 13ZM21 22Q22 16 29 18Q27 24 21 22ZM11 25Q4 27 3 20Q11 19 11 25Z')
  const tune=art('M4 8H12M18 8H28M4 16H19M25 16H28M4 24H8M14 24H28M12 8l3-3 3 3-3 3ZM19 16l3-3 3 3-3 3ZM8 24l3-3 3 3-3 3Z')
- const mat={'食材':['米','茶叶','桂花','溪螺'],'木材':['木料','竹节','松木'],'金属':['铜片','铜料','铁片'],'石料':['青石','石片','矿石'],'颜料':['朱砂','墨水'],'纸张':['牛皮纸','竹纸'],'丝线':['线轴','蜡绳'],'香料':['松脂'],'拓片':['残拓']}
+ const mat={'食材':['米','茶叶','茶饼','桂花','溪螺'],'木材':['木料','竹节','松木'],'金属':['铜片','铜料','铁片'],'石料':['青石','石片','矿石'],'颜料':['朱砂','墨水'],'纸张':['牛皮纸','竹纸'],'丝线':['线轴','蜡绳'],'香料':['松脂'],'拓片':['残拓']}
  function type(name){return Object.keys(mat).find(k=>mat[k].includes(name))||'杂料'}
  const pad=n=>String(n).padStart(2,'0')
  const dateOf=t=>Math.floor(t/day)
@@ -384,11 +444,11 @@ function wisdomTree(host,done,initial,notify){
     $('back').onclick=close
   }
   let hideSky
-  function wisdom(){
+  function wisdom(prefer){
    if(hideSky){close();return}
    if(panel)close()
    panel='wisdom';render()
-   hideSky=wisdomTree(host,k=>{treePick=k;close()},treePick,notify)
+   hideSky=wisdomTree(host,k=>{treePick=k;close()},prefer||treePick,notify)
   }
   function settings(){
    const key='changshenglou-clock-'+host.key
@@ -503,6 +563,6 @@ function burn(el){
  requestAnimationFrame(frame)
 }
 
- return {install,type,mat,sunriseFx}
+ return {install,type,mat,sunriseFx,seatError,treeSeats,nameBreak}
 })()
 

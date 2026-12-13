@@ -6,7 +6,7 @@ const seals = {
  技艺:['M6 17 17 3q2-2 4 1l-11 14ZM6 17q-3 0-4 5 7 1 8-4M13 8l4 3M14 20h8','可以反复使用','从书里学来的本事。用过会归还，回到学会它的屋里，能用心得和回忆精进。'],
  心得:['M4 3h12l4 4v14H4ZM15 3v6h5M8 8h3m-3 5h8m-8 4h5','习得的方法','与技艺有一相相合，就能填一格心得。同一条只算一次，研习成功才消耗。'],
  回忆:['M3 11a9 9 0 1 1 3 8M3 5v6h6M9 11a3.5 3.5 0 1 1 3 4','亲身的经历','每段填一格回忆。相同经历换个载体仍只算一段，用过后还可再去重温。'],
- 书卷:['M3 4Q8 2 12 6Q16 2 21 4V20Q16 18 12 21Q8 18 3 20ZM12 6v15','可以研读','初读学到技艺，重读可找回线索。书的点数只在接纳书卷的槽里生效。'],
+ 书卷:['M3 4Q8 2 12 6Q16 2 21 4V20Q16 18 12 21Q8 18 3 20ZM12 6v15','可以研读','首读可得心得和回忆，重读只找回原来的回忆。点心得可领会技艺。'],
  器物:['M8 2h8l-1 6q9 5 2 13H7Q0 13 9 8ZM9 8h6M6 14h12M7 18h10','可以拿取','可摆放在房间里，也可以交给办事的人。只在合适的器物槽里出分。'],
  材料:['M5 21q-5-14 16-18-1 19-16 18Zm-2 1L16 9M9 16v-6m0 6h7','制作原料','在合适的工作台按配方放入。确认做成物品后，原料才会用掉。'],
  饮食:['M2 12h20q-1 8-10 8T2 12ZM8 22h8M8 9q-3-2 0-5m5 5q-3-4 0-7m5 7q-3-2 0-5','一人一份','交给这次办事的人，作为食物或饮品助力。点数只对这一次有效。'],
@@ -53,7 +53,8 @@ function paperMark(k,n=0){
 }
 function markDetail(k){
  if(k==='一季'||k==='一日')return hallClock.life(k==='一季')+'。淡去后可回原物处重温。'
- if(k==='技艺')return '开门时同系技艺加 1。也能用同系回忆开枝，一门只落一次印。'
+ if(k==='心得')return '只从读书获得，永久保留。已学会对应技艺后也能当回忆用。'
+ if(k==='技艺')return '同系开门加对应等级的点数。每门只落一次印。'
  if(k==='属性')return '同系开门时加 2，也可辅助研读。完成后疲劳，到次日卯时恢复。'
  if(k==='回忆')return '查验原物可以重温。研习开枝消耗一段相合的回忆。'
  return hallMarks.desc(k)
@@ -67,14 +68,14 @@ function noteInfo(data){
 }
 function noteFor(t){
  const r=rooms[t.source],cat=kinds[t.cat],family=itemFamily(t)
- const key=t.attr||r?.attr
- const mark=key?paperMark(key,!restNeeded(t)&&[1,2,4].includes(t.cat)?t.cat===1?2:1:0):''
+ const key=t.brew?.attr||t.attr||r?.attr
+ const mark=key?paperMark(key,t.empty||t.brew?1:!restNeeded(t)&&[1,2,4].includes(t.cat)?t.cat===1?2:t.cat===2?t.lv:1:t.cat===7?t.points||1:0):''
  let tags=paperMark(cat)+(t.tired?paperMark('疲劳'):'')
  if(t.cat===5&&family)tags+=paperMark(family)
  if(t.cat===7)tags+=paperMark(memoryLong(t)?'一季':'一日')
  if(t.cat===3&&S.study.includes(t.source))tags+=paperMark('已读')
  if(t.cat===2)tags+=paperMark(S.spent[t.id]?'已开枝':'未开枝')
- const text=t.story||[roster[t.person]?.[3],'与出面人相合，可助开门。',S.spent[t.id]?'已开枝，仍能协助开门。':'可用同系回忆研习开枝。',r?.text,r?'原物与《'+r.book+'》上的印记相同。':t.attr?'可带往别处，给开门人助力。':'可携带或摆在架上。',t.cat===5?materialNote(t.name):'', '放入开门人的食物或饮品槽，使用后消耗。',t.cat===7?hallClock.life(memoryLong(t))+'。可在原处重温。':''][t.cat]
+ const text=t.brew?'壶里是'+t.brew.name+'，还能分 '+t.brew.remaining+' 盏。拖到空茶盏上分茶。':t.empty?'喝掉茶或用于同相开门后归还空盏。':t.cat===8?'《'+rooms[t.origin].book+'》的心得。'+(validNote(t)?'永存，可填同系心得或回忆槽。':'可领会「'+rooms[t.lesson].skill+'」。'):t.story||[roster[t.person]?.[3],'与出面人相合，可助开门。',S.spent[t.id]?'已开枝，仍能协助开门。':'可用同系回忆研习开枝。',r?.text,r?'原物与《'+r.book+'》上的印记相同。':t.attr?'可带往别处，给开门人助力。':'可携带或摆在架上。',t.cat===5?materialNote(t.name):'', '放入开门人的食物或饮品槽，使用后消耗。',t.cat===7?hallClock.life(memoryLong(t))+(t.book!==undefined?'。重读《'+rooms[t.book].book+'》可重温。':'。可在原处重温。'):''][t.cat]
  return {title:t.name+(t.tired?'〔疲劳〕':''),worn:t.tired,img:art(t,true),body:t.tired?'今日已用。到明晨卯时复原，也可以去听雨酒馆歇息。':text||cat,by:[cat,family,r?.name].filter(Boolean).join(' · '),marks:mark+tags}
 }
 function roomPaper(r){
@@ -161,13 +162,17 @@ function folio(t){
  folioPanel()
 }
 function folioPanel(){
- const a=active,t=fetchItem(a.put[0]),r=rooms[t.source],known=S.study.includes(r.id)
+ const a=active,t=fetchItem(a.put[0]),r=rooms[t.source],known=S.study.includes(r.id),plan=bookPlan(r.id)
  const count=a.put.slice(1).filter(Boolean).length
- const cost=60-10*count
+ const cost=60-10*count,score=bookScore(r.id,a.put.slice(1)),need=known?1:plan.need
  const slots=rigidSlot('研读',art(t,true),t.name)+(known?'':a.slots.slice(1).map((s,i)=>paperSlot(s,a.put[i+1],i+1,s,true)).join(''))
  const ctrls=cmd('换摆法','rotateBook(\''+t.id+'\')')+(t.loc?cmd('收入抽屉','takeFromRoom(\''+t.id+'\')'):'')+
- (known?cmd('查看技艺','inspect(\'s'+r.id+'\')','yes'):cmd('开始研读 · '+cost+' 分','readFolio()','yes'))
- paperWindow({title:'研读 · '+r.book,icon:'书卷',copy:r.text.replace(/\n+/g,'<br>'),hint:known?'已读过，习得「'+r.skill+'」。':'可直接读。同相牌每张省十分。属性用后疲劳。',slots,checks:'<span>书中所求</span>'+paperMark(r.attr)+'<span>习得</span>'+paperMark('技艺')+' '+r.skill,controls:ctrls,context:roomPaper(r)})
+ (known&&fetchItem('s'+r.id)?cmd('查看技艺','inspect(\'s'+r.id+'\')'):'')+
+ cmd((known?'重读':'开始研读')+' · '+cost+' 分','readFolio()','yes',score<need)
+ const hint=known?'重读只重温「'+plan.memory+'」，不再获得心得。':'首读得 '+plan.rank+' 页心得。自带一分，同相牌各省十分。属性用后疲劳，放入的回忆会消耗。'
+ const checks=paperMark(r.attr)+' '+score+' / '+need+(score<need?'　缺 '+(need-score)+' 点':'')+'　'+paperMark('回忆')+plan.memory+paperMark(r.attr,plan.points)
+ const context={...roomPaper(r),title:'《'+r.book+'》 · '+plan.rank+' 级',body:(known?'首读心得已领完。':'首读心得　'+plan.pages.map(p=>p.name).join('、')+'。')+'<br>回忆　'+plan.memory+' · '+plan.rare+' · '+(plan.long?'一季':'一日'),by:r.name+' · '+(known?'已读':'初读需 '+r.attr+' '+need),marks:paperMark('书卷')+paperMark('回忆')+paperMark(r.attr,plan.points)}
+ paperWindow({title:'研读 · '+r.book,icon:'书卷',copy:r.text.replace(/\n+/g,'<br>'),hint,slots,checks,controls:ctrls,context})
 }
 function takeFromRoom(id){
  const t=fetchItem(id)
@@ -178,7 +183,7 @@ function readFolio(){
  if(active?.kind!=='read')return
  const a=active
  if(a.put.slice(1).some((id,j)=>id&&slotFor(fetchItem(id))!==j+1))return
- study(a.id,false,60-a.put.slice(1).filter(Boolean).length*10,a.put[1])
+ study(a.id,false,60-a.put.slice(1).filter(Boolean).length*10,...a.put.slice(1))
 }
 function talkPanel(){
  const a=active,[house,name,i,,,,,line]=village[a.id],p=roster[i],t=fetchItem(a.put[0]),v=townState()
@@ -191,7 +196,7 @@ function talkPanel(){
 }
 function makePanel(a,j){
  const desk=workshops[a.id],stock=owned().filter(t=>t.cat===5)
- const head=desk.recipes.length>1?'<div class="paper-recipes">'+desk.recipes.map((b,n)=>cmd(b.name,'startWork('+a.id+','+n+')',n===a.n?'yes':'')).join('')+'</div>':''
+ const head=desk.recipes.length>1||furnishing[a.id]||teaHouses[a.id]?'<div class="paper-recipes">'+desk.recipes.map((b,n)=>cmd(b.name,'startWork('+a.id+','+n+')',n===a.n?'yes':'')).join('')+(teaHouses[a.id]?cmd('沏一壶','teaPanel('+a.id+')'):'')+(furnishing[a.id]?cmd(furnishing[a.id][1],'useFurniture('+a.id+')'):'')+'</div>':''
  const slots=j.needs.map((n,k)=>paperSlot(n,a.put[k],k,SeasonClock.type(n))).join('')
  const missing=j.needs.filter(m=>!stock.some(t=>t.name===m))
  const pool=j.needs.map((name,i)=>{
@@ -221,7 +226,7 @@ function revealSlot(slot,choose=false){
  const idx=+slot.dataset.slot
  if(!active||!Number.isInteger(idx))return
  clearLit()
- let fits=owned().filter(t=>slotFor(t)===idx&&!active.put.includes(t.id))
+ let fits=owned().filter(t=>(active.kind==='practice'?practiceSlot(t,idx):slotFor(t))===idx&&!active.put.includes(t.id))
  if(active.kind==='door')fits=fits.filter(t=>![1,2,4].includes(t.cat)||t.attr===rooms[active.id].attr)
  if(choose&&fits.length){
   const first=fits.find(t=>!t.loc)||fits[0]
@@ -233,10 +238,10 @@ function revealSlot(slot,choose=false){
  for(const e of document.querySelectorAll('.thing[data-id]'))if(ids.has(e.dataset.id))e.classList.add('fits-here')
  if(veil.classList.contains('paper')){
   const label=active.slots[idx]
-  const line=active.kind==='read'?rooms[active.id].attr:null
+  const line=active.kind==='practice'?fetchItem(active.skill).attr:active.kind==='read'?rooms[active.id].attr:null
   const cls=active.kind==='work'?'材料':active.kind==='tavern'?'属性':active.kind==='talk'?'器物':label
   const tags=[...new Set(fits.map(t=>kinds[t.cat]))]
-  const hint=active.kind==='tavern'?'只有变灰的疲劳属性能放进这里。':active.kind==='read'?'需要同属「'+line+'」的'+label+'。疲劳牌今天不可用。':'点牌或拖到此处。已放入的牌可以点一下取回。'
+  const hint=active.kind==='practice'?'只收「'+line+'」系，内容不可重复。首读新书得心得，学会对应技艺后可代替回忆。':active.kind==='tavern'?'只有变灰的疲劳属性能放进这里。':active.kind==='read'?'需要同属「'+line+'」的'+label+'。疲劳牌今天不可用。':'点牌或拖到此处。已放入的牌可以点一下取回。'
   noteInfo({title:label+' · '+fits.length+' 件可选',body:hint,by:fits.slice(0,5).map(t=>t.name).join('、'),img:hallMarks.draw(cls),marks:(line?paperMark(line):'')+(tags.length?tags:[cls]).map(t=>paperMark(t)).join('')})
  }
 }

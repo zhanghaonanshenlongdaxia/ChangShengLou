@@ -43,7 +43,7 @@ demo(20)
 $('books').innerHTML=eras.map((n,e)=>`<div class="line"><b>${n}</b><span>${['硬纸档案夹。横栏和编号条留下经手人的痕迹，右侧补贴旧式书签。','铅印薄本。双线边框套圆形版记，书名像后来贴上的馆藏签。','四眼线装。素线沿左侧缀合，封脚留水纹，末尾一方小朱印。'][e]}</span></div><div class="shelf">${rooms.filter(r=>r.e===e).map(r=>fig({cat:3,source:r.id},r.book)).join('')}</div>`).join('')
 $('bookrow').innerHTML=['front','spine','flat'].map((form,i)=>fig({cat:3,source:20,form},['封面朝外','书脊朝外','横放'][i])).join('')+fig({cat:3,source:20},'原尺寸','mini')+'<div class="copy">同一本《空座曲》。在架上分别占 41 × 54、16 × 54、66 × 15。点书换摆法，拖动留出空档。书色随书目固定，属性由纹样标明。</div>'
 $('people').innerHTML=roster.map(([n,j,s],person)=>fig({cat:0,person},j+'　'+s.join(' '))).join('')
-$('power').innerHTML=attrs.map(attr=>fig({cat:1,attr},attr+'　＋2')).join('')+fig({cat:2,attr:'听'},'续拍　＋1')+fig({cat:7,attr:'听'},'碗沿三响')
+$('power').innerHTML=attrs.map(attr=>fig({cat:1,attr},attr+'　＋2')).join('')+fig({cat:2,attr:'听'},'锣鼓经　＋1')+fig({cat:7,attr:'听'},'碗沿三响')
 $('items').innerHTML=[1,10,20].map(i=>fig({cat:4,name:rooms[i].artifact,source:i},rooms[i].name+' · '+rooms[i].artifact)).join('')+tools.map((name,i)=>fig({cat:4,name,attr:attrs[i]},name)).join('')
 $('mats').innerHTML=materials.map(name=>fig({cat:5,name},name)).join('')
 </script></body></html>

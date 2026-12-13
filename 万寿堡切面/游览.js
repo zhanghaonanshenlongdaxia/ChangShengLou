@@ -59,7 +59,7 @@ function roomNotes(id){
  dialog(heading(r.name,id?eras[r.e]+'　／　'+(bonded(id)?'书物已合印':'查阅书与原物，各一次'):'桌上压着一把旧钥匙。东边是调查站。')+
  '<div class="loose">'+['b','o'].map(k=>itemBtn(fetchItem(k+id),'list')).join('')+'</div>'+
  (id?'<p>书　'+(S.study.includes(id)?'已读':'未读')+'　　原物　'+(S.seen.includes(id)?'已验':'未验')+'</p>':cmd('去收发室','closeSheet();enter(1)','yes'))+
- workNote(r)+(id===1?cmd('发信请人','hire()'):'')+(!id?cmd('歇到明早','nextDay()'):'')+cmd('手记','help()'))
+ workNote(r)+(furnishing[id]?cmd(furnishing[id][1],'useFurniture('+id+')'):'')+(id===1?cmd('发信请人','hire()'):'')+(!id?cmd('歇到明早','nextDay()'):'')+cmd('手记','help()'))
 }
 const stations={
  6:['复听','磁带','点名带','念到第十三个名字时，那人答了两声到。第二声后面，有快门声。去民国晒相间听听。'],
@@ -87,7 +87,7 @@ function inspect(id){
  let h=heading(t.name,kinds[t.cat]+(itemFamily(t)?' · '+itemFamily(t):'')+(r||maker?'　／　'+(r?.name||maker):'')),foot=''
  h+='<div class="illustr">'+art(t,true)+'</div>'
  if(t.cat===4&&r){
- h+='<blockquote>'+r.name+'里留下的'+t.name+'。<br>它和《'+r.book+'》上的印记相同。</blockquote>'
+ h+='<blockquote>'+r.name+'里留下的'+t.name+'。<br>它和《'+r.book+'》上的印记相同。<br>查验留下「'+memoryName(r.id)+'」 · '+r.attr+' 1。</blockquote>'
  if(stations[r.id]&&roomReady(r.id)){
  const [verb,key,output,line]=stations[r.id]
  h+='<p>'+((S.echoes||[]).includes(r.id)?line:'试把「'+key+'」带到这里。')+'</p>'
@@ -101,48 +101,57 @@ function inspect(id){
  h+='<blockquote>'+roster[t.person][3]+'</blockquote>'+attrs.map(a=>a+scorePerson(t,a)).join('　')
  if(!t.person)h+='<p>每读三间的书，四项各长一点。最高四点。</p><p>收发室开门后，可在那里发信请人，也可到乌溪镇当面邀请。</p>'
  }else if(t.cat===2){
- h+='<blockquote>'+t.attr+'　＋1　／　手艺</blockquote><p>用同系回忆开枝，可另得一张属性牌。每门手艺只开一次，之后仍可用于开门。</p>'
- if(S.spent[id])h+='<p>已开枝　'+S.spent[id]+'</p>'
- else if(!owned().some(v=>v.cat===7&&v.attr===t.attr))h+='<p>请查验或重温「'+t.attr+'」系原物。</p>'
- else {
- let choices=attrs.filter(a=>!owned().some(v=>v.cat===1&&v.attr===a))
- foot+=choices.map(a=>cmd('研习开枝 · '+a+' · 3 小时',`commit('${id}','${a}')`)).join('')||'四系已全'
+ const i=+id.slice(1),lv=t.lv||1
+ h+='<blockquote>'+t.attr+'　＋'+lv+'　／　'+lv+' 级</blockquote><p>'+(S.spent[id]?'已落印于「'+S.seats[id]+'」，仍可研习、开门。':'可放入「'+t.attr+'」系不高于 '+lv+' 级的空位，一局只能落印一次。')+'</p>'
+ if(lv<4){
+  h+='<p>升至 '+(lv+1)+' 级需 '+(lv===3?2:1)+' 页心得和 '+lv+' 种不同的同系回忆。心得可以代替回忆，内容不可重复。</p>'
+  foot+=cmd('去'+rooms[i].name+'研习',`openPractice('${id}')`,'yes',hallClock.busy()||!roomReady(i))
+  if(!roomReady(i))h+='<p>解锁「'+rooms[i].name+'」后可在原处研习。</p>'
  }
+ foot+=cmd('智慧树',`showTreeFor('${id}')`)+cmd('看原书',`inspect('b${i}')`)
+ }else if(t.cat===8){
+ const r=rooms[t.lesson],known=validNote(t)
+ h+='<blockquote>'+t.attr+'　／　心得 · 永存</blockquote><p>首读《'+rooms[t.origin].book+'》所得。'+(known?'已经掌握「'+r.skill+'」，可用于同系研习，也可抵一段回忆。用后消耗，同一轮不得重复。':'用这一页领会「'+r.skill+'」。每门技艺只得一张，同门其余心得可用于研习或当作回忆。')+'</p>'
+ foot+=known?cmd('查看技艺',`inspect('s${t.lesson}')`):cmd('领会「'+r.skill+'」 · 1 小时',`learnNote('${id}')`,'yes',hallClock.busy())
  }else if(t.cat===1){
  h+='<blockquote>属性　'+t.attr+(t.tired?' · 疲劳':restNeeded(t)?' · 使用中':' ＋2')+'</blockquote><p>'+(t.tired?'这张属性牌今天用过了。明晨卯时恢复，或在乌溪镇听雨酒馆花 3 元歇一小时。':'开门时加 2，辅助研读能缩短时间。完成后当天疲劳，卯时复原。')+'</p>'
  if(t.tired)foot+=cmd('去听雨酒馆','tavern()','yes')
  }
- else if(t.cat===7)h+='<blockquote>'+t.attr+'　／　回忆</blockquote><p>'+hallClock.life(memoryLong(t))+'。点开同系技艺即可开枝，回到原物处可重温。</p>'
+ else if(t.cat===7)h+='<blockquote>'+t.attr+' '+(t.points||1)+'　／　'+(t.rare||'')+'回忆</blockquote><p>'+hallClock.life(memoryLong(t))+'。可用于同系研习或开枝。'+(t.book!==undefined?'重读《'+rooms[t.book].book+'》可以重温。':t.experience?'来自'+t.experience+'。':'回到原物处可重温。')+'</p>'
  else{
- h+='<blockquote>'+(t.story|| (t.attr?t.attr+' ＋1　／　工具':t.cat===6?'开门 ＋1　／　用后消耗':t.fee?'旧邮局收稿　'+t.fee+'元。每读三本新书可寄一篇。':t.name==='铜壶'?'在已开的伙房、标本室或月门厅，把壶拖到摆好的茶盏上。':'可摆在架上，也能随身带走。'))+'</blockquote>'
+ h+='<blockquote>'+(t.empty?'分盏茶饮 · '+t.attr+' '+t.points+' · 喝完或用于开门后归还空盏。':t.story|| (t.attr?t.attr+' ＋1　／　工具':t.cat===6?'开门 ＋1　／　用后消耗':t.fee?'旧邮局收稿　'+t.fee+'元。每读三本新书可寄一篇。':t.name==='铜壶'?'在便民摊、伙房、标本室或月门厅沏茶。把壶拖到空盏上就能分茶。':'可摆在架上，也能随身带走。'))+'</blockquote>'
  if(t.madeAt!==undefined&&!t.fee)h+='<p>随身携带可到镇上出售，也可以放上任意已开房间的搁板。</p>'
  }
+ const thought=researchOf(t)
+ if(thought){
+  const m=thought,known=!m.consume&&hasMemory(m.name)
+  h+='<p>回忆　'+m.name+' · '+m.attr+' 1 · 一日<br>'+(known?'已持有这段回忆。':m.consume?'会消耗一份「'+t.name+'」。中止会退回。':'研究后保留原物。')+'</p>'
+  foot+=cmd(m.verb+(m.consume?'一份':'')+' · '+m.minutes+' 分',`observe('${id}')`,'yes',known||hallClock.busy())
+ }
+ foot+=teaChoices(t)
  if(allowed(t)&&t.loc)foot+=cmd('收进随身',`setPlace(fetchItem('${id}'),null);closeSheet()`)
  dialog(h+'<footer>'+foot+'</footer>')
 }
-function study(i,obj=false,cost=60,helper=null){
- if(!roomReady(i)||!obj&&S.study.includes(i))return
+function study(i,obj=false,cost=60,helper=null,skill=null,memory=null){
+ if(!roomReady(i)||hallClock.busy())return
  const r=rooms[i]
  if(!owned().includes(fetchItem((obj?'o':'b')+i)))return
- if(helper&&restNeeded(fetchItem(helper)))return
- runHallJob({helper,kind:obj?'look':'read',room:i,label:obj?'查验 · '+r.artifact:'研读 · '+r.book,minutes:obj?45:cost})
+ if(!obj){
+  const score=bookScore(i,[helper,skill,memory])
+  if(!score||(!S.study.includes(i)&&score<bookPlan(i).need))return notice('未达到书卷要求')
+ }
+ runHallJob({helper,memory,kind:obj?'look':'read',room:i,label:obj?'查验 · '+r.artifact:'研读 · '+r.book,minutes:obj?45:cost})
 }
 function finishStudy(i,obj){
  if(!roomReady(i))return
- const r=rooms[i],a=obj?S.seen:S.study,prior=bonded(i)
- if(!a.includes(i))a.push(i)
+ const r=rooms[i],a=obj?S.seen:S.study,prior=bonded(i),first=!a.includes(i)
+ if(first)a.push(i)
  if(obj){
   const name=memoryName(i)
   if(!owned().some(v=>v.cat===7&&v.name===name))add(7,name,{attr:r.attr,origin:i})
   tone(r.attr==='听'?660:349,.52)
- }else if(i&&!fetchItem('s'+i))S.items['s'+i]={id:'s'+i,name:r.skill,cat:2,attr:r.attr}
- paint();tab(obj?'回忆':'技艺')
- return (obj?'回忆 · '+memoryName(i):'技艺 · '+r.skill)+(i&&!prior&&bonded(i)?'　书物合印 ＋2':'')
-}
-function commit(id,a){
- const t=fetchItem(id)
- if(!t||t.cat!==2||!attrs.includes(a)||S.spent[id]||owned().some(v=>v.cat===1&&v.attr===a))return
- const m=owned().filter(v=>v.cat===7&&v.attr===t.attr).sort((x,y)=>Number(memoryLong(x))-Number(memoryLong(y)))[0]
- if(!m)return
- runHallJob({kind:'branch',skill:id,attr:a,memory:m.id,label:'研习开枝 · '+t.name,minutes:180})
+ }
+ const reward=obj?{type:'回忆',text:'回忆 · '+memoryName(i)}:bookReward(i,first)
+ paint();tab(reward.type)
+ return reward.text+(i&&!prior&&bonded(i)?'　书物合印 ＋2':'')
 }

@@ -76,9 +76,10 @@ async function hall(p, { click, go, ev }) {
   assert.equal(await p.locator('.dawn-place').count(), 2)
   assert(await ev(() => !S.items.a0.tired && owned().some((t) => t.name === '窗影')))
   await ev(() => {
-    commit('s0', '巧')
+    const memory = owned().find((t) => t.name === '窗影').id
+    commit('s0', '巧', '识1', memory)
     hallClock.advance(181)
-    commit('s0', '和')
+    commit('s0', '和', '识2', memory)
   })
   assert(
     await ev(
@@ -98,6 +99,8 @@ async function hall(p, { click, go, ev }) {
     let old = JSON.parse(localStorage.getItem(k) || 'null')
     if (old?.town) {
       delete old.time
+      delete old.seats
+      old.items.s0.name = '清点'
       old.town.day = 17
       localStorage.setItem(k, JSON.stringify(old))
     }
@@ -106,8 +109,9 @@ async function hall(p, { click, go, ev }) {
   assert(await ev(() => S.town.day === 17 && S.time.t >= 1440 * 16 && S.spent.s0 === '巧'))
   await click('#cs-wisdom')
   assert.equal(await p.locator('[data-tree]').count(), 25)
-  await click('[data-tree="s1"]')
-  assert((await p.locator('#sky-hint h2').innerText()).includes('验邮'))
+  await click('[data-tree="识1"]')
+  assert((await p.locator('#sky-hint h2').innerText()).includes('盘点法'))
+  assert.equal(await p.locator('#sky-hint [data-branch]').count(), 0)
   await click('[data-zoom="in"]')
   const pos = () => p.getAttribute('#sky-motion', 'transform'),
     z = await pos()
@@ -213,7 +217,7 @@ async function mock(p, { click }) {
   assert((await read())[3])
   assert.deepEqual((await read())[0], [19])
   await click('#cs-wisdom')
-  await click('[data-tree="listen"]')
+  await click('[data-tree="听6"]')
   await click('[data-branch="1"]')
   assert.equal(await p.evaluate(() => branchChoice), '听泉')
   console.log('queued over midnight, tree OK')
@@ -260,6 +264,300 @@ async function rest(p, { click }) {
   console.log('Sample fatigue, tavern, dawn, save OK')
 }
 
+async function curriculum(p, { click, ev }) {
+  await click('#cs-pause')
+  const result = await ev(() => {
+    // 先验证书卷门槛，再用测试进度遍历所有书目的发放和领会。
+    S.open = rooms.map((r) => r.id)
+    study(24)
+    if (hallClock.busy()) throw Error('绕过读书门槛')
+    const ids = rooms.map((r) => r.id)
+    const count = (cat) => owned().filter((t) => t.cat === cat).length
+    const plan = []
+    for (const i of ids) {
+      const n = count(8),
+        q = bookPlan(i)
+      if (q.rank > 4 || q.rank < 1 || q.pages.some((p) => rooms[p.lesson].attr !== rooms[i].attr))
+        throw Error('奖励配置错误 ' + i)
+      finishStudy(i, false)
+      if (count(8) - n !== q.rank) throw Error('心得数错误 ' + i)
+      finishStudy(i, false)
+      if (count(8) - n !== q.rank || owned().filter((t) => t.book === i).length !== 1)
+        throw Error('重读错误 ' + i)
+      plan.push(q.rank)
+    }
+    for (const i of ids.slice(1)) {
+      const page = owned().find((t) => t.cat === 8 && t.lesson === i)
+      if (!learnNote(page.id)) throw Error('未能领会 ' + i)
+      hallClock.advance(60)
+    }
+    const extra = owned().find((t) => t.cat === 8)
+    if (learnNote(extra.id)) throw Error('重复领会')
+    for (const t of owned().filter((t) => t.cat === 8)) if (!validNote(t)) throw Error('心得不能替代')
+    const a = owned().filter((t) => t.name === '逐格勾销')
+    if (a.length >= 2 && canPractice(S.items.s0, a.map((v) => v.id).slice(0, 2), 1))
+      throw Error('重复心得通过')
+    if (
+      !SeasonClock.seatError(hallTree(), 's0', '巧1') ||
+      !SeasonClock.seatError(hallTree(), 's0', '识2')
+    )
+      throw Error('空位绕过相性或等级判断')
+    if (SeasonClock.seatError(hallTree(), 's0', '识1')) throw Error('拒收合法技艺')
+    // 扣除学艺所需的首份心得后，每系仍应有足够的固定心得到达各空位的最低等级。
+    for (const attr of attrs) {
+      const seats = SeasonClock.treeSeats.filter((s) => s.line === attr)
+      const skills = owned().filter((t) => t.cat === 2 && t.attr === attr)
+      if (skills.length !== seats.length) throw Error(attr + '系空位与技艺数不符')
+      const available = owned().filter((t) => validNote(t) && t.attr === attr).length
+      let required = 0
+      for (const seat of seats)
+        for (let lv = 1; lv < seat.need; lv++)
+          required += levelNeeds(lv).filter((kind) => kind === '心得').length
+      if (available < required) throw Error(attr + '系心得不足')
+    }
+    for (const r of rooms) {
+      const parts = SeasonClock.nameBreak(r.skill)
+      if (r.skill.length < 2 || parts.join('') !== r.skill || parts.some((line) => line.length > 4))
+        throw Error('技艺名排版错误 ' + r.skill)
+    }
+    const unique = new Set(
+      owned()
+        .filter((t) => t.cat === 2)
+        .map((t) => t.name),
+    )
+    const total = count(8)
+    hallClock.advance(hallClock.remain(true))
+    if (count(8) !== total) throw Error('心得消失')
+    return { skills: count(2), unique: unique.size, plan, total }
+  })
+  console.log(result)
+  assert.equal(result.unique, 25)
+  assert.equal(result.skills, 25)
+  await ev(() => {
+    at(0)
+    tab('技艺')
+    const cards = document.querySelectorAll('#dock .tray[data-i="1"] .thing')
+    if (cards.length !== 25) throw Error('技艺抽屉缺牌')
+    for (const card of cards) {
+      const box = card.getBoundingClientRect()
+      const art = card.querySelector('svg').getBoundingClientRect()
+      const label = card.querySelector('small')
+      const text = document.createRange()
+      text.selectNodeContents(label)
+      const name = card.getAttribute('aria-label')
+      const line = text.getBoundingClientRect()
+      if (box.width !== 54 || box.height !== 78 || art.width !== 51 || art.height !== 56)
+        throw Error('牌面尺寸变化 ' + name)
+      if (label.innerText.replace(/\s/g, '') !== name || line.width > box.width ||
+          line.bottom > box.bottom + 2 || line.top < art.bottom - 1)
+        throw Error('题签越界 ' + name)
+    }
+  })
+
+  await ev(() => {
+    for (const i of [0, 1, 4, 9, 14, 18, 24]) finishStudy(i, false)
+    openPractice('s0')
+  })
+  const levels = await ev(() => {
+    const final = []
+    for (let i = 1; i <= 3; i++) {
+      const t = fetchItem('s0')
+      if (i >= 2) openPractice(t.id)
+      for (const [j, label] of active.slots.entries()) {
+        const m = owned().find(
+          (v) =>
+            v.cat === (label === '回忆' ? 7 : 8) &&
+            !active.put.includes(v.id) &&
+            practiceSlot(v, j) === j,
+        )
+        if (!m) throw Error('找不到材料 ' + i + ' ' + j)
+        place(m.id, j)
+      }
+      const ids = active.put.slice()
+      if (!canPractice(t, ids, i)) throw Error('不匹配')
+      final.push(ids.length)
+      beginPractice()
+      hallClock.advance(i * 60)
+      if (t.lv !== i + 1) throw Error('未升级')
+    }
+    return final
+  })
+  assert.deepEqual(levels, [2, 3, 5])
+  await ev(() => {
+    tab('技艺')
+    hallClock.wisdom('s0')
+  })
+  await click('[data-tree="识7"]')
+  await click('[data-branch="0"]')
+  await ev(() => hallClock.advance(181))
+  assert(await ev(() => S.seats.s0 === '识7' && S.items.s0.lv === 4))
+  await p.reload()
+  assert(await ev(() => S.seats.s0 === '识7' && S.items.s0.lv === 4))
+  console.log('all levels + save OK')
+}
+
+async function advanced(p, { click, ev }) {
+  await click('#cs-pause')
+  await ev(() => {
+    S.open.push(24, 5, 20, 23)
+    paint()
+    at(24)
+    inspect('b24')
+  })
+  assert(await p.locator('#sheet footer button.yes').isDisabled())
+  await click('.slot[data-slot="1"]')
+  await click('#dock [data-id="a0"]')
+  assert(await p.locator('#sheet footer button.yes').isDisabled())
+  await click('.slot[data-slot="2"]')
+  await click('#dock [data-id="s0"]')
+  await p.mouse.move(800, 650)
+  await p.waitForTimeout(800)
+  await click('#sheet footer button.yes')
+  await ev(() => hallClock.advance(60))
+  assert(
+    await ev(
+      () =>
+        owned().filter((t) => t.cat === 8).length === 4 &&
+        owned().some((v) => v.book === 24 && v.points === 3 && memoryLong(v)),
+    ),
+  )
+  await click('#dock .tray[data-i="1"] .thing')
+  await click('#sheet footer button.yes')
+  await ev(() => hallClock.advance(61))
+  assert(await ev(() => S.items.s24.lv === 1))
+  await ev(() => {
+    study(24)
+    hallClock.advance(60)
+  })
+  assert(
+    await ev(
+      () =>
+        owned().filter((t) => t.cat === 8).length === 3 &&
+        owned().filter((v) => v.book === 24).length === 1,
+    ),
+  )
+  await ev(() => {
+    at(5)
+    hallClock.advance(hallClock.remain(false))
+    tab('属性')
+  })
+
+  await click('#r5 [data-muse="5"]')
+  await click('#dock [data-id="a0"]')
+  await click('#sheet footer button.yes')
+  await ev(() => hallClock.advance(45))
+  assert(await ev(() => S.items.a0.tired && owned().some((v) => v.name === '灶膛余红')))
+  await ev(() => {
+    at(20)
+    hallClock.advance(hallClock.remain(false))
+    tab('属性')
+  })
+  await click('#r20 [data-muse="20"]')
+  await click('#dock [data-id="a0"]')
+  await click('#sheet footer button.yes')
+  await ev(() => hallClock.advance(45))
+  assert(await ev(() => S.items.a0.tired && owned().some((v) => v.name === '空台回鼓')))
+  console.log('read 4, learn, reread, stove and drum OK')
+}
+
+async function tea(p, { click, ev }) {
+  await click('#cs-pause')
+
+  await ev(() => {
+    goOut('town')
+    shop(0)
+    buy(0, 5)
+    closeSheet()
+    visitStall()
+  })
+
+  await p.getByText('沏一壶', { exact: true }).click()
+  await click('#sheet [data-id="u1"]')
+  await click('#sheet footer button.yes')
+  assert(await ev(() => hallClock.c.job?.kind === 'tea' && !fetchItem('kettle') && !fetchItem('u1')))
+  await click('#cs-job')
+  await click('#cs-stop')
+
+  await ev(() => {
+    teaPanel(-1, fetchItem('u1'))
+    startTea()
+    hallClock.advance(60)
+  })
+  assert(await ev(() => fetchItem('kettle').brew.remaining === 3))
+  await click('#dock [data-id="kettle"]')
+  for (let i = 0; i < 3; i++) {
+    if (i === 1) {
+      await p.reload()
+      assert.equal(await ev(() => S.items.kettle.brew.remaining), 2)
+    }
+    if (i > 0) await ev(() => inspect('kettle'))
+    await p.getByText('倒入茶盏', { exact: true }).click()
+    assert(
+      await ev(
+        () => S.items.cup.attr === '识' && S.items.cup.points === 1 && S.items.cup.food === '茶',
+      ),
+    )
+    assert.equal(await ev(() => S.items.kettle.brew?.remaining || 0), 2 - i)
+    await click('#dock [data-id="cup"]')
+    await p.getByText(/喝掉一份/).click()
+    await ev(() => hallClock.advance(21))
+    assert(await ev(() => S.items.cup.name === '茶盏' && S.items.cup.attr === '和'))
+  }
+
+  assert.equal(await ev(() => owned().filter((t) => t.name === '舌根微苦').length), 3)
+  await ev(() => {
+    at(0)
+    observe('seed4')
+    hallClock.advance(32)
+    observe('pen')
+    hallClock.advance(32)
+    observe('seed8')
+    hallClock.advance(32)
+    observe('food')
+    hallClock.advance(25)
+  })
+  assert(
+    await ev(() => fetchItem('seed4') && fetchItem('pen') && !fetchItem('seed8') && !fetchItem('food')),
+  )
+  await click('#r0 [data-muse="0"]')
+  await click('#dock [data-id="a0"]')
+  await click('#sheet footer button.yes')
+  assert(await ev(() => hallClock.c.job.kind === 'muse' && !S.items.a0.tired))
+  await ev(() => hallClock.advance(45))
+  assert(await ev(() => S.items.a0.tired && owned().some((v) => v.name === '风穿窗棂')))
+  console.log('muse, food, source tools, pigments OK')
+}
+
+async function permanentMemory(p, { click, ev }) {
+  await click('#cs-pause')
+  await click('#cs-wisdom')
+  await click('[data-tree="听6"]')
+  assert.equal(await p.locator('[data-branch]').count(), 0)
+  await click('#sky-close')
+  await click('#cs-book')
+  await click('[data-prep="28"]')
+  assert(await p.locator('#sideGo').isDisabled())
+  await click('#readAid')
+  await click('[data-id="2"]')
+  await click('#sideGo')
+  await ev(() => runningClock.advance(61))
+  assert(await ev(() => extraRead && [29, 30, 31, 32].every((v) => !used.includes(v))))
+  await ev(() => runningClock.advance(runningClock.remain(true)))
+  assert(await ev(() => used.includes(32) && [29, 30, 31].every((v) => !used.includes(v))))
+  await click('#cs-book')
+  await click('[data-prep="28"]')
+  await click('#sideGo')
+  await ev(() => runningClock.advance(61))
+  await click('#desk')
+  await p.getByRole('tab', { name: '心得', exact: true }).click()
+  for (const n of [4, 5, 29, 30, 31]) await click('#dock [data-id="' + n + '"]')
+
+  await click('#finish')
+  await ev(() => runningClock.advance(181))
+  assert(await ev(() => learned && [4, 5, 29, 30, 31].every((v) => used.includes(v))))
+  console.log('mock 3rd book, lesson substitution OK')
+}
+
 async function main() {
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' })
   try {
@@ -267,6 +565,10 @@ async function main() {
     await run(browser, true, tavern)
     await run(browser, false, mock)
     await run(browser, false, rest)
+    await run(browser, true, curriculum)
+    await run(browser, true, advanced)
+    await run(browser, true, tea)
+    await run(browser, false, permanentMemory)
   } finally {
     await browser.close()
   }

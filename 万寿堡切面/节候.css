@@ -118,6 +118,21 @@ body:has(#dawn-cards:not(.rise)) :is(#large,#info){visibility:hidden}
 .skyopen #sky-hint{max-height:calc(84vh - 180px);overflow-y:auto}
 @media(max-width:720px){.skyopen #sky-hint{top:68px;right:5px;max-height:27vh}.skyopen #sky-nav{top:24px}}
 
+#sky-motion .sky-node.valid .sky-border{stroke:#ffdd91;stroke-width:3.3;stroke-dasharray:6 3;fill:#3a4936}
+#sky-motion .sky-node.picked .sky-border{stroke-dasharray:none;fill:#865627}
+#sky-motion .sky-node.picked.lit .sky-border{fill:#94602d}
+#sky-hint h3{margin:12px 0 0;font:600 16px/1.5 serif;color:var(--tone)}
+#sky-hint p.seat-error{color:#ffb996}
+#sky-hint .twig-index{padding-top:10px;margin-top:12px;border-top:1px solid #82784d99}
+#sky-hint .twig-index small{display:block;color:#ecd299;margin-bottom:7px}
+#longSky #sky-hint .twig-index button,#longSky #sky-hint [data-train]{font-size:13px;font-weight:400;padding:4px 7px;background:#1f3834;border:1px solid #987b50;color:#ffe8b7}
+#sky-hint .twig-index>div{display:flex;flex-wrap:wrap;gap:4px}
+#longSky #sky-hint .twig-index button.unknown{color:#bbbdad;background:transparent;border-color:#516458}
+#longSky #sky-hint .twig-index button.inked,#longSky #sky-hint .twig-index button:hover{border-color:#e0bb71;background:#65502d;color:#ffeab3}
+@media(min-width:721px){.skyopen #sky-hint{top:80px;max-height:calc(100vh - 225px);scrollbar-width:thin}}
+
+#sky-hint #branch-memory{font:14px/1.6 "Microsoft YaHei",sans-serif;width:100%;padding:5px 7px;background:#1a3030;color:#ffdd93;border:1px solid #86764e}
+
 /* 切面中的导航与抽屉 */
 #nav{top:102px;max-width:96vw;z-index:6}
 #cs-root #cs-job{left:18px;top:66px;transform:none}
@@ -135,4 +150,16 @@ body:has(#dawn-cards:not(.rise)) :is(#large,#info){visibility:hidden}
 
 .at-paper #msg{bottom:calc(var(--dock) + 10px)}
 #cs-root #cs-job svg{width:49px;height:49px}
+
+.tray[data-i="1"] .rail button:not(.handle){padding-inline:4px}
+@media(max-width:1180px){.tray[data-i="1"] .rail em{display:none}.tray[data-i="1"] .rail button{font-size:13px}}
+@media(max-width:900px){.tray[data-i="1"] .rail .handle{display:none}}
+
+.room .bench.muse span{color:#f5dc9a;background:#274642;border-color:#d6bb80}
+.room .bench.muse.aim span,.room .bench.muse:hover span{background:#985930}
+.tray .inside .thing[data-family^="永存"] svg{filter:drop-shadow(0 1px 3px #efcc6a45)}
+
+/* 只调整题签字号，保留原牌面、插图、卡槽和拖拽范围。 */
+.tray .inside .thing.five-chars small,#sheet .thing.five-chars small{font-size:10px}
+.tray .inside .thing.two-lines small,#sheet .thing.two-lines small{font-size:9.5px;line-height:10px;text-align:center;overflow:visible}
 

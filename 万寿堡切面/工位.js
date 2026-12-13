@@ -61,10 +61,10 @@ function visitStall(first){
 }
 function workButton(r){
  const desk=workshops[r.id]
- if(!desk||exhibiting||!has(r.id))return ''
+ if(!desk||exhibiting||!has(r.id))return furnitureButton(r)
  const b=surfaces(r)[3],stove=r.id===5
  const left=stove?b.x+10:b.x+b.len/2-31,top=stove?r.h-96:b.y+11
- return `<button type="button" class="bench ${stove?'stove':''}" style="left:${left}px;top:${top}px" data-bench="${r.id}" title="${r.name} · ${desk.name}" aria-label="${r.name} · ${desk.name}" onclick="startWork(${r.id})"><span>${desk.name}</span></button>`
+ return furnitureButton(r)+`<button type="button" class="bench ${stove?'stove':''}" style="left:${left}px;top:${top}px" data-bench="${r.id}" title="${r.name} · ${desk.name}" aria-label="${r.name} · ${desk.name}" onclick="startWork(${r.id})"><span>${desk.name}</span></button>`
 }
 function workNote(r){
  const desk=workshops[r.id]
@@ -81,17 +81,11 @@ function startWork(id,n=0,first=null){
  tableDraw()
 }
 function dropIngredient(id,t){
+ if(t.name==='茶饼'&&availableTea(id))return teaPanel(id,t)
  if(!workRecipe(id,0))return
  const n=workshops[id].recipes.findIndex(j=>j.needs.includes(t.name))
  if(n<0)return notice(workshops[id].name+'用不上「'+t.name+'」')
  startWork(id,n,t)
-}
-function pourAtCup(pot,cup){
- const id=cup.loc?.[0]
- if(!roomReady(id)||!workshops[id]?.recipes.some(j=>j.food==='茶'))return notice('先去乌溪镇便民摊煮粗茶，或把茶盏放在已开的伙房、标本室或月门厅。')
- if(pot.loc&&pot.loc[0]!==id)return notice('先把铜壶带到这间屋。')
- const n=workshops[id].recipes.findIndex(j=>j.food==='茶')
- startWork(id,n,owned().find(t=>t.cat===5&&t.name==='茶叶'))
 }
 function workEffect(j){
  if(j.fee)return '旧邮局收稿　'+j.fee+' 元'

@@ -1,4 +1,4 @@
-const drawers=[['人物','属性'],['技艺','回忆'],['书卷','器物'],['材料','饮食']]
+const drawers=[['人物','属性'],['技艺','心得','回忆'],['书卷','器物'],['材料','饮食']]
 const rackHeights=()=>[33,119,Math.min(212,innerHeight*.38),Math.min(328,innerHeight*.58)]
 function drawDock(){
  S.heights??=[1,1,1,1]
@@ -13,7 +13,7 @@ function drawDock(){
  for(let t of items){
  if(tab&&kinds[t.cat]!==tab)continue
  if(t.cat===5&&S.materialFilter&&itemFamily(t)!==S.materialFilter)continue
- let f=S.stack&&[5,6].includes(t.cat)&&rows.find(q=>q.t.name===t.name)
+ let f=S.stack&&!t.empty&&[5,6].includes(t.cat)&&rows.find(q=>!q.t.empty&&q.t.name===t.name)
  if(f)f.n++;else rows.push({t,n:1})
  }
  let buttons=cats.map(c=>`<button class="${tab===c?'selected':''}" onclick="filterTray(${i},'${c}')">${c} <em>${items.filter(t=>kinds[t.cat]===c).length}</em></button>`).join('')
