@@ -17,10 +17,10 @@ function wisdomTree(host,done,initial,notify){
  [[109,530],[95,422],[227,364],[83,271],[332,239],[179,148],[294,72],[62,119]],
  [[294,622],[371,536],[511,479],[440,380],[636,396],[535,298],[668,231],[466,176]]]
  const stems=[
- [[0,0],[0,0],[1,1],[1,1],[2,2],[2,3],[4,5],[5,4]],
- [[0,0],[0,0],[1,1],[1,1],[2,2],[3,3],[5,5],[4,4]],
- [[0,0],[0,0],[1,1],[1,1],[2,2],[3,3],[5,5],[5,5]],
- [[0,0],[0,0],[1,1],[1,1],[2,2],[2,3],[4,5],[5,4]]]
+  [0,0,1,1,2,2,4,5],
+  [0,0,1,1,2,3,5,4],
+  [0,0,1,1,2,3,5,5],
+  [0,0,1,1,2,2,4,5]]
  const seq=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
  let seed=812
  function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
@@ -98,7 +98,7 @@ function wisdomTree(host,done,initial,notify){
   const [x0,y0]=pts[0],[bx,by,r]=bark[i]
   let wood=limb(bx-sign*24,by+36,x0+sign*17,y0-85,r,-sign*58),growth='',mark=''
   for(let j=1;j<=groups[i].length;j++){
-   const t=groups[i][j-1],prev=stems[i][j]?.[0]??j-1
+   const t=groups[i][j-1],prev=stems[i][j]??j-1
    // 每添一段朝代，就从末梢再续上去。
    if(!pts[j]){const [u,v]=pts[j-1];pts.push([u+(j%2?69:-69),v-119])}
    const [x,y]=pts[j],[u,v]=pts[prev]
@@ -143,7 +143,7 @@ function wisdomTree(host,done,initial,notify){
  <button id="sky-close">返回古堡　×</button>`
  document.body.append(box);document.body.classList.add('skyopen')
  const plane=box.querySelector('#sky-motion'),svg=box.querySelector('#sky-pane'),hint=box.querySelector('#sky-hint')
- let selected=nodes.find(x=>x.key===initial)||nodes.find(x=>x.live&&!x.spent)||nodes[0],x,y,z,base,pan,held,pointer
+ let selected=nodes.find(x=>x.key===initial)||nodes.find(x=>x.live&&!x.spent)||nodes[0],x,y,z,base,pan,held
  const pointers=new Map()
  const draw=()=>{plane.setAttribute('transform','translate('+x+' '+y+') scale('+z+')')}
  function fit(){
@@ -310,6 +310,7 @@ function wisdomTree(host,done,initial,notify){
   function advance(amount){
    if(!Number.isFinite(amount)||amount<=0)return
    const dest=c.t+amount
+   const ash=[]
    let lost=0,seasonChanged=false,days=0
    while(c.t<dest){
     const boundary=(atDay()+1)*day
@@ -317,7 +318,7 @@ function wisdomTree(host,done,initial,notify){
     if(c.t===boundary){
      days++;const season=atDay()>=c.first+c.span
      if(season){c.season=(c.season+1)%4;c.first=atDay();seasonChanged=true}
-     lost+=host.dawn(season,c.job,atDay()+1)||0
+     lost+=host.dawn(season,c.job,atDay()+1,ash)||0
     }
     if(c.job&&c.t>=c.job.end){
      const job=c.job;c.job=null;stamp=''
@@ -326,7 +327,7 @@ function wisdomTree(host,done,initial,notify){
      alarm();persist()
     }
    }
-   if(days){persist();notify((seasonChanged?'已入'+seasons[c.season]+' · ':'')+'第 '+(atDay()+1)+' 天，卯时已至'+(lost?' · '+lost+' 段回忆淡去':''))}
+   if(days){sunriseFx(ash);persist();notify((seasonChanged?'已入'+seasons[c.season]+' · ':'')+'第 '+(atDay()+1)+' 天，卯时已至'+(lost?' · '+lost+' 段回忆淡去':''))}
    render()
   }
   function render(){
@@ -371,7 +372,8 @@ function wisdomTree(host,done,initial,notify){
    open('calendar','时历 · '+seasons[c.season]+'季第 '+(atDay()-c.first+1)+' 日',
     '<p>卯时换日，一季 '+c.span+' 天。此刻是入楼第 '+(atDay()+1)+' 天。</p>'+
     '<h3>一日 · '+life(false)+'</h3><p>'+names(short)+'</p><h3>一季 · '+life(true)+'</h3><p>'+names(long)+'</p>'+
-    '<div class="cs-note">等候会推进正在做的事。到期回忆将淡去，已开始研习的用料保留到结算。</div>'+
+    (host.fatigue?.().length?'<h3>明晨恢复</h3><p>'+host.fatigue().join('、')+'</p>':'')+
+    '<div class="cs-note">等候会推进手上的事。卯时旧牌化灰，疲劳属性恢复。已开始研习的用料保留到结算。</div>'+
     '<div class="cs-buttons"><button id="cs-next">等到明晨</button><button id="cs-season">等到换季</button></div>')
    for(const name of ['next','season'])$(name).onclick=()=>{const skip=remain(name==='season');close();advance(skip)}
   }
@@ -448,10 +450,16 @@ function sunriseFx(list){
  const layer=document.createElement('div')
  layer.id='dawn-cards'
  layer.innerHTML=list.map(([old,next])=>'<div class="dawn-place"><div class="ash-print new-face">'+(next||'')+'</div><div class="ash-print old-face">'+old+'</div></div>').join('')
+ const returning=list.filter(([,next])=>next).map(([,_,id])=>'#dock [data-id="'+CSS.escape(String(id))+'"]')
+ if(returning.length){
+  const veil=document.createElement('style')
+  veil.textContent=returning.join(',')+'{visibility:hidden}';layer.append(veil)
+  setTimeout(()=>veil.remove(),1310)
+ }
  document.body.append(layer)
  layer.querySelectorAll('.old-face').forEach(el=>{burn(el);el.style.visibility='hidden'})
- setTimeout(()=>layer.classList.add('rise'),1220)
- setTimeout(()=>layer.remove(),1910)
+ setTimeout(()=>layer.classList.add('rise'),1450)
+ setTimeout(()=>layer.remove(),2100)
 }
 function burn(el){
  if(!el||matchMedia('(prefers-reduced-motion: reduce)').matches)return

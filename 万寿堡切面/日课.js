@@ -17,17 +17,22 @@ function hallTree(){
   return {key:id,line:r.attr,group:r.e<0?'山居':['现代','民国','清代'][r.e],title:r.skill,live,spent:!!spent,status:spent?'已开枝':live?'已掌握':has(r.id)?'待研读':'尚未抵达',hint:(has(r.id)?r.name+' · ':'')+hint,choices:live?['查看技艺']:has(r.id)?['查看书卷']:[]}
  })
 }
-function gameDawn(season,job,dayNo){
+function gameDawn(season,job,dayNo,ash){
  const v=townState();v.day=dayNo;v.visits=[]
  let lost=0
  const fx=[]
  for(const t of Object.values(S.items)){
-  if(t.cat===1&&t.tired){const before=dawnPrint(t);delete t.tired;fx.push([before,dawnPrint(t)]);continue}
+  if(t.cat===1&&t.tired){const before=dawnPrint(t);delete t.tired;fx.push([before,dawnPrint(t),t.id]);continue}
   if(t.cat!==7||(!season&&memoryLong(t)))continue
   if(job?.kind==='branch'&&job.memory===t.id){job.faded=true;continue}
   fx.push([dawnPrint(t),null]);delete S.items[t.id];lost++
  }
- if(fx.length){SeasonClock.sunriseFx(fx);drawDock();noteInfo(null)}
+ if(fx.length){
+  ash.push(...fx)
+  if(active?.kind==='tavern')closeSheet()
+  if(active?.kind==='read'&&active.put[3]&&!fetchItem(active.put[3])){active.put[3]=null;folioPanel()}
+  drawDock();noteInfo(null)
+ }
  return lost
 }
 function cancelHallJob(job){
@@ -46,6 +51,7 @@ function cancelHallJob(job){
  paint()
 }
 function runHallJob(job){
+ if(hallClock.busy()){hallClock.notify('请先完成手头的事。');return false}
  if(!veil.hidden)closeSheet()
  if(!hallClock.begin(job))return false
  drawDock()
@@ -89,6 +95,7 @@ function installHallTime(){
    paintTheme();paint();at(has(current)?current:0)
   },
   dawn:gameDawn,finish:completeHallJob,cancel:cancelHallJob,
+  fatigue:()=>owned().filter(t=>t.cat===1&&t.tired).map(t=>t.name),
   memories:()=>owned().filter(t=>t.cat===7).map(t=>({name:t.name,long:memoryLong(t)}))
  })
  S.time=c.c

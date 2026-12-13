@@ -63,6 +63,10 @@
 .ash-print .early-card.spent-ash{background:#303234;border-color:#938d7f}
 .ash-print .spent-ash:after{font-size:11px}
 
+#dawn-cards .new-face{animation:reborn .26s 1.06s both}
+@keyframes reborn{from{opacity:0;transform:translateY(6px);filter:brightness(1.7)}to{opacity:1;transform:none;filter:none}}
+body:has(#dawn-cards:not(.rise)) :is(#large,#info){visibility:hidden}
+
 #longSky{position:fixed;inset:0;z-index:11;background:radial-gradient(ellipse at 42% 52%,#567864 0,#294f49 35%,#122f31 66%,#081d22);font:15px/1.6 "Noto Serif SC","STZhongsong",serif;color:#f5e8c9;user-select:none;isolation:isolate}
 #longSky *{box-sizing:border-box}
 #sky-pane{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}

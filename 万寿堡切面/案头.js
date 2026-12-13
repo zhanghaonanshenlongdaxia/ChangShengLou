@@ -167,7 +167,7 @@ function folioPanel(){
  const slots=rigidSlot('研读',art(t,true),t.name)+(known?'':a.slots.slice(1).map((s,i)=>paperSlot(s,a.put[i+1],i+1,s,true)).join(''))
  const ctrls=cmd('换摆法','rotateBook(\''+t.id+'\')')+(t.loc?cmd('收入抽屉','takeFromRoom(\''+t.id+'\')'):'')+
  (known?cmd('查看技艺','inspect(\'s'+r.id+'\')','yes'):cmd('开始研读 · '+cost+' 分','readFolio()','yes'))
- paperWindow({title:'研读 · '+r.book,icon:'书卷',copy:r.text.replaceAll('\n','<br>'),hint:known?'已读过，习得「'+r.skill+'」。':'可直接读。拖入同相的属性、技艺或回忆，每张省 10 分钟。用过的属性将疲劳。',slots,checks:'<span>书中所求</span>'+paperMark(r.attr)+'<span>习得</span>'+paperMark('技艺')+' '+r.skill,controls:ctrls,context:roomPaper(r)})
+ paperWindow({title:'研读 · '+r.book,icon:'书卷',copy:r.text.replace(/\n+/g,'<br>'),hint:known?'已读过，习得「'+r.skill+'」。':'可直接读。同相牌每张省十分。属性用后疲劳。',slots,checks:'<span>书中所求</span>'+paperMark(r.attr)+'<span>习得</span>'+paperMark('技艺')+' '+r.skill,controls:ctrls,context:roomPaper(r)})
 }
 function takeFromRoom(id){
  const t=fetchItem(id)
