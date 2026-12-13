@@ -155,7 +155,7 @@ function installHallTime(){
   livePanels:true,hold:()=>exhibiting,tick:tickTrail,
   journal:journalPage,
   jobDetail:job=>job.kind==='trip'?'随行　'+job.reserved.map(id=>fetchItem(id)?.name).join('、')+'。归来后到'+wilds[job.site][0]+'拾取。':'',
-  openSkills:()=>{dismissItem();filterTray(1,'技艺')},
+  openSkills:()=>{dismissItem();if(S.filters[1]!=='技艺'||!S.heights[1])filterTray(1,'技艺')},
   skillArt:id=>art(fetchItem(id)),
   tree:hallTree,cardKey:id=>fetchItem(id)?.cat===2?id:null,train:inspect,source:id=>inspect(owned().find(t=>t.cat===8&&t.lesson===+id.slice(1))?.id||'b'+id.slice(1)),
   cover:coverBranch,reveal:revealBranch,

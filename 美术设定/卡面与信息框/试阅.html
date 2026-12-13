@@ -313,7 +313,7 @@ body:has(#dawn-cards:not(.rise)) :is(#large,#info){visibility:hidden}
 .sky-ghost:has(svg){padding:0;background:none;border:0}
 .sky-ghost svg{width:100%;height:100%}
 @media(prefers-reduced-motion:no-preference){
- #longSky.carrying .sky-node.valid .sky-border{animation:slot-breathe .65s ease-in-out infinite alternate}
+ #longSky:is(.carrying,.guiding) .sky-node.valid .sky-border{animation:slot-breathe .65s ease-in-out infinite alternate}
  #dock .deckcard.fits-here:not(.used){animation:slot-breathe .72s ease-in-out infinite alternate}
 }
 @keyframes slot-breathe{from{stroke-opacity:.72;filter:drop-shadow(0 0 5px #f7c457)}to{stroke-opacity:1;filter:drop-shadow(0 0 16px #f7c457)}}
@@ -629,7 +629,7 @@ function wisdomTree(host,done,initial,notify){
  let chosen=skills.find(a=>a.key===initial&&a.live)||skills.find(a=>a.covered)||skills.find(a=>a.live&&!a.spent&&!a.away)||null
  let selected=nodes.find(s=>s.key===chosen?.seat)||nodes.find(s=>chosen&&!seatError(skills,chosen.key,s.key))||nodes[0],x,y,z,base,pan,held
  const pointers=new Map(),memoryBySkill=new Map()
- let staged,flipButton
+ let staged,flipButton,markedSlot
  function placedBack(v){return v.placed?.covered}
  function seatLabel(v){
   if(placedBack(v))return v.title+' · 点击揭晓属性'
@@ -660,6 +660,14 @@ function wisdomTree(host,done,initial,notify){
   for(const el of document.querySelectorAll('#dock [data-id]')){
    el.classList.toggle('fits-here',!!v&&!seatError(skills,host.cardKey(el.dataset.id),v.key))
   }
+ }
+ // 点槽保留选牌提示，拖放成功才把牌摆上树。
+ function guide(slot=null,bySkill=false){
+  markedSlot=slot
+  box.classList.toggle('guiding',bySkill)
+  if(slot)host.openSkills?.()
+  pulseCards(slot)
+  if(slot)document.querySelector('#dock .thing.fits-here')?.scrollIntoView({block:'nearest',inline:'nearest'})
  }
  function stage(v,a){
   document.querySelector('#dock .tree-staged')?.classList.remove('tree-staged')
@@ -800,6 +808,7 @@ function wisdomTree(host,done,initial,notify){
    })
  }
  function choose(a){
+  guide(null,true)
   stage()
   chosen=a
   const v=nodes.find(t=>t.key===a.seat)||(!seatError(skills,a.key,selected.key)?selected:null)||
@@ -838,6 +847,7 @@ function wisdomTree(host,done,initial,notify){
    if(!held.ghost&&Math.hypot(held.x-e.clientX,held.y-e.clientY)>5){
     const g=document.createElement('div');g.className='sky-ghost';g.innerHTML=host.skillArt?.(held.v.key)||held.v.title
     box.classList.add('carrying')
+    box.classList.remove('guiding')
     stage()
     document.body.append(g);held.ghost=g
    }
@@ -881,12 +891,16 @@ function wisdomTree(host,done,initial,notify){
   const t=action.target
   if(t?.dataset.tree){
    const v=nodes.find(n=>n.key===t.dataset.tree)
+   const empty=host.cover&&!v.placed&&staged?.v!==v
+   guide(empty?v:null)
    if(placedBack(v)){turn(v,v.placed,true);return}
+   if(empty)chosen=null
    show(v);track(v.line)
-   if(host.cover&&chosen&&!seatError(skills,chosen.key,v.key))stage(v,chosen)
+  }else{
+   guide()
+   if(t?.dataset.line)gate(t.dataset.line)
+   else{if(t?.id==='sky-origin')fit();show(selected);track(null)}
   }
-  else if(t?.dataset.line)gate(t.dataset.line)
-  else{if(t?.id==='sky-origin')fit();show(selected);track(null)}
  }
  svg.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0017),e.clientX,e.clientY)}
  svg.onkeydown=e=>{
@@ -904,7 +918,7 @@ function wisdomTree(host,done,initial,notify){
  }
  svg.onpointerout=e=>{
   const el=e.target.closest('[data-tree],[data-line]')
-  if(el&&!el.contains(e.relatedTarget)){pulseCards(null);if(!pan&&!held){show(selected);track(null)}}
+  if(el&&!el.contains(e.relatedTarget)){pulseCards(markedSlot);if(!pan&&!held){show(selected);track(markedSlot?.line)}}
  }
  box.querySelector('#sky-close').onclick=()=>done(selected.key)
  box.querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>b.dataset.zoom==='center'?fit():zoom(b.dataset.zoom==='in'?1.32:1/1.32,innerWidth*.42,innerHeight*.45))
@@ -927,6 +941,7 @@ function wisdomTree(host,done,initial,notify){
   if(updated.some((v,i)=>v.seat!==skills[i].seat))return true
   updated.forEach((v,i)=>Object.assign(skills[i],v))
   if(staged&&seatError(skills,staged.a.key,staged.v.key))stage()
+  if(markedSlot)pulseCards(markedSlot)
   show(selected)
   return false
  }
