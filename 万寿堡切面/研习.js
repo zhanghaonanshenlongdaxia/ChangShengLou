@@ -216,7 +216,7 @@ function hallTree() {
           : '把技艺放到合适的空槽，再点槽下的「翻牌」。'
     return {
       key: id, line: r.attr, title: r.skill, lv: t?.lv,
-      known: !!page || has(r.id), page: !!page, live: !!t,
+      known: !!t || !!page || has(r.id), page: !!page, live: !!t,
       away: away(t), training: job?.kind === 'practice' && job.skill === id,
       seat: S.seats[id], spent, covered, reward, hint,
     }

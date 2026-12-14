@@ -252,7 +252,7 @@ const cardPrint = (() => {
   }
   function draw(t){
     const type=t.cat, name=t.name||t.attr, h=attrs.indexOf(t.attr)
-    const scene=sets[type]?.[name]||powers[t.attr]||powers.识
+    const scene=t.lifeIcon?group(0,0,.75,keepsakeArt(t.lifeIcon)):sets[type]?.[name]||powers[t.attr]||powers.识
     const paperColor=paper.get(name)||colors[(h+1)*2%12]
     const base=type===8?'#dca265':type===7?['#487789','#9b5745','#535387','#377265'][h]||'#436d76':paperColor
     const shade=h>=0?cardColors[h]:'#45566a'

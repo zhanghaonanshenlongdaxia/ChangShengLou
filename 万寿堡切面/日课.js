@@ -182,8 +182,8 @@ function installHallTime(){
  loadSkills()
  storyDay(townState().day)
  const c=SeasonClock.install({
-  key:'hall-1',data:S.time,day:townState().day,
-  livePanels:true,hold:()=>exhibiting,tick:tickTrail,
+  key:'hall-1'+(S.life?'-'+S.life:''),data:S.time,day:townState().day,
+  livePanels:true,hold:()=>exhibiting||$('register').open,tick:tickTrail,
   journal:journalPage,
   jobDetail:job=>job.kind==='trip'?'随行　'+job.reserved.map(id=>fetchItem(id)?.name).join('、')+'。归来后到'+wilds[job.site][0]+'拾取。':'',
   openSkills:()=>{dismissItem();if(S.filters[1]!=='技艺'||!S.heights[1])filterTray(1,'技艺')},

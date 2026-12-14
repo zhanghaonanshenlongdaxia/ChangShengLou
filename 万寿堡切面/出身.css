@@ -1,0 +1,30 @@
+#register{width:min(920px,95vw);max-height:94vh;padding:0;border:1px solid #c6a265;background:#142e30;color:#f6e8c3;box-shadow:0 12px 64px #071919aa;overflow:auto;line-height:1.55}
+#register[open]{display:grid;grid-template-columns:1.1fr 1fr}
+#register::backdrop{background:#0b2529a3}
+body:has(#register[open]) :is(header,#cs-root,#dock,#zoom,#nav,#msg){visibility:hidden}
+#register section,#register article{padding:32px;position:relative}
+#register section{background:linear-gradient(95deg,#234448,#0f2a2b)}
+#register article{color:#2c4140;background:linear-gradient(90deg,#c9b894,transparent 6%),repeating-linear-gradient(90deg,#72561c06 0 1px,transparent 1px 24px),#f1e4c4;outline:1px solid #a69266;outline-offset:-10px;display:flex;flex-direction:column}
+#register small{display:block;color:#d7b783;font-size:14px;letter-spacing:1px}
+#register article small{color:#775334}
+#register h1,#register h2{font:36px STKaiti,KaiTi,serif;letter-spacing:5px;margin:9px 0}
+#register article h2{font-size:38px}
+#register p{margin:4px 0 14px}
+#register article p{font-size:17px;min-height:3.1em}
+#register .county-seal{position:absolute;right:36px;top:31px;color:#edb799;border:3px double #c97551;transform:rotate(5deg);line-height:1.05;font:22px/1.05 STKaiti,KaiTi;padding:4px}
+#register .roll{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:20px 0 16px}
+#register .roll button{display:flex;align-items:center;text-align:left;gap:10px;padding:8px;border:1px solid #bca37166;background:#0e20233d;font-size:18px}
+#register .roll button:hover{border-color:#e0ba78}
+#register .roll button[aria-pressed=true]{color:#ffeac0;border-color:#e7bd77;background:#8b442f}
+#register svg{width:53px;height:53px;flex-shrink:0}
+#register footer,#register .keeps,#register .talent{display:flex;align-items:center;justify-content:space-between}
+#register footer button{border-bottom:1px solid #c3a878;padding:2px 0}
+#register .keeps{justify-content:space-around;border-block:1px solid #a99466;padding:10px 0;text-align:center;font-size:15px}
+#register .keeps svg{margin:auto}
+#register .talent{justify-content:start;gap:15px;margin:15px 0;font-size:20px}
+#register .talent svg{height:62px}
+#register .letter b{color:#95432c}
+#sign-life{background:#933d29;color:#fff4d3;font-size:19px;letter-spacing:3px;padding:9px;margin-top:auto}
+#sign-life:hover{background:#732a1c}
+@media(max-width:850px){#register section,#register article{padding:20px}#register .roll button{gap:4px;font-size:16px}#register svg{width:38px;height:44px}#register small{font-size:12px}#register .county-seal{display:none}}
+@media(max-width:680px){#register[open]{grid-template-columns:1fr}#register .roll{margin:8px 0}#register .roll button{padding:4px}}

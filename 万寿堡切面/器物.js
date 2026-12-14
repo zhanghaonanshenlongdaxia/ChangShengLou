@@ -26,6 +26,7 @@ function tome(i,view='front'){
 }
 // 房间原物保留年代特征，同名的日用工具和消耗材料另有轮廓。
 function itemPicture(t,placed=false){
+ if(t.keepsake)return keepsakeArt(t.name)
  const token=t.source===undefined?null:{
    曲尺:'折叠测绘尺',铜壶:'提梁长嘴壶',镜片:'棱镜残片',墨水:'蘸水笔墨瓶',线轴:'绣架纺锤',铜铃:'古铜甬钟'
  }[t.name]

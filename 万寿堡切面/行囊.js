@@ -1,5 +1,5 @@
 const $=v=>document.getElementById(v)
-const STORE='wanshou-courtyard-04'
+const STORE=lifeStore(activeLife)
 const kinds=['人物','属性','技艺','书卷','器物','材料','饮食','回忆','心得']
 const materials=['茶叶','米','竹纸','朱砂','线轴','木料','牛皮纸','墨水']
 const cardColors=['#445f68','#994939','#384e66','#47745c']
@@ -29,11 +29,14 @@ function init(){
  if(typeof furnish==="function")furnish(a)
  return a
 }
-let S;try{S=JSON.parse(localStorage.getItem(STORE))}catch{}if(!S)S=init()
+let S
+try{S=JSON.parse(localStorage.getItem(STORE))}catch{}
+const firstArrival=!S&&!activeLife
+if(!S)S=startLife(init(),activeLife)
 let current=S.current,style=Number(new URLSearchParams(location.search).get('style')??S.style)
 if(![0,1,2].includes(style))style=0
 let visibleTip,warning=false
-function save(){if(typeof exhibiting!=='undefined'&&exhibiting)return;S.current=current;S.style=style;try{localStorage.setItem(STORE,JSON.stringify(S))}catch{if(!warning){notice('本机无法保存，当前仅保留本次进度');warning=true}}}
+function save(){if(firstArrival||typeof exhibiting!=='undefined'&&exhibiting)return;S.current=current;S.style=style;try{localStorage.setItem(STORE,JSON.stringify(S))}catch{if(!warning){notice('本机无法保存，当前仅保留本次进度');warning=true}}}
 function add(cat,name,data={}){const id='u'+(++S.serial);S.items[id]={id,cat,name,...data};return id}
 function fetchItem(id){return S.items[id]}
 const owned=(all=false)=>Object.values(S.items).filter(x=>(all||!away(x))&&(!x.loc||S.open.includes(x.loc[0])))
@@ -90,7 +93,7 @@ function art(t,large=false,card=true){
  let body='',box='0 0 64 64'
  if(t.cat===3){let f=large?'front':t.form;box=f==='spine'?'0 0 20 66':f==='flat'?'0 0 66 15':'0 0 50 66';body=tome(t.source,f)}
  else if(t.cat===0){
- box='0 0 66 84';body=rect(1,1,64,82,'#e1c999',5)+rect(4,4,58,76,'#314750',4)+group(4,6,.9,face(t.person))+sign(t.person?roster[t.person][0]:'自己',33,74,12,'#f8eaca')
+ box='0 0 66 84';body=rect(1,1,64,82,'#e1c999',5)+rect(4,4,58,76,'#314750',4)+group(4,6,.9,t.person===0&&lives[S.life]?portrait(S.life):face(t.person))+sign(t.person?roster[t.person][0]:'自己',33,74,12,'#f8eaca')
  }else if([1,2,7,8].includes(t.cat)){
  box='0 0 60 78'
  body=cardPrint.draw(t)

@@ -11,7 +11,12 @@ async function run(browser, trial, test) {
   page.setDefaultTimeout(7500)
   page.on('pageerror', (err) => errors.push(err))
   page.on('dialog', (d) => d.accept())
-  const go = (file = '入堡.html') => page.goto(local('万寿堡切面/' + file))
+  const go = async (file = '入堡.html') => {
+    await page.goto(local('万寿堡切面/' + file))
+    if(test!==origins && await page.locator('#register[open]').count()){
+      await Promise.all([page.waitForEvent('load'),page.click('#quick-start')])
+    }
+  }
   const click = (selector) => page.locator(selector).first().click()
   const ev = (fn) => page.evaluate(fn)
   try {
@@ -1124,9 +1129,39 @@ async function buildings(p,{click,ev}){
   console.log('全堡 153 间无叠压，三组地上楼群层间连续，下层均托住上层，剖面与代序图通过')
 }
 
+async function origins(p,{ev}){
+  assert(await p.locator('#register[open]').count())
+  const keys=await ev(()=>Object.keys(lives))
+  assert.equal(keys.length,8)
+  assert.equal(await ev(()=>localStorage.getItem(STORE)),null)
+  async function pick(id){
+    if(!await p.locator('#register[open]').count())await p.click('header button:has-text("出身")')
+    await p.click('[data-life="'+id+'"]')
+    await Promise.all([p.waitForEvent('load'),p.click('#sign-life')])
+  }
+  for(const id of keys){
+    await pick(id)
+    assert.equal(await ev(()=>S.life),id)
+    assert(await ev(()=>{
+      const v=lives[S.life],i=v.room
+      if(hallClock.c.season!==2||!S.items['s'+v.skill]||S.items.a0.attr!==rooms[v.skill].attr||owned().filter(t=>t.keepsake).length!==3)return false
+      if(!tally(rooms[1],true,['p0','s0',null,'kit1']).pass)return false
+      S.open.push(i)
+      finishStudy(i,true)
+      if(hasMemory(v.memory))return false
+      finishStudy(i,false);finishStudy(i,true)
+      return S.journal.length===2&&owned().filter(t=>t.name===v.memory&&t.long&&t.points===2).length===1
+    }))
+  }
+  await pick(keys[0])
+  assert.equal(await ev(()=>S.life),keys[0])
+  assert(await ev(()=>hasMemory(lives[S.life].memory)))
+  console.log('八种出身、开门、个人回忆、独立存档通过')
+}
 async function main() {
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' })
   try {
+    await run(browser, true, origins)
     await run(browser, true, buildings)
     await run(browser, true, guests)
     await run(browser, true, overnightCards)

@@ -176,6 +176,7 @@ function finishStudy(i,obj){
   tone(r.attr==='听'?660:349,.52)
  }
  const reward=obj?{type:'回忆',text:'回忆 · '+memoryName(i)+'　'+r.attr+' 1'}:bookReward(i,first)
+ const extra=finishLifeClue(i)
  paint();tab(reward.type)
- return reward.text+(i&&!prior&&bonded(i)?'　书物合印 ＋2':'')
+ return reward.text+(i&&!prior&&bonded(i)?'　书物合印 ＋2':'')+extra
 }
