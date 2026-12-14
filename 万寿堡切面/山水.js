@@ -81,6 +81,12 @@ function footbridge(x,y,w,h,n){
  for(let i=0;i<n;i++)t+=group(i*slot,12,1,path(`M0 0H${slot}V${h}H${slot-45}V${h*.52}Q${slot*.5} ${-h*.23} 45 ${h*.52}V${h}H0Z`,slate)+lines(`M39 ${h}V${h*.52}Q${slot*.5} ${-h*.26} ${slot-39} ${h*.52}V${h}`,'#a4a386',13))
  return group(x,y,1,t)
 }
+// 两侧长桥落到水线的桥墩上。短廊桥直接嵌入相邻楼基。
+function riverBridge(x,y,w,h,n){
+ return footbridge(x,y,w,h,n)+seq(n+1,i=>group(x+i*w/n,y+h,1,
+  rect(-64,-60,128,81,'#354949')+rect(-76,-69,152,19,'#667968')+
+  boulder(-118,52,244,77,'#394e4c',i+3)+eddies(0,51,.57)))
+}
 function masonry(x,y,w,h,base){
  let f=jitter(x)
  return group(x,y,1,rect(0,0,w,h,base)+seq(Math.floor(w*h/6700),k=>rect(f()*(w-97),f()*(h-33),36+f()*65,14+f()*17,k%3?'#1e2e361a':'#e5e8ce22',5)))
@@ -95,19 +101,24 @@ function paddle(x,y,r){
 }
 function mountainTown(){
  let t=mistMap()
- t+=footbridge(-600,3150,2000,717,3)
- t+=path('M1170 3210L1490 2510L1820 2280L2170 1520L3030 1110L4200 834L4450 680L6110 1080L7430 1700L8510 2310L8740 3170L4220 3490Z','#52635a')
- t+=seq(19,j=>cedar(1770+j*331,2310-1100*Math.sin(j/18*3.14),.7+(j%4)*.26,'#405953',j))
+ t+=cedar(27,3280,3.3,ink,11)+riverBridge(-20,3150,1380,1080,3)
+ // 后山的树根藏入山脊，不在两座阁楼间露出截断的树干。
+ const crest=[[1170,3210],[1490,2510],[1820,2280],[2170,1520],[3030,1110],[4200,834],[4450,680],[6110,1080],[7430,1700],[8510,2310],[8740,3170]]
+ t+=seq(19,j=>{
+  const x=1770+j*331,k=crest.findIndex(([u])=>u>x)
+  const [a,b]=crest[k-1],[u,v]=crest[k]
+  return cedar(x,b+(v-b)*(x-a)/(u-a)+128,.69+(j%4)*.2,'#405953',j)
+ })
+ t+=path('M'+crest.map(p=>p.join(' ')).join('L')+'L4220 3490Z','#52635a')
  t+=masonry(2430,1220,2440,1440,'#989880')+masonry(3750,865,1690,1340,'#a9a38a')+seq(18,j=>rect(3730+j*94,799,57,79,'#a9a38a'))
  t+=turret(3900,745,284,1120,false)+turret(4200,514,380,1530,true)+flag(4530,362,.82)+turret(6120,939,353,1550,true)+flag(6380,781,.81)
- t+=turret(2620,1190,340,918,true)+flag(2640,1017,.78)
- t+=masonry(2690,1250,1170,870,'#9b9d87')+masonry(4580,1520,1630,1200,'#8e998a')+masonry(6600,1680,1380,1280,'#a59c84')
+ t+=turret(2350,1190,340,918,true)+flag(2370,1017,.78)
+ t+=masonry(2690,1250,1170,870,'#9b9d87')+masonry(4640,1840,1460,880,'#8e998a')+masonry(6600,1950,1380,1010,'#a59c84')
  t+=undercroft()
  t+=masonry(1260,3125,2820,220,'#687468')+masonry(4540,3010,1630,308,'#758579')+masonry(6460,3000,1960,321,'#615f57')
- t+=footbridge(4080,2560,500,340,1)+footbridge(6080,2540,452,310,1)
+ t+=footbridge(4080,2560,500,340,1)+footbridge(6135,2540,205,240,1)
  t+=cedar(1560,2710,2.4,'#294a48',6)+cedar(1910,2590,1.9,'#49685a',13)+cedar(8500,2100,1.72,'#3c574c',12)+cedar(8790,2380,1.36,'#2e504c',21)+cedar(3990,2090,1.34,'#344e46',1)
- t+=group(0,0,.5,terraces()+gardens())
- t+=seq(3,k=>cedar(9650+k*413,4460,2.8+k*.9,ink,39+k))+cedar(28,3880,3.8,ink,11)
+ t+=group(0,0,.5,gardens()+terraces()+roofDetails())
  t+=seq(12,i=>boulder(i*961-440,5160+(i%3)*88,950,350+(i%4)*130,'#243f42',i+11))
  return t
 }
@@ -120,12 +131,11 @@ function ledges(){
  return group(x,y,1,rect(0,0,w,29,col)+rect(0,0,w,8,'#b7b08c')+rect(0,-65,w,10,col)+rect(0,-26,w,6,col)+seq(n+1,j=>rect(w*j/n-6,-90,12,97,col)+circ(w*j/n,-92,8,'#c4b686')))
  }
  s+=railing(4565,3068,1570)+railing(1336,3156,680)+railing(6500,3265,1540,true)
- s+=seq(2,k=>group(4090,1680+560*k,1,lines('M0 0Q180 152 431 10',ink,6)+seq(5,j=>group(65+j*68,35+31*Math.sin(j/4*3.14),1,path('M0 0H44L46 97L-2 104Z',[light,'#829595','#a49276'][j%3])))))
+ s+=group(4080,2210,1,lines('M0 0Q225 92 485 0',ink,6)+seq(5,j=>group(69+j*73,26+19*Math.sin(j/4*3.14),1,path('M0 0H44L46 97L-2 104Z',[light,'#829595','#a49276'][j%3]))))
 
- s+=cedar(5730,3540,1.26,'#293f3e',17)+cedar(5950,3500,.8,'#466059',20)+cedar(1440,3490,.72,'#37584d',31)
- s+=lines('M5720 3490Q5780 3690 5460 3830T5170 4230M5730 3510Q5885 3710 5650 4000T5490 4300','#26393a',25)
- s+=seq(16,i=>group(4810+i*33,4226-i*51,1,rect(0,0,9,85,ink)+circ(5,0,10,'#b6ad8d')))+lines('M4812 4226L5312 3456',ink,12)
- for(let [x,y,w] of [[790,3760,720],[920,4330,650],[1160,3370,1070],[2750,3370,620],[5500,3475,1180],[7600,3330,1140],[8820,4150,510],[2000,4370,640],[3710,4400,340]]){
+ s+=cedar(5780,3460,1.04,'#293f3e',17)+cedar(5990,3460,.8,'#466059',20)+cedar(1440,3380,.72,'#37584d',31)
+ s+=rockShelf(5640,3465,455,71)
+ for(let [x,y,w] of [[790,3760,720],[920,4330,650],[1160,3370,1070],[2750,3370,620],[6000,3475,680],[7600,3330,1140],[8820,4150,510],[2000,4370,640],[3710,4400,340]]){
  let col=['#4a6860','#768460','#526e5a','#8e976a']
  s+=group(x,y,1,seq(29,k=>{let a=f()*w,b=32+f()*68;return oval(a,Math.sin(k*33)*17-12,b,b*.66,col[k%4])})+seq(13,k=>lines(`M${f()*w} 4q23 10 5 ${f()*120}`,col[k%4],9)))
  }
@@ -204,9 +214,26 @@ function undercroft(){
  t+=group(5790,4300,1,path('M0 0V-358Q0 -952 760 -952H2010Q2690 -948 2690 -371V0Z','#152e33')+path('M130 0V-312Q130 -834 745 -834H1930Q2560 -834 2560 -320V0Z','#805443','#b87d57',31)+path('M285 0V-365Q285 -706 862 -706H1830Q2375 -706 2375 -335V0Z','#ba9369')+circ(1330,-396,170,'#a15441')+seq(6,i=>group(490+i*316,-172+i%2*52,1,lines('M0 0Q126 -39 161 -182Q192 -250 246 -207L219 -128M133 -130L84 0M125 -104L170 0','#70473e',25)+lines('M14 -247Q166 -296 154 -178T57 -139','#8f5541',16)))+rect(0,-29,2690,48,ink))
  t+='</g>'
  t+=seq(16,i=>boulder(800+540*i,4480+f()*177,420+f()*380,138+f()*186,ink,i+2))
+ t+=rect(4080,2900,485,84,'#34484a')+rect(4080,2900,485,14,'#738074')+rect(4277,2919,188,68,ink)
  t+=cataract(4290,2930,162,1294)+cataract(8770,2420,163,1780)
- t+=seq(9,i=>group(5360-i*77,3410+i*100,1,seq(5,k=>rect(-k*16,k*20,388,22,'#8e998a'))))
+ t+=riverStair()
  return t
+}
+
+// 唯一的山外长阶从印坊第四个券洞下到石埠。踏步、基座和扶栏共用同一条斜线。
+function riverStair(){
+ const x=5360,y=3360,run=16,rise=20,n=46,w=300
+ const end=x-run*n,bottom=y+rise*n
+ let s=rect(x-25,3311,w+150,y-3311,'#697769')+rect(x-25,y-11,w+150,13,'#9b9e86')
+ const edge=x+w,to=end+w
+ s+=path(`M${edge-24} ${y}h24v153L${to+58} ${bottom+76}h-108Z`,'#304448')
+ s+=path(`M${edge-24} ${y}h24v47L${to+21} ${bottom+48}h-75Z`,'#536560')
+ s+=seq(n,i=>group(x-i*run,y+i*rise,1,rect(0,0,w,rise+1,'#68796e')+rect(-4,0,w+8,6,'#979e87')))
+ s+=rect(end-133,bottom,w+240,103,'#354949')+rect(end-143,bottom,w+260,22,'#879581')
+ s+=seq(3,i=>rect(end-114+i*177,bottom+24,166,31,'#566860'))
+ const rail=i=>[x+12-i*run,y+i*rise-69]
+ s+=seq(n/2+1,j=>{const [a,b]=rail(j*2);return rect(a-4,b,8,76,ink)+circ(a,b,7,'#b6ad8d')})
+ return s+lines('M'+rail(0).join(' ')+'L'+rail(n).join(' '),ink,9)
 }
 
 // 同一条地籍记录决定墙线、屋顶、窗距与分间图。
@@ -255,25 +282,22 @@ function terraces(){
  if(tile)s+=eaves(0,0,w,tile,ink,style==='red'?'#bc9f68':'#979d86',style==='red')
  return group(x,y,1,s)
  }
- // 山脊的主楼留在望台下方，两翼逐层向西退。
- art+=masonry(4000,3020,3700,2300,'#90947c')
- art+=wing(3,0,'plaster',279)+wing(3,1,'white',132)+wing(3,2,'plaster',0)+wing(3,3,'cedar',0)
- art+=group(3310,3700,1,cedar(0,680,2,'#34584d',1))+cedar(5310,4810,1.7,'#465c4b',15)
- art+=masonry(2430,5530,1320,610,'#758676')+wing(0,0,'ash',188)+wing(0,1,'white')+
- eaves(3060,5762,856,163)+eaves(3975,4870,640,137)+eaves(4570,4740,1010,194)+eaves(5550,5190,359,97)
- art+=rect(4140,4360,82,543,'#855f4d')+rect(4125,4337,113,36,'#664c43')+rect(4152,4390,9,383,'#b38963')
- art+=arcade(6030,6270,2190,524,5)+wing(5,0,'plaster',122)+wing(5,1,'white')+wing(5,2,'stone')
- art+=arcade(9120,6110,3200,512,6)+wing(5,3,'plaster')+wing(5,4,'cedar')
- art+=masonry(9160,3100,2930,1740,'#b2b299')+wing(1,0,'white',0)
- art+=group(9740,3110,1,eaves(0,670,178,90)+eaves(1600,695,272,95))
- art+=cedar(9360,4750,2.25,'#385745',6)+cedar(12140,4750,2.55,'#3b584e',1)
- // 东边的戏台越过矮墙，贴着水轮坊与晒台。
- art+=masonry(13120,2630,3060,3300,'#99846c')+wing(2,0,'red',408)+wing(2,1,'cedar')+
- wing(2,2,'plaster',203)+wing(2,3,'red')+eaves(14690,3515,1510,172,ink,'#c7a568',true)
+ for(const [x,y,w,h,color] of solidWalls){
+  art+=masonry(x,y,w,h,color)+rect(x,y,w,42,'#263f413b')+
+   rect(x,y,18,h,slate)+rect(x+w-18,y,18,h,slate)+rect(x,y+h-28,w,28,slate)
+ }
+ // 西楼以木样堂为脊，往下两翼展宽，南坡工房的梁贯通到西书库。
+ art+=wing(3,0,'plaster',279)+wing(3,1,'white')+wing(3,2,'plaster')+wing(3,3,'cedar')
+ art+=eaves(4640,2790,710,151)+eaves(7610,2790,560,130)+eaves(3870,3380,770,165)
+ art+=wing(0,0,'ash',188)+wing(0,1,'white')
+ art+=arcade(5910,6270,2260,524,5)+wing(5,0,'plaster')+wing(5,1,'white')+wing(5,2,'stone')
+ // 实业馆收窄玻璃顶，两间侧室落到下层，与东印坊共用一条檐线。
+ art+=arcade(9130,6130,3150,492,6)+wing(5,3,'plaster')+wing(5,4,'cedar')
+ art+=wing(1,0,'white')+wing(1,1,'plaster',141)+wing(1,2,'plaster',160)
+ // 留春园先落到乐工廊，再接戏台、西厢和整段地窖。
+ art+=wing(2,0,'red',362)+wing(2,1,'cedar')+wing(2,2,'plaster',203)+wing(2,3,'red')
  art+=wing(6,0,'red')+wing(6,1,'stone')
- art+=masonry(16300,4510,2130,2120,'#536359')+wing(4,0,'white',228)+wing(4,1,'cedar')+wing(4,2,'stone')
- art+=cedar(12940,4150,1.91,'#38574e',9)+cedar(16640,4240,2.24,'#36534b',11)
- art+=seq(3,k=>rect(8580,1330+350*k,60,184,slate))
+ art+=wing(4,0,'white',228)+wing(4,1,'cedar')+wing(4,2,'stone')
  return art
 }
 function waterworks(){
@@ -283,14 +307,19 @@ function waterworks(){
  return t
 }
 
-function gardens(){
- let f=jitter(66)
+function roofDetails(){
  function gable(x,y,w,h){
  return group(x,y,1,path(`M0 0L${w*.5} ${-h}L${w} 0Z`,'#9fb5a7',ink,15)+seq(9,k=>{
  const v=(k+1)/10
  return rect(v*w-5,-2*h*Math.min(v,1-v),10,2*h*Math.min(v,1-v),slate)
  })+rect(-12,-7,w+24,24,ink)+lines(`M-39 17L${w*.5} ${-h-22}L${w+39} 17`,ink,23))
  }
+ let s=gable(9880,2550,1470,493)
+ s+=seq(4,i=>lantern(14283+i*544,2280,119))
+ return s+group(14845,2260,1.04,rect(0,0,490,152,ink)+sign('留 春 園',245,111,102,'#e1bd78'))
+}
+function gardens(){
+ let f=jitter(66)
  function maple(x,y,k){
  let s=path('M-29 0L-8 -184L-83 -308L-68 -331L2 -238L61 -431L67 -332L27 -168L15 0Z','#473f36')
  for(let j=0;j<7;j++){
@@ -300,14 +329,7 @@ function gardens(){
  }
  return group(x,y,k,drift('bough',s,x,1.63))
  }
- let s=eaves(3710,3375,1480,312)+eaves(5200,3375,1450,190)+eaves(6650,3375,1290,108)
- s+=eaves(9410,2545,708,147)+gable(10140,2545,1455,493)+eaves(11600,2545,650,126)
- s+=eaves(9115,4880,614,141)+eaves(11605,4880,673,160)+eaves(13340,5410,1330,118)
- s+=seq(6,i=>lantern(13820+i*423,2272,128))+seq(4,i=>lantern(12830+i*838,5500,102))
- s+=group(14030,2260,1.3,rect(0,0,490,152,ink)+sign('留 春 園',248,111,102,'#e1bd78'))
- s+=cedar(3800,4660,2.88,'#314e44',76)+maple(3190,4650,1.7)+maple(12840,4200,1.95)+cedar(16430,4430,2.7,'#40564c',24)
- s+=group(8240,5060,1,seq(3,k=>rect(k*378,-253,23,263,ink))+lines('M0 -222Q186 -110 385 -222Q580 -112 777 -222',slate,11))
- s+=seq(14,l=>rect(2850+l*16,5660+l*32,220,34,slate)+rect(2850+l*16,5660+l*32,220,6,'#a99d7f'))
- s+=seq(10,l=>rect(9070+l*40,4740+l*27,240,28,slate)+rect(9070+l*40,4740+l*27,240,5,light))
+ let s=cedar(3630,4710,2.17,'#314e44',76)+maple(2890,4760,1.64)+maple(13440,4370,1.78)+cedar(16640,4530,2.24,'#40564c',24)
+ s+=cedar(9410,4370,1.78,'#385745',6)+cedar(11905,4340,2.07,'#3b584e',1)
  return s
 }

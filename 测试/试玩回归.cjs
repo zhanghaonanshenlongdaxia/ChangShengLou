@@ -1085,9 +1085,49 @@ async function overnightCards(p,{click,ev}){
   console.log('跨卯时保留投入、同名新回忆、失败化灰、取消研习与跨季回忆通过')
 }
 
+async function buildings(p,{click,ev}){
+  await click('#cs-pause')
+  const {plans,sections}=await ev(()=>{
+    const plans=plots.flatMap(p=>p.list).concat(rooms[0])
+    return {plans,sections:plans.concat(solidWalls.map(([x,y,w,h])=>({x,y,w,h})))}
+  })
+  assert.equal(plans.length,153)
+  for(const [j,a] of plans.entries()){
+    if(a.id==null)assert(a.w>=560&&a.h>=500,a.name+' 放不下家具')
+    for(const b of plans.slice(j+1)){
+      assert(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y,a.name+' 与 '+b.name+' 相叠')
+    }
+  }
+  // 在每一道楼板处重算承托范围，连同错层的实墙一起检查。
+  for(const [west,east,floor] of [[2410,8170,6270],[9130,12280,6130],[12670,18710,6480]]){
+    const wing=sections.filter(s=>s.x>=west&&s.x+s.w<=east&&s.y<floor)
+    const edges=[...new Set(wing.flatMap(s=>[s.y,s.y+s.h]))].sort((a,b)=>a-b)
+    let left=Infinity,right=-Infinity
+    for(const y of edges.filter(y=>y<floor)){
+      const row=wing.filter(s=>s.y<=y&&s.y+s.h>y).sort((a,b)=>a.x-b.x)
+      assert(row.length&&row[0].x<=left,'西侧缺支撑 '+west+' / '+y)
+      left=row[0].x
+      let end=left
+      for(const s of row){
+        assert(s.x<=end,'墙面有缝 '+end+'..'+s.x+' / '+y)
+        end=Math.max(end,s.x+s.w)
+      }
+      assert(end>=right,'东侧缺支撑 '+right+' / '+y)
+      right=end
+    }
+    assert.deepEqual([left,right],[west,east])
+  }
+  await click('#preview')
+  assert.equal(await p.locator('#world .room svg.art').count(),25)
+  await ev(()=>zoomEstate(1))
+  assert.equal(await p.locator('.plot.lit').count(),12)
+  console.log('全堡 153 间无叠压，三组地上楼群层间连续，下层均托住上层，剖面与代序图通过')
+}
+
 async function main() {
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' })
   try {
+    await run(browser, true, buildings)
     await run(browser, true, guests)
     await run(browser, true, overnightCards)
     await run(browser, true, treeTurns)

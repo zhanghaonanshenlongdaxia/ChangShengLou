@@ -31,7 +31,12 @@ function badge(){
 }
 function panorama(show=false){
  focusMode='all';mapMode=show
- badge();center(5060,2320,Math.min(innerWidth/10040,(freeH()-(mapMode?92:33))/4890))
+ badge()
+ if(mapMode)return center(5060,2320,Math.min(innerWidth/10040,(freeH()-92)/4890))
+ // 全堡取景将塔尖与石埠放在导航和抽屉之间。
+ const top=$('nav').getBoundingClientRect().bottom+8
+ const z=Math.min(innerWidth/10040,Math.max(100,freeH()-top)/4540)
+ center(5060,2270+(22-top/2)/z,z)
 }
 function atlas(){if(mapMode)panorama();else atlasAll()}
 function overview(e){
