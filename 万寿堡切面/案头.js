@@ -109,7 +109,8 @@ function noteInfo(data){
 }
 function noteFor(t){
  const r=rooms[t.source],cat=kinds[t.cat],family=itemFamily(t)
- if(away(t))return {title:t.name+'〔外出〕',img:art(t,true),body:'正在'+wilds[hallClock.c.job.site][0]+'搜寻，归来后可以再用。',by:cat,marks:paperMark(cat)}
+ const due=hallClock?.c.job?.deferred?.includes(t.id)
+ if(away(t))return {title:t.name+'〔外出〕',img:art(t,true),body:'正在'+wilds[hallClock.c.job.site][0]+'搜寻，'+(due?'此行结束即回镇。':'归来后可以再用。'),by:cat,marks:paperMark(cat)}
  const key=t.brew?.attr||t.attr||r?.attr
  let mark=key?paperMark(key,t.empty||t.brew?1:!restNeeded(t)&&[1,2,4].includes(t.cat)?t.cat===1?2:t.cat===2?t.lv:1:asMemory(t)?t.points||1:0):''
  if(t.cat===0)mark=attrs.map(a=>paperMark(a,scorePerson(t,a))).join('')
@@ -123,9 +124,9 @@ function noteFor(t){
  if(t.cat===3&&S.study.includes(t.source))tags+=paperMark('已读')
  if(t.cat===2)tags+=paperMark(S.spent[t.id]?'已开枝':'未开枝')
  const text=t.brew?'壶里是'+t.brew.name+'，还能分 '+t.brew.remaining+' 盏。拖到空茶盏上分茶。':t.empty?'喝掉茶或用于同相开门后归还空盏。':t.cat===8?'《'+rooms[t.origin].book+'》的心得。'+(validNote(t)?'永存，可填同系心得或回忆槽。':'可领会「'+rooms[t.lesson].skill+'」。'):t.story||[roster[t.person]?.[3],'与出面人相合，可助开门。',S.spent[t.id]?'已开枝，仍能协助开门。':'可用同系回忆研习，或放入智慧树翻牌。',r?.text,r?'原物与《'+r.book+'》上的印记相同。':t.attr?'可带往别处，给开门人助力。':'可携带或摆在架上。',t.cat===5?materialNote(t.name):'', '放入开门人的食物或饮品槽，使用后消耗。',t.cat===7?hallClock.life(memoryLong(t))+(t.book!==undefined?'。重读《'+rooms[t.book].book+'》可重温。':'。可在原处重温。'):''][t.cat]
- const detail=t.cat===7?(heldForStudy(t)?'正在使用。':t.attr+' ＋'+t.points+'　拖到人物、器物或饮食上，消耗后增强至明晨。也可用于研读或研习。'):''
+ const detail=t.cat===7?(heldForStudy(t)?'正在使用。':t.attr+' ＋'+t.points+'　拖到人物、器物或饮食上，消耗后增强至明晨。也可用于研读或研习。'):t.cat===0&&t.person?friendship(t.person)+'　明晨卯时回'+village.find(v=>v[2]===t.person)[0]+'。若在外搜寻，归来再走。':''
  const extra=t.boost?'「'+t.boost.name+'」'+t.boost.attr+' ＋'+t.boost.points+' 至明晨':''
- return {title:t.name+(t.tired?'〔疲劳〕':''),worn:t.tired,img:art(t,true),body:t.tired?'今日已用。到明晨卯时复原，也可以去听雨酒馆歇息。':text||cat,by:[cat,family,r?.name,extra].filter(Boolean).join(' · '),marks:mark+tags,detail}
+ return {title:t.name+(t.tired?'〔疲劳〕':''),worn:t.tired,img:art(t,true),body:due?'已过期，暂留到本次事务结束。中止或失败时化灰。':t.tired?'今日已用。到明晨卯时复原，也可以去听雨酒馆歇息。':text||cat,by:[cat,family,r?.name,extra].filter(Boolean).join(' · '),marks:mark+tags,detail}
 }
 function roomPaper(r){
  if(!r)return {title:'乌溪镇 · 便民摊',img:hallMarks.draw('饮食'),body:'镇上借一口炉子和半张案板，够做白粥、粗茶和木直尺。',marks:paperMark('饮食')+paperMark('器物')}
@@ -251,11 +252,17 @@ function readFolio(){
 function talkPanel(){
  const a=active,[house,name,i,,,,,line]=village[a.id],p=roster[i],t=fetchItem(a.put[0]),v=townState()
  const response=t?'「'+t.name+'」'+(t.cat===5?'归作'+itemFamily(t)+'。'+materialNote(t.name):'，'+(t.cat===6?'能为开门人添一分力。':'可以带去别间屋里。'))+(tradeItem(t)?' 镇上收 '+price[t.name]+' 元。':''):p[3]+'　可以递来一件器物、材料或饮食，问问用途。'
- const slots=rigidSlot('交谈',art({cat:0,person:i}),name)+paperSlot('问物',a.put[0],0,'器物',true)
- const controls=cmd('进店','shop('+a.id+')')+cmd(S.players.includes(i)?'已受邀':has(1)?'请到堡里':'先开收发室','invite('+i+')','yes',!has(1)||S.players.includes(i))
+ const friend=has(1)&&familiar(i),card=a.put[1]
+ const slots=rigidSlot(a.letter?'收信人':'交谈',art({cat:0,person:i}),name)+
+  (a.letter?'':paperSlot('问物',a.put[0],0,'器物',true))+(friend?paperSlot('相邀',card,1,'属性',true):'')
+ const terms=!has(1)?'解锁收发室后可相邀。':friend?'可用一张属性牌抵工钱，用后疲劳。':'一起开门或搜寻满 '+friendAt+' 次，可用属性牌抵工钱。'
+ const fee=!has(1)?'先开收发室':card?'凭交情相邀':v.cash<inviteFee?'还缺 '+(inviteFee-v.cash)+' 元':'邀请 · '+inviteFee+' 元'
+ const controls='<span>随身 '+v.cash+' 元</span>'+(a.letter?cmd('换人','hire()'):cmd('进店','shop('+a.id+')'))+
+  cmd(fee,'invite('+i+(card?",'"+card+"'":'')+')','yes',!has(1)||(card?!canInviteWith(i,fetchItem(card)):v.cash<inviteFee))
  const checks='<span>专长</span>'+attrs.map((k,j)=>paperMark(k,p[2][j])).join('')
  const context={title:house,img:art({cat:0,person:i}),body:line,by:name+' · '+p[1],marks:paperMark('人物')+paperMark(attrs[p[2].indexOf(Math.max(...p[2]))])}
- paperWindow({title:'与'+name+'交谈',icon:'人物',copy:line,hint:response,slots,checks,controls,context})
+ paperWindow({title:a.letter?'致'+name+' · '+house:'与'+name+'交谈',icon:'人物',copy:a.letter?p[3]:response,
+  hint:'<b>'+friendship(i)+'</b>'+(has(1)?'　明晨卯时回镇':'')+'<br>'+terms,slots,checks,controls,context})
 }
 function makePanel(a,j){
  const desk=workshops[a.id],stock=owned().filter(t=>t.cat===5)
@@ -304,7 +311,7 @@ function revealSlot(slot,choose=false){
  if(veil.classList.contains('paper')){
   const label=active.slots[idx]
   const line=active.kind==='practice'?fetchItem(active.skill).attr:active.kind==='read'?rooms[active.id].attr:active.kind==='trip'&&idx?wilds[active.id][1]:null
-  const cls=active.kind==='work'?'材料':active.kind==='tavern'?'属性':active.kind==='talk'||label==='工具'?'器物':['开门人','同行人'].includes(label)?'人物':label
+  const cls=active.kind==='work'?'材料':active.kind==='tavern'?'属性':label==='问物'||label==='工具'?'器物':['开门人','同行人'].includes(label)?'人物':label
   const tags=[...new Set(fits.map(t=>kinds[t.cat]))]
   const hint=active.kind==='practice'?'只收「'+line+'」系，内容不可重复。首读新书得心得，学会对应技艺后可代替回忆。':active.kind==='tavern'?'只有变灰的疲劳属性能放进这里。':active.kind==='read'?'需要同属「'+line+'」的'+label+'。疲劳牌今天不可用。':'点牌或拖到此处。已放入的牌可以点一下取回。'
   noteInfo({title:label+' · '+fits.length+' 件可选',body:hint,by:fits.slice(0,5).map(t=>t.name).join('、'),img:hallMarks.draw(cls),marks:(line?paperMark(line):'')+(tags.length?tags:[cls]).map(t=>paperMark(t)).join('')})

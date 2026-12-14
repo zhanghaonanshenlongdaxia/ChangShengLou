@@ -180,7 +180,6 @@ function beginPractice() {
 function finishPractice(job) {
   const t = fetchItem(job.skill)
   if (!canPractice(t, job.ids, job.level)) {
-    cancelHallJob(job)
     return '材料有变，已中止研习'
   }
   for (const id of job.ids) delete S.items[id]

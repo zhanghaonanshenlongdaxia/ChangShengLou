@@ -47,13 +47,32 @@ function answer(id,ok){
 }
 function hire(){
  if(!roomReady(1)||!atWork(1))return
- dialog(heading('山下的来客','试篇中可免费请人。专长 4 点，开门时再加工具、饭茶与技艺。','人物')+
- roster.slice(1).map(([name,job,stats,line],k)=>`<div class="guest"><div>${art({cat:0,person:k+1})}</div><div><b>${job}　${name}</b>　 ${attrs.map((a,i)=>a+stats[i]).join('　')}<br>${line}</div>${cmd(S.players.includes(k+1)?'已到':'相请','invite('+(k+1)+')','',S.players.includes(k+1))}</div>`).join('')+cmd('返回','returnTable()'))
+ active={kind:'hire',id:1,put:[]}
+ dialog(heading('发信请人','随身 '+townState().cash+' 元　·　每人 '+inviteFee+' 元。与同一人合作满 '+friendAt+' 次，可用属性牌相邀。帮手次日卯时回镇。','人物')+
+ roster.slice(1).map(([name,job,stats],k)=>{
+  const i=k+1,j=village.findIndex(v=>v[2]===i),invited=S.players.includes(i)
+  return `<div class="guest"><div>${art({cat:0,person:i})}</div><div><b>${job}　${name}</b>　${friendship(i)}<br>${attrs.map((a,n)=>a+stats[n]).join('　')}</div>${cmd(invited?'已受邀':'写信','talk('+j+',true)','',invited)}</div>`
+ }).join('')+cmd('返回','closeSheet();roomNotes(1)'))
 }
-function invite(i){
+function canInviteWith(i,t){
+ return has(1)&&familiar(i)&&!S.players.includes(i)&&t?.cat===1&&!restNeeded(t)&&!heldForStudy(t)&&owned().includes(t)
+}
+function invite(i,card=null){
  if(exhibiting||mapMode||!has(1))return notice('先打开调查站的收发室，来客才能进堡。')
- if(!S.players.includes(i)){S.players.push(i);S.items['p'+i]={id:'p'+i,person:i,name:roster[i][0],cat:0};save();drawDock()}
- returnTable()
+ if(!i||!roster[i]||S.players.includes(i))return
+ const v=townState(),id='p'+i,name=roster[i][0]
+ if(card!==null){
+  if(!canInviteWith(i,fetchItem(card)))return notice('请放入一张可用的属性牌。')
+  tire(card)
+ }else{
+  if(v.cash<inviteFee)return notice('随身钱不够。')
+  v.cash-=inviteFee
+ }
+ S.players.push(i)
+ S.items[id]={id,person:i,name,cat:0}
+ closeSheet();updateLocals();tab('人物')
+ document.querySelector('#dock [data-id="'+id+'"]')?.scrollIntoView({block:'nearest',inline:'nearest'})
+ notice(name+'应邀入堡，明晨卯时回镇。'+(card?'「'+fetchItem(card).name+'」已疲劳。':'余 '+v.cash+' 元。'))
 }
 function roomNotes(id){
  if(exhibiting){at(id);return}
@@ -90,7 +109,7 @@ function inspect(id){
  if(!veil.hidden)closeSheet()
  if(t.cat===3)return folio(t)
  const info=noteFor(t),r=rooms[t.source],busy=hallClock.busy()
- let actions='',detail=''
+ let actions='',detail=info.detail||''
  if(t.cat===4&&r){
   info.body='与《'+r.book+'》上的印记相同。'
   detail='拖到「观物」，'+timeLabel(PLAN.look)+'后'+(S.seen.includes(r.id)?'重温':'留下')+'「'+memoryName(r.id)+'」。'

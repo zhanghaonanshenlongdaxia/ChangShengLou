@@ -38,10 +38,17 @@ function journalPage(){
 }
 function refreshTable(){
  if(!active)return
+ if(active.kind==='hire'||active.kind==='shop'){
+  const top=sheet.scrollTop
+  if(active.kind==='hire')hire();else shop(active.id)
+  sheet.scrollTop=top
+  return
+ }
  active.put=active.put.map((id,j)=>{
   if(active.kind==='read'&&j>0&&S.study.includes(active.id))return null
   const t=fetchItem(id)
   if(active.kind==='tavern'&&!t?.tired)return null
+  if(active.kind==='talk'&&j===1&&!canInviteWith(village[active.id][2],t))return null
   return t&&!away(t)?id:null
  })
  if(!atTable())return
@@ -52,6 +59,7 @@ function refreshTable(){
 function memoryLong(t){return t.long||['窗影','逆水墨痕'].includes(t.name)}
 function memoryName(i){return i===23?'檐下铜响':studyBooks[i].memory}
 function itemFamily(t){
+ if(t.cat===0&&t.person)return '受邀 · 一日'
  if(t.brew)return t.brew.name+' · '+t.brew.remaining+' 盏'
  if(t.cat===8)return validNote(t)?'永存 · 可作回忆':'永存 · 可领会'
  if(t.cat===2)return (t.lv||1)+' 级'+(S.spent[t.id]?' · 已落印':'')
@@ -61,6 +69,28 @@ function itemFamily(t){
  if(t.cat===6)return (t.food||t.icon)==='饭'?'食物':'饮品'
  if(t.cat===4)return t.story?'证物':t.fee?'文稿':t.attr?'工具':t.source!==undefined?'原物':'日用'
  return ''
+}
+// 只给到期的那张牌记账。结算时即使又产生同名回忆，也不会误烧新牌。
+function expireCard(t,ash){
+ ash.push([dawnPrint(t),null])
+ if(t.cat===0)S.players=S.players.filter(i=>i!==t.person)
+ delete S.items[t.id]
+}
+function redrawExpired(){
+ if(mouse?.type==='item'&&!fetchItem(mouse.id))release({type:'pointercancel',pointerId:mouse.p})
+ updateLocals()
+ drawDock()
+ if(!active)noteInfo(null)
+}
+function settleDeferred(job,ash){
+ // 兼容先前读书用布尔值、研习用数组的跨日存档。
+ const previous=Array.isArray(job.faded)?job.faded:job.faded?[job.memory]:[]
+ const start=ash.length
+ for(const id of [...previous,...(job.deferred||[])]){
+  const t=fetchItem(id)
+  if(t?.cat===7||t?.cat===0&&t.person)expireCard(t,ash)
+ }
+ if(ash.length>start)redrawExpired()
 }
 function gameDawn(season,job,dayNo,ash){
  const v=townState();v.day=dayNo
@@ -77,16 +107,19 @@ function gameDawn(season,job,dayNo,ash){
  }
  for(const t of Object.values(S.items)){
   if(t.cat===1&&t.tired){const before=dawnPrint(t);delete t.tired;fx.push([before,dawnPrint(t),t.id]);continue}
-  if(t.cat!==7||(!season&&memoryLong(t)))continue
-  if(job?.kind==='read'&&job.memory===t.id){job.faded=true;continue}
-  if(job?.kind==='practice'&&job.ids.includes(t.id)){job.faded??=[];if(!job.faded.includes(t.id))job.faded.push(t.id);continue}
-  fx.push([dawnPrint(t),null]);delete S.items[t.id];lost++
+  const guest=t.cat===0&&t.person
+  if(!guest&&(t.cat!==7||(!season&&memoryLong(t))))continue
+  if(job&&(job.memory===t.id||job.ids?.includes(t.id)||job.reserved?.includes(t.id))){
+   job.deferred??=[]
+   if(!job.deferred.includes(t.id))job.deferred.push(t.id)
+   continue
+  }
+  expireCard(t,fx)
+  if(!guest)lost++
  }
  if(fx.length||expired){
   ash.push(...fx)
-  if(mouse?.type==='item'&&!fetchItem(mouse.id))release({type:'pointercancel',pointerId:mouse.p})
-  drawDock()
-  if(!active)noteInfo(null)
+  redrawExpired()
  }
  storyDay(dayNo)
  refreshTable()
@@ -104,10 +137,7 @@ function cancelHallJob(job){
    S.items[item.id]=item
   }
  }
- if(job.kind==='read'&&job.faded)delete S.items[job.memory]
- if(job.kind==='practice')for(const id of job.faded||[])delete S.items[id]
  paint()
- refreshTable()
 }
 function runHallJob(job){
  if(hallClock.busy()){hallClock.notify('请先完成手头的事。');return false}
@@ -127,6 +157,7 @@ function completeHallJob(job){
   }
   case 'look':
   case 'read':
+   if(!has(job.room)||job.memory&&!fetchItem(job.memory))return '书物有变，已中止研读。'
    if(job.memory)delete S.items[job.memory]
    return finishStudy(job.room,job.kind==='look')
   case 'learn':return finishLearning(job)
@@ -166,13 +197,20 @@ function installHallTime(){
    closeSheet();S=s;S.time=clock;loadSkills();current=S.current;style=S.style;storyDay(townState().day)
    paintTheme();paint();at(has(current)?current:0)
   },
-  dawn:gameDawn,finish:job=>{
+  dawn:gameDawn,finish:(job,ash)=>{
    const result=completeHallJob(job)
+   settleDeferred(job,ash)
    refreshTable()
    return result
-  },cancel:cancelHallJob,
+  },cancel:job=>{
+   const ash=[]
+   cancelHallJob(job)
+   settleDeferred(job,ash)
+   refreshTable()
+   SeasonClock.sunriseFx(ash)
+  },
   fatigue:()=>owned().filter(t=>t.cat===1&&t.tired).map(t=>t.name),
-  memories:()=>owned().filter(t=>t.cat===7).map(t=>({name:t.name,long:memoryLong(t)}))
+  memories:()=>owned().filter(t=>t.cat===7&&!hallClock?.c.job?.deferred?.includes(t.id)).map(t=>({name:t.name,long:memoryLong(t)}))
  })
  S.time=c.c
  return c

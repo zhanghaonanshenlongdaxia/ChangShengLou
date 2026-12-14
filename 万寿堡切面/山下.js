@@ -17,7 +17,25 @@ function tradeItem(t){
 function townState(){
  S.town??={cash:18,day:1,reported:0,met:[],finds:[],tales:[]}
  if(!Number.isFinite(S.town.cash))S.town.cash=18
+ S.town.cooperation??={}
  return S.town
+}
+const inviteFee=3,friendAt=3
+function collaborations(i){return townState().cooperation[i]||0}
+function familiar(i){return collaborations(i)>=friendAt}
+function friendship(i){
+ return familiar(i)?'熟识 · 合作 '+collaborations(i)+' 次':'合作 '+collaborations(i)+' / '+friendAt
+}
+function helpedBy(t){
+ if(t?.cat!==0||!t.person||!S.players.includes(t.person))return ''
+ const i=t.person,n=collaborations(i)+1
+ townState().cooperation[i]=n
+ return n===friendAt?'　与'+t.name+'熟识了，往后可用属性牌相邀。':''
+}
+function updateLocals(){
+ for(const el of document.querySelectorAll('#county [data-local]')){
+  el.hidden=S.players.includes(+el.dataset.local)
+ }
 }
 function townHouse(k,w,h){
  let body='',lightwall=['#dbd0aa','#9fa697','#e2d9be','#b76a4c'][k],wood=k===3?'#6a392e':'#354c4b'
@@ -88,9 +106,11 @@ function landscapeControls(){
  s+=wilds.map(([a,b,x,y],i)=>box(x,y,a,'wild','trail('+i+')')).join('')
  s+=box(-2380,2600,'乌溪镇','halo','goOut("town")')+box(12980,3130,'松岭与白石滩','halo','goOut("wild")')+box(5060,2370,'万寿堡','halo','panorama()')
  $('county').innerHTML=s
+ document.querySelectorAll('#county .local').forEach((el,j)=>el.dataset.local=village[j][2])
  trailBadges()
 }
 function trailBadges(){
+ updateLocals()
  const v=townState()
  document.querySelectorAll('#county .site.wild').forEach((el,i)=>{
   const count=v.finds.filter(t=>t.i===i).length
@@ -103,16 +123,20 @@ function goOut(where){
  let [x,y,w,h]=where==='county'?[5000,2460,22300,5350]:where==='town'?[-2310,2760,5750,3700]:[12700,2980,6570,4410]
  center(x,y,Math.min((innerWidth-24)/w,(freeH()-72)/h))
 }
-function talk(j){
- let [house,name,i,,,,,line]=village[j],v=townState()
+function talk(j,letter=false){
+ const [,name,i]=village[j],v=townState()
+ if(letter&&(!roomReady(1)||!atWork(1)))return
  if(away(fetchItem('p'+i)))return hallClock.notify(name+'随队外出，归来后再聊。')
+ if(S.players.includes(i))return hallClock.notify(name+'已受邀。')
  if(!v.met.includes(i)){v.met.push(i);save()}
- active={kind:'talk',id:j,slots:['问物'],put:[null]}
+ active={kind:'talk',id:j,letter,slots:['问物','属性'],put:[null,null]}
  talkPanel()
 }
 function shop(j){
+ active={kind:'shop',id:j,put:[]}
  let [name,person,i,,,,,,goods]=village[j],v=townState()
- let h=heading(name,'第 '+v.day+' 天　·　随身 '+v.cash+' 元',goods?'器物':'人物')+cmd('找'+person+'说话','talk('+j+')')
+ const gone=S.players.includes(i)
+ let h=heading(name,'第 '+v.day+' 天　·　随身 '+v.cash+' 元',goods?'器物':'人物')+cmd(gone?person+'已受邀':'找'+person+'说话','talk('+j+')','',gone)
  if(goods){
  h+='<h3>货架</h3><div class="loose">'+goods.map(([n,c],k)=>`<button class="merch" onclick="buy(${j},${k})" ${v.cash<c?'disabled':''}>${art({cat:5,name:n})}<small>${n}　${c}元<br>${workshops[STALL].recipes.find(item=>item.name===n&&item.food)?'饮食':SeasonClock.type(n)}</small></button>`).join('')+'</div>'
  h+='<h3>卖掉随身的一件</h3>'
@@ -222,6 +246,7 @@ function updateTrail(job){
 }
 function finishTrip(job){
  const v=townState(),{site:i,value,day}=job,loot=wilds[i][5]
+ const greeting=helpedBy(fetchItem(job.reserved[0]))
  const got=[loot[(day+i)%2],loot[(day+i+1)%2]]
  if(value>=6)got.push(loot[2])
  if(i===1)got.push('青石')
@@ -229,7 +254,7 @@ function finishTrip(job){
  for(const name of got)v.finds.push({name,i,serial:++v.findSerial})
  updateTrail(job);drawDock();trailBadges();hiss(i===1?1500:700,.54,.24)
  if(focusMode==='wild'&&veil.hidden&&!mouse&&!pinnedId&&$('cs-cover').hidden&&!document.body.classList.contains('skyopen'))trail(i)
- return wilds[i][0]+' · 搜寻归来，'+got.length+' 件物品待拾取'
+ return wilds[i][0]+' · 搜寻归来，'+got.length+' 件物品待拾取'+greeting
 }
 function pick(i,id){
  let v=townState(),got=v.finds.filter(t=>t.i===i&&(id===undefined||id===t.serial))

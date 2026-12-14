@@ -1024,12 +1024,13 @@ function wisdomTree(host,done,initial,notify){
      const job=c.job;c.job=null;stamp=''
      finished=true
      if(panel==='task')close()
-     const result=host.finish(job)
+     const result=host.finish(job,ash)
      if(result)notify(result)
      alarm();persist()
     }
    }
-   if(days){sunriseFx(ash);persist();notify((seasonChanged?'已入'+seasons[c.season]+' · ':'')+'第 '+(atDay()+1)+' 天，卯时已至'+(lost?' · '+lost+' 段回忆淡去':''))}
+   if(ash.length)sunriseFx(ash)
+   if(days){persist();notify((seasonChanged?'已入'+seasons[c.season]+' · ':'')+'第 '+(atDay()+1)+' 天，卯时已至'+(lost?' · '+lost+' 段回忆淡去':''))}
    if(host.livePanels&&(days||finished)){
     if(panel==='calendar')calendar()
     if(panel==='settings'&&days)settings()

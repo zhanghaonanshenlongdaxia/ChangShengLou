@@ -93,6 +93,7 @@ header{padding:9px 15px;background:linear-gradient(#1b32333a,transparent)}
 body[data-focus=county] #camera[data-country-zoom=far] .halo{display:block;font-size:252px;border-width:19px;border-radius:30px;padding:12px 120px}
 body[data-focus=county] #camera[data-level=far] .knob{display:none}
 body[data-focus=town] .local,body[data-focus=town] .shop,body[data-focus=wild] .wild,#camera:not([data-country-zoom=far]) .site:not(.halo){display:block}
+#county .site.local[hidden]{display:none}
 .site.wild{font-size:89px;padding:20px 67px}
 #sheet .merch{display:grid;place-items:center;min-width:92px}#sheet .merch svg{height:61px;width:62px}
 @media(max-width:1340px){#nav button{padding:3px 6px;font-size:14px}.left span{display:none}}
