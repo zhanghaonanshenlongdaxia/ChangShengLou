@@ -53,6 +53,7 @@ async function hall(p, { click, go, ev }) {
     goOut('town')
     visitStall()
     place('seed0')
+    place('p0')
     resolveTable()
   })
   assert(await ev(() => hallClock.c.job.kind === 'work' && !fetchItem('seed0') && !workRecipe(23, 0)))
@@ -64,6 +65,7 @@ async function hall(p, { click, go, ev }) {
     hallClock.c.t = 0.08
     visitStall()
     place('seed0')
+    place('p0')
     resolveTable()
     hallClock.advance(16)
     save()
@@ -77,16 +79,17 @@ async function hall(p, { click, go, ev }) {
     study(0, true)
     hallClock.advance(180)
     add(7, '松脂香', { attr: '巧' })
+    add(7, '镜中昨日', {score:'影2识1',long:true})
     tab('回忆')
     hallClock.advance(hallClock.remain(false))
   })
-  assert.equal(await p.locator('.dawn-place').count(), 2)
-  assert(await ev(() => !S.items.a0.tired && owned().some((t) => t.name === '窗影')))
+  assert.equal(await p.locator('.dawn-place').count(), 3)
+  assert(await ev(() => !S.items.a0.tired && !hasMemory('窗影') && hasMemory('镜中昨日')))
   await ev(() => {
-    const memory = owned().find((t) => t.name === '窗影').id
-    if (!coverBranch('s0','识1') || !S.covered.s0 || !fetchItem(memory)) throw Error('未正确扣牌')
-    if (revealBranch('s0','识2') || !revealBranch('s0','识1')) throw Error('揭牌位置不正确')
-    if (coverBranch('s0','识2') || revealBranch('s0','识1') || !fetchItem(memory)) throw Error('重复落印或消耗了回忆')
+    const memory = owned().find((t) => t.name === '镜中昨日').id
+    if (!coverBranch('s0','巧火1') || !S.covered.s0 || !fetchItem(memory)) throw Error('未正确扣牌')
+    if (revealBranch('s0','巧火2') || !revealBranch('s0','巧火1')) throw Error('揭牌位置不正确')
+    if (coverBranch('s0','巧火2') || revealBranch('s0','巧火1') || !fetchItem(memory)) throw Error('重复落印或消耗了回忆')
   })
   assert(
     await ev(
@@ -101,24 +104,28 @@ async function hall(p, { click, go, ev }) {
     hallClock.advance(hallClock.remain(true))
   })
   assert(await ev(() => !owned().some((t) => t.cat === 7)))
-  await p.addInitScript(() => {
-    const k = 'wanshou-courtyard-04'
-    let old = JSON.parse(localStorage.getItem(k) || 'null')
-    if (old?.town) {
-      delete old.time
-      delete old.seats
-      old.items.s0.name = '清点'
-      old.town.day = 17
-      localStorage.setItem(k, JSON.stringify(old))
-    }
+  await ev(()=>{
+    const old=worldSnapshot()
+    delete old.version;delete old.time;delete old.seats
+    old.items.s0.name='清点'
+    old.town.day=17
+    localStorage.setItem(oldStore('keeper'),JSON.stringify(old))
+    localStorage.removeItem(STORE)
+    copyOldSave('keeper')
+    // 换页时仍在运行的本局会再存一次。下次装载前才挂入刚转换的快照。
+    sessionStorage.setItem('test-old',localStorage.getItem(STORE))
+  })
+  await p.addInitScript(()=>{
+    const raw=sessionStorage.getItem('test-old')
+    if(raw){localStorage.setItem('wanshou-courtyard-16',raw);sessionStorage.removeItem('test-old')}
   })
   await p.reload()
   assert(await ev(() => S.town.day === 17 && S.time.t >= 1440 * 16 && S.spent.s0 === '巧'))
   await click('#cs-wisdom')
-  assert.equal(await p.locator('[data-tree]').count(), 25)
-  await click('[data-tree="识1"]')
+  assert.equal(await p.locator('[data-tree]').count(), 16)
+  await click('[data-tree="巧火1"]')
   assert((await p.locator('#sky-hint h3').innerText()).includes('盘点法'))
-  assert.equal(await p.locator('[data-tree="识1"] .face-up').count(),1)
+  assert.equal(await p.locator('[data-tree="巧火1"] .face-up').count(),1)
   assert.equal(await p.locator('#sky-hint [data-branch]').count(), 0)
   await click('[data-zoom="in"]')
   const pos = () => p.getAttribute('#sky-motion', 'transform'),
@@ -144,6 +151,8 @@ async function tavern(p, { click, ev }) {
   })
   await click('.slot[data-slot="1"]')
   await click('#dock [data-id="a0"]')
+  assert(await ev(()=>!active.put[1]))
+  await p.dragAndDrop('#dock [data-id="a0"]','#sheet [data-slot="1"]')
   await click('#sheet footer button.yes')
   assert(await ev(() => hallClock.c.job?.helper === 'a0' && !S.items.a0.tired))
   await ev(() => hallClock.advance(210))
@@ -152,7 +161,7 @@ async function tavern(p, { click, ev }) {
   const cash = await ev(() => townState().cash)
   await ev(() => goOut('town'))
   await click('.site.wine')
-  await click('.paper-tools .thing')
+  await p.dragAndDrop('.paper-tools .thing','#sheet [data-slot="0"]')
   await click('#sheet footer button.yes')
   assert.equal(await ev(() => townState().cash), cash - 3)
   await ev(() => hallClock.advance(59))
@@ -275,7 +284,10 @@ async function rest(p, { click }) {
 async function curriculum(p, { click, ev }) {
   await click('#cs-pause')
   const result = await ev(() => {
-    // 先验证书卷门槛，再用测试进度遍历所有书目的发放和领会。
+    // 全目录覆盖直接结算，首尾用带时钟的学习任务。另在十六相试玩.cjs 验证同一次开局的整树用量。
+    const render=[paint,tab,tone,hiss]
+    paint=tab=tone=hiss=()=>{}
+    S.seals=[0,1,2]
     S.open = rooms.map((r) => r.id)
     study(24)
     if (hallClock.busy()) throw Error('绕过读书门槛')
@@ -285,19 +297,21 @@ async function curriculum(p, { click, ev }) {
     for (const i of ids) {
       const n = count(8),
         q = bookPlan(i)
-      if (q.rank > 4 || q.rank < 1 || q.pages.some((p) => rooms[p.lesson].attr !== rooms[i].attr))
+      if (q.rank > 8 || q.rank < 1 || q.pages.length>4 || q.pages.some(p=>![...rooms[p.lesson].pair].some(a=>rooms[i].pair.includes(a))))
         throw Error('奖励配置错误 ' + i)
       finishStudy(i, false)
-      if (count(8) - n !== q.rank) throw Error('心得数错误 ' + i)
+      if (count(8) - n !== q.pages.length) throw Error('心得数错误 ' + i)
       finishStudy(i, false)
-      if (count(8) - n !== q.rank || owned().filter((t) => t.book === i).length !== 1)
+      if (count(8) - n !== q.pages.length || owned().filter((t) => t.book === i).length !== 1)
         throw Error('重读错误 ' + i)
       plan.push(q.rank)
     }
     for (const i of ids.slice(1)) {
       const page = owned().find((t) => t.cat === 8 && t.lesson === i)
-      if (!learnNote(page.id)) throw Error('未能领会 ' + i)
-      hallClock.advance(180)
+      if(i===1||i===160){
+        if(!learnNote(page.id))throw Error('未能领会 '+i)
+        hallClock.advance(PLAN.learn)
+      }else finishLearning({page:page.id,lesson:i})
     }
     const extra = owned().find((t) => t.cat === 8)
     if (learnNote(extra.id)) throw Error('重复领会')
@@ -306,23 +320,20 @@ async function curriculum(p, { click, ev }) {
     if (a.length >= 2 && canPractice(S.items.s0, a.map((v) => v.id).slice(0, 2), 1))
       throw Error('重复心得通过')
     if (
-      !SeasonClock.seatError(hallTree(), 's0', '巧1') ||
-      !SeasonClock.seatError(hallTree(), 's0', '识2')
+      !SeasonClock.seatError(hallTree(), 's0', '听脉1') ||
+      !SeasonClock.seatError(hallTree(), 's0', '识名2')
     )
       throw Error('空位绕过相性或等级判断')
-    if (SeasonClock.seatError(hallTree(), 's0', '识1')) throw Error('拒收合法技艺')
+    if (SeasonClock.seatError(hallTree(), 's0', '识名1')) throw Error('拒收合法技艺')
     // 扣除学艺所需的首份心得后，每系仍应有足够的固定心得到达各空位的最低等级。
     for (const attr of attrs) {
-      const seats = SeasonClock.treeSeats.filter((s) => s.line === attr)
-      const skills = owned().filter((t) => t.cat === 2 && t.attr === attr)
-      if (skills.length !== seats.length) throw Error(attr + '系空位与技艺数不符')
-      const available = owned().filter((t) => validNote(t) && t.attr === attr).length
-      let required = 0
-      for (const seat of seats)
-        for (let lv = 1; lv < seat.need; lv++)
-          required += levelNeeds(lv).filter((kind) => kind === '心得').length
-      if (available < required) throw Error(attr + '系心得不足')
+      const seats = SeasonClock.treeSeats.filter((s) => s.line.includes(attr))
+      const skills = owned().filter((t) => t.cat === 2 && basePower(t,attr))
+      if (seats.length!==8||skills.length<8) throw Error(attr + '系空位与技艺数不足')
+      const available=owned().filter(t=>validNote(t)&&basePower(t,attr)).length
+      if(available<levelNeeds(7).filter(k=>k==='心得').length)throw Error(attr+'系心得不足')
     }
+    ;[paint,tab,tone,hiss]=render
     for (const r of rooms) {
       const parts = SeasonClock.nameBreak(r.skill)
       if (r.skill.length < 2 || parts.join('') !== r.skill || parts.some((line) => line.length > 4))
@@ -338,14 +349,13 @@ async function curriculum(p, { click, ev }) {
     if (count(8) !== total) throw Error('心得消失')
     return { skills: count(2), unique: unique.size, plan, total }
   })
-  console.log(result)
-  assert.equal(result.unique, 25)
-  assert.equal(result.skills, 25)
+  assert.equal(result.unique, 161)
+  assert.equal(result.skills, 161)
   await ev(() => {
     at(0)
     tab('技艺')
     const cards = document.querySelectorAll('#dock .tray[data-i="1"] .thing')
-    if (cards.length !== 25) throw Error('技艺抽屉缺牌')
+    if (cards.length !== 161) throw Error('技艺抽屉缺牌')
     for (const card of cards) {
       const box = card.getBoundingClientRect()
       const art = card.querySelector('svg').getBoundingClientRect()
@@ -363,14 +373,18 @@ async function curriculum(p, { click, ev }) {
   })
 
   await ev(() => {
-    for (const i of [0, 1, 4, 9, 14, 18, 24]) finishStudy(i, false)
+    hallClock.c.t=Math.ceil(hallClock.c.t/1440)*1440
+    for(const i of [0,1,4,9,14,18,24,byCode.B02.id,byCode.B09.id,byCode.B10.id,byCode.B12.id,byCode.C03.id,byCode.C06.id])finishStudy(i,false)
     openPractice('s0')
   })
   const levels = await ev(() => {
     const final = []
     for (let i = 1; i <= 3; i++) {
       const t = fetchItem('s0')
-      if (i >= 2) openPractice(t.id)
+      if (i >= 2) {
+        for(const code of ['B01','B02','B05'])finishStudy(byCode[code].id,false)
+        openPractice(t.id)
+      }
       for (const [j, label] of active.slots.entries()) {
         const m = owned().find(
           (v) =>
@@ -395,31 +409,33 @@ async function curriculum(p, { click, ev }) {
     tab('技艺')
     hallClock.wisdom('s0')
   })
-  await click('[data-tree="识7"]')
+  await click('[data-tree="识名4"]')
   assert.equal(await p.locator('#sky-flip').count(),0)
-  await p.dragAndDrop('#dock [data-id="s0"]','[data-tree="识7"]')
+  await p.dragAndDrop('#dock [data-id="s0"]','[data-tree="识名4"]')
   await click('#sky-flip')
-  await click('[data-tree="识7"]')
-  assert(await ev(() => S.seats.s0 === '识7' && S.items.s0.lv === 4))
+  await click('[data-tree="识名4"]')
+  assert(await ev(() => S.seats.s0 === '识名4' && S.items.s0.lv === 4))
   await p.reload()
-  assert(await ev(() => S.seats.s0 === '识7' && S.items.s0.lv === 4))
+  assert(await ev(() => S.seats.s0 === '识名4' && S.items.s0.lv === 4))
   console.log('all levels + save OK')
 }
 
 async function advanced(p, { click, ev }) {
   await click('#cs-pause')
   await ev(() => {
-    S.open.push(24, 5, 20, 23)
+    S.open.push(byCode.F02.id, 5, 20, 23)
     paint()
-    at(24)
-    inspect('b24')
+    at(byCode.F02.id)
+    inspect('b'+byCode.F02.id)
   })
   assert(await p.locator('#sheet footer button.yes').isDisabled())
   await click('.slot[data-slot="1"]')
   await click('#dock [data-id="a0"]')
+  assert(await ev(()=>!active.put[1]))
+  await p.dragAndDrop('#dock [data-id="a0"]','#sheet [data-slot="1"]')
   assert(await p.locator('#sheet footer button.yes').isDisabled())
   await click('.slot[data-slot="2"]')
-  await click('#dock [data-id="s0"]')
+  await p.dragAndDrop('#dock [data-id="s0"]','#sheet [data-slot="2"]')
   await p.mouse.move(800, 650)
   await p.waitForTimeout(800)
   await click('#sheet footer button.yes')
@@ -428,45 +444,48 @@ async function advanced(p, { click, ev }) {
     await ev(
       () =>
         owned().filter((t) => t.cat === 8).length === 4 &&
-        owned().some((v) => v.book === 24 && v.points === 3 && memoryLong(v)),
+        owned().some((v) => v.book === byCode.F02.id && v.points === 3 && memoryLong(v)),
     ),
   )
   await click('#dock .tray[data-i="1"] .thing')
   await click('#sheetNote .note-actions button.yes')
   await ev(() => hallClock.advance(180))
-  assert(await ev(() => S.items.s24.lv === 1))
+  assert(await ev(() => S.items['s'+byCode.F02.id].lv === 1))
   await ev(() => {
-    study(24)
+    study(byCode.F02.id)
     hallClock.advance(120)
   })
   assert(
     await ev(
       () =>
         owned().filter((t) => t.cat === 8).length === 3 &&
-        owned().filter((v) => v.book === 24).length === 1,
+        owned().filter((v) => v.book === byCode.F02.id).length === 1,
     ),
   )
   await ev(() => {
+    S.items.cook=indexCard({id:'cook',cat:1,name:'相安',attr:'和'})
+    S.items.music=indexCard({id:'music',cat:1,name:'辨音',attr:'听'})
     at(5)
     hallClock.advance(hallClock.remain(false))
     tab('属性')
   })
 
   await click('#r5 [data-muse="5"]')
-  await click('#dock [data-id="a0"]')
+  assert(await ev(()=>slotFor(S.items.a0)===-1))
+  await p.dragAndDrop('#dock [data-id="cook"]','#sheet [data-slot="0"]')
   await click('#sheet footer button.yes')
   await ev(() => hallClock.advance(120))
-  assert(await ev(() => S.items.a0.tired && owned().some((v) => v.name === '灶膛余红')))
+  assert(await ev(() => S.items.cook.tired && owned().some((v) => v.name === '碗口两短一长')))
   await ev(() => {
     at(20)
     hallClock.advance(hallClock.remain(false))
     tab('属性')
   })
   await click('#r20 [data-muse="20"]')
-  await click('#dock [data-id="a0"]')
+  await p.dragAndDrop('#dock [data-id="music"]','#sheet [data-slot="0"]')
   await click('#sheet footer button.yes')
   await ev(() => hallClock.advance(120))
-  assert(await ev(() => S.items.a0.tired && owned().some((v) => v.name === '空台回鼓')))
+  assert(await ev(() => S.items.music.tired && owned().some((v) => v.name === '帘后叫好')))
   console.log('read 4, learn, reread, stove and drum OK')
 }
 
@@ -476,13 +495,14 @@ async function tea(p, { click, ev }) {
   await ev(() => {
     goOut('town')
     shop(0)
-    buy(0, 5)
+    buy(0,village[0][8].findIndex(x=>x[0]==='茶饼'))
     closeSheet()
     visitStall()
   })
 
   await p.getByText('沏一壶', { exact: true }).click()
-  await click('#sheet [data-id="u1"]')
+  await p.dragAndDrop('#sheet [data-id="u1"]','#sheet [data-slot="0"]')
+  await p.dragAndDrop('#sheet [data-id="p0"]','#sheet [data-slot="1"]')
   await click('#sheet footer button.yes')
   assert(await ev(() => hallClock.c.job?.kind === 'tea' && !fetchItem('kettle') && !fetchItem('u1')))
   await click('#cs-job')
@@ -490,7 +510,7 @@ async function tea(p, { click, ev }) {
 
   await ev(() => {
     teaPanel(-1, fetchItem('u1'))
-    startTea()
+    place('p0');startTea()
     hallClock.advance(120)
   })
   assert(await ev(() => fetchItem('kettle').brew.remaining === 3))
@@ -523,14 +543,14 @@ async function tea(p, { click, ev }) {
     hallClock.advance(120)
     observe('seed8')
     hallClock.advance(120)
-    observe('food')
+    observe('lunch')
     hallClock.advance(60)
   })
   assert(
-    await ev(() => fetchItem('seed4') && fetchItem('pen') && !fetchItem('seed8') && !fetchItem('food')),
+    await ev(() => fetchItem('seed4') && fetchItem('pen') && !fetchItem('seed8') && !fetchItem('lunch')),
   )
   await click('#r0 [data-muse="0"]')
-  await click('#dock [data-id="a0"]')
+  await p.dragAndDrop('#dock [data-id="a0"]','#sheet [data-slot="0"]')
   await click('#sheet footer button.yes')
   assert(await ev(() => hallClock.c.job.kind === 'muse' && !S.items.a0.tired))
   await ev(() => hallClock.advance(120))
@@ -578,22 +598,22 @@ async function illustrations(p, { go, ev }) {
       count[t.cat]++
       let mark
       if (t.cat === 0) mark = face(t.person)
-      else if (t.cat === 3) mark = cardPrint.covers[t.name]
+      else if (t.cat === 3) mark = cardPrint.covers[t.name]||group(0,0,.75,itemPicture({name:rooms[t.source].artifact,cat:4,source:t.source}))
       else if ([4, 5, 6].includes(t.cat)) {
         mark = itemPicture(t)
         if (mark === object('未收录')) throw Error('使用默认物件图 ' + t.name)
-      } else mark = cardPrint.sets[t.cat]?.[t.name]
+      } else mark = cardPrint.sets[t.cat]?.[t.name]||carver.card(t)||cardPrint.sets[1][t.attr]
       if (!mark || !art(t, true).includes(mark)) throw Error('没有显示专属图案 ' + t.name)
-      const shape = mark.replace(/(stroke|fill)="[^"]*"/g, '')
+      const shape = mark.replace(/<text.*?<\/text>/g,'').replace(/(stroke|fill)="[^"]*"/g, '').replace(/#[\da-f]{6}/ig,'')
       if (seen.has(shape)) throw Error('主图重复 ' + t.name + ' / ' + seen.get(shape))
       seen.set(shape, t.name)
     }
     return count
   })
-  assert.deepEqual(index, [5, 4, 25, 25, 40, 15, 6, 89, 46])
+  assert.deepEqual(index, [13, 16, 161, 161, 777, 353, 35, 658, 318])
   for (const [i, n] of index.entries()) {
     await p.locator('nav button[value="' + i + '"]').click()
-    assert.equal(await p.locator('#gallery figure svg').count(), n)
+    assert.equal(await p.locator('#gallery figure>svg').count(), n)
   }
   await p.getByRole('searchbox').fill('听雨轩')
   assert(await p.locator('#gallery').innerText().then((s) => s.includes('听雨辨律法')))
@@ -675,11 +695,14 @@ async function memoryAndTree(p, { click, ev }) {
   await ev(() => { at(0); finishStudy(0, false); tab('回忆') })
   const mem = '#dock [data-family="一日"]'
   const actor = '#dock [data-id="p0"]'
-  assert((await p.locator(mem).textContent()).includes('识 1'))
+  const mark=p.locator(mem+' [data-aspect="识"]')
+  assert.equal(await mark.getAttribute('aria-label'),'识 1')
+  assert.equal((await mark.textContent()).trim(),'')
+  assert(await ev(()=>noteFor(owned().find(t=>t.name==='清册背面')).marks.includes('识 1')))
   await p.dragAndDrop(mem, actor)
   assert(await ev(() => !hasMemory('清册背面') && scorePerson(S.items.p0,'识') === 3))
   await ev(() => { finishStudy(0, true); tab('回忆') })
-  const long = '#dock [data-family="一季"]'
+  const long = '#dock [data-family="一日"]'
   await p.dragAndDrop(long, actor)
   assert(await ev(() => hasMemory('窗影') && scorePerson(S.items.p0,'识') === 3))
   await p.dragAndDrop(long, '#r0 [data-id="pen"]')
@@ -716,13 +739,13 @@ async function memoryAndTree(p, { click, ev }) {
   await ev(() => { closeSheet(); finishStudy(0,false); tab('回忆') })
   await click('#cs-wisdom')
   await p.waitForSelector('.tree-ink',{state:'detached'})
-  assert.equal(await p.locator('.sky-node.vacant').count(),25)
-  const skill = '#dock [data-id="s0"]', slot = '[data-tree="识1"]'
-  await p.hover('[data-tree="识2"]')
+  assert.equal(await p.locator('.sky-node.vacant').count(),16)
+  const skill = '#dock [data-id="s0"]', slot = '[data-tree="识名1"]'
+  await p.hover('[data-tree="识名2"]')
   assert.equal(await p.locator(skill+'.fits-here').count(),0)
   await p.hover(slot)
   assert.equal(await p.locator(skill+'.fits-here').count(),1)
-  await p.dragAndDrop(skill,'[data-tree="巧1"]')
+  await p.dragAndDrop(skill,'[data-tree="影梦1"]')
   assert.equal(await p.locator('.staged').count(),0)
   await p.dragAndDrop(skill,slot)
   assert.equal(await p.locator(slot+' .staged').count(),1)
@@ -731,12 +754,12 @@ async function memoryAndTree(p, { click, ev }) {
   assert(await ev(()=>S.covered.s0 && !hallClock.busy() && owned().filter(t=>t.cat===1).length===1))
   await click(slot)
   assert.deepEqual(await ev(()=>owned().filter(t=>asMemory(t)).map(t=>t.id)),memories)
-  assert(await ev(() => S.seats.s0 === '识1' && owned().some(t => t.cat===1 && t.attr==='巧')))
+  assert(await ev(() => S.seats.s0 === '识名1' && owned().some(t => t.cat===1 && t.teacher==='s0' && t.attr==='识')))
   await p.emulateMedia({reducedMotion:'reduce'})
   await click('#sky-close')
   await click('#cs-wisdom')
   assert.equal(await p.locator('.tree-ink').count(),0)
-  assert.equal(await p.locator('.sky-node.vacant').count(),24)
+  assert.equal(await p.locator('.sky-node.vacant').count(),15)
   await p.hover(slot)
   assert.equal(await p.locator(skill+'.fits-here').count(),0)
   console.log('回忆强化、换日复原、茶盏立绘、槽位高光、智慧树拖放与落印通过')
@@ -746,6 +769,7 @@ async function wildSearch(p, { click, ev }) {
   await click('#cs-pause')
   await ev(() => {
     goOut('wild')
+    hallClock.c.t=0 // 从卯时出发，三趟共用 18 小时，再给酒馆留一小时
     townState().visits = [2] // 旧存档的每日记录不再限次
     trail(1)
     place('p0')
@@ -781,7 +805,7 @@ async function wildSearch(p, { click, ev }) {
   assert(await ev(() => !S.items.a0.tired && townState().finds.length === 2 && townState().day===1))
   await ev(() => { place('p0');place('a0');place('s0');place('pen');explore() })
   assert(await ev(() => hallClock.c.job.reserved.length===4 && !owned().includes(S.items.pen) &&
-    SeasonClock.seatError(hallTree(),'s0','识1').includes('外出')))
+    SeasonClock.seatError(hallTree(),'s0','识名1').includes('手头')))
   await ev(() => { at(0); table(1,true) })
   assert(await ev(() => ['p0','s0','a0','pen'].every(id=>slotFor(S.items[id])===-1)))
   await click('#cs-job')
@@ -825,9 +849,9 @@ async function liveClock(p, { click, ev }) {
   await click('#dock [data-id="a0"]')
   await p.mouse.move(50,80)
   await p.waitForTimeout(850)
-  assert.equal(await p.textContent('#sheetNote h3'),'识')
+  assert.equal(await p.textContent('#sheetNote h3'),'过目')
   assert((await now())>before)
-  await ev(()=>{ closeSheet(); goOut('town'); visitStall(); place('seed0') })
+  await ev(()=>{ closeSheet(); goOut('town'); visitStall(); place('seed0'); place('p0') })
   const waitForTick=async()=>{
     const start=await now()
     await p.waitForFunction(t=>hallClock.c.t>t,start)
@@ -836,10 +860,11 @@ async function liveClock(p, { click, ev }) {
   await click('#sheet footer button.yes')
   assert.equal(await ev(()=>hallClock.c.job.minutes),180)
   await ev(()=>{ at(0); table(1,true); place('p0') })
+  assert(await ev(()=>!active.put[0]&&away(S.items.p0)))
   await waitForTick()
   await ev(()=>{ hallClock.rate(0); hallClock.advance(hallClock.c.job.end-hallClock.c.t) })
-  assert(await ev(()=>!veil.hidden && active.kind==='door' && active.put[0]==='p0' &&
-    owned().some(t=>t.name==='白粥') && sheetNote.querySelector('h3').textContent==='看守人'))
+  assert(await ev(()=>!veil.hidden && active.kind==='door' && !active.put[0] && slotFor(S.items.p0)===0 &&
+    owned().some(t=>t.name==='白粥')))
   await ev(()=>{ closeSheet(); hallClock.rate(4) })
   for(const [selector, back] of [['#cs-menu','#cs-x'],['#cs-dial','#cs-x'],['#cs-wisdom','#sky-close']]){
     await click(selector)
@@ -866,7 +891,7 @@ async function liveClock(p, { click, ev }) {
   assert.deepEqual(await ev(()=>window.recorded),['arrival','later'])
   assert.match(await p.innerText('#cs-body'),/试访/)
   await p.reload()
-  assert.equal(await ev(()=>S.journal.length),2)
+  assert.deepEqual(await ev(()=>S.journal.map(note=>note.id)),['arrival','bus-third-day','later'])
   console.log('点牌说明、窄屏、开窗计时、手动暂停、跨日清槽和按天触发来客通过')
 }
 
@@ -902,7 +927,7 @@ async function treeTurns(p, {click,ev}) {
   await click('#cs-pause')
   const time=await ev(()=>hallClock.c.t)
   await p.setViewportSize({width:1066,height:745})
-  const slot='[data-tree="识1"]', skill='#dock [data-id="s0"]'
+  const slot='[data-tree="识名1"]', skill='#dock [data-id="s0"]'
   const waitForTree=async()=>p.waitForSelector('.tree-ink',{state:'detached'})
   await click('#cs-wisdom')
   await p.waitForSelector('#longSky .tree-ink')
@@ -919,10 +944,10 @@ async function treeTurns(p, {click,ev}) {
   await click(skill)
   await click(slot)
   assert.equal(await p.locator('.staged,#sky-flip').count(),0)
-  await click('[data-tree="识2"]')
+  await click('[data-tree="识名2"]')
   assert.equal(await p.locator('#dock .fits-here').count(),0)
   assert(await ev(()=>!S.seats.s0&&!S.spent.s0&&!S.covered.s0))
-  await p.dragAndDrop(skill,'[data-tree="识2"]')
+  await p.dragAndDrop(skill,'[data-tree="识名2"]')
   assert.equal(await p.locator('#sky-flip').count(),0)
   await p.dragAndDrop(skill,slot)
   const aligned=async()=>{
@@ -948,10 +973,10 @@ async function treeTurns(p, {click,ev}) {
   await waitForTree()
   await click(slot)
   assert.equal(await p.locator(slot+' .face-up').count(),1)
-  assert.match(await p.innerText('#sky-hint h2'),/属性 · 巧/)
+  assert.match(await p.innerText('#sky-hint h2'),/过目/)
   assert.equal(await p.locator('#dock .tray[data-i="0"] .thing').count(),2)
   await click(slot)
-  await p.dragAndDrop(skill,'[data-tree="识2"]')
+  await p.dragAndDrop(skill,'[data-tree="识名2"]')
   assert(await ev(()=>!S.covered.s0 && !hallClock.busy() && owned().filter(t=>t.cat===1).length===2 &&
     owned().filter(t=>t.id==='s0').length===1))
   assert.equal(await ev(()=>hallClock.c.t),time)
@@ -969,11 +994,14 @@ async function treeTurns(p, {click,ev}) {
     const r=rooms[1]
     S.items.s1={id:'s1',name:r.skill,cat:2,attr:r.attr,lv:2}
     hallClock.begin({kind:'branch',seat:'识2',skill:'s1',attr:'和',memory,minutes:360})
-    save()
+    const old=worldSnapshot()
+    delete old.version
+    old.seats.s0='识1'
+    S=hydrate(convertWorld(old,'keeper'));Object.assign(hallClock.c,S.time);save()
   })
   await p.reload()
   assert(await ev(()=>!hallClock.busy() && S.covered.s1 && hasMemory('窗影') &&
-    revealBranch('s1','识2') && owned().some(t=>t.cat===1 && t.attr==='和')))
+    revealBranch('s1','和香2') && owned().some(t=>t.cat===1 && t.attr==='和')))
   console.log('点槽与点牌只高亮、拖放后翻牌、槽下定位、扣牌读档、单次领奖、返回技艺、旧落印迁移和双向溶解通过')
 }
 
@@ -1026,17 +1054,19 @@ async function guests(p,{click,ev}){
   await ev(()=>{townState().cash=0;goOut('town');talk(0);invite(4,'a0')})
   assert(await ev(()=>!S.items.p4&&slotFor(S.items.a0)===-1))
   await ev(()=>hallClock.advance(hallClock.remain(false)))
+  assert(await ev(()=>slotFor(S.items.a0)===-1))
+  await ev(()=>{S.items.friend=indexCard({id:'friend',name:'相安',cat:1,attr:'和'});drawDock()})
   await click('#sheet [data-slot="1"]')
-  await p.dragAndDrop('#dock [data-id="a0"]','#sheet [data-slot="1"]')
+  await p.dragAndDrop('#dock [data-id="friend"]','#sheet [data-slot="1"]')
   assert.match(await p.innerText(yes),/凭交情/)
   await click(yes)
-  assert(await ev(()=>S.items.a0.tired&&!!S.items.p4&&townState().cash===0))
+  assert(await ev(()=>S.items.friend.tired&&!S.items.a0.tired&&!!S.items.p4&&townState().cash===0))
   await ev(()=>{nextDay();at(1);hire()})
   await click('.guest:last-of-type button')
   await click('#sheet [data-slot="1"]')
-  await click('#dock [data-id="a0"]')
+  await p.dragAndDrop('#dock [data-id="friend"]','#sheet [data-slot="1"]')
   await click(yes)
-  assert(await ev(()=>S.items.a0.tired&&!!S.items.p4&&townState().cash===0))
+  assert(await ev(()=>S.items.friend.tired&&!S.items.a0.tired&&!!S.items.p4&&townState().cash===0))
   await ev(()=>{add(1,'识',{attr:'识'});hallClock.advance(hallClock.remain(false)-10)
     goOut('wild');trail(2);place('p4');place(owned().find(t=>t.cat===1&&!t.tired).id);place('s0');explore();hallClock.advance(10)})
   await click('#cs-job')
@@ -1080,7 +1110,7 @@ async function overnightCards(p,{click,ev}){
   await ev(()=>{
     hallClock.advance(hallClock.remain(true)-5)
     const id=owned().find(t=>t.name==='长存旧忆').id
-    at(0);study(0,false,null,null,id);hallClock.advance(5)
+    S.open.push(1);at(1);study(1,false,null,null,id);hallClock.advance(5)
   })
   assert(await ev(()=>hasMemory('长存旧忆')))
   await click('#cs-job')
@@ -1096,7 +1126,7 @@ async function buildings(p,{click,ev}){
     const plans=plots.flatMap(p=>p.list).concat(rooms[0])
     return {plans,sections:plans.concat(solidWalls.map(([x,y,w,h])=>({x,y,w,h})))}
   })
-  assert.equal(plans.length,153)
+  assert.equal(plans.length,161)
   for(const [j,a] of plans.entries()){
     if(a.id==null)assert(a.w>=560&&a.h>=500,a.name+' 放不下家具')
     for(const b of plans.slice(j+1)){
@@ -1123,10 +1153,10 @@ async function buildings(p,{click,ev}){
     assert.deepEqual([left,right],[west,east])
   }
   await click('#preview')
-  assert.equal(await p.locator('#world .room svg.art').count(),25)
+  assert.equal(await p.locator('#world .room svg.art').count(),161)
   await ev(()=>zoomEstate(1))
   assert.equal(await p.locator('.plot.lit').count(),12)
-  console.log('全堡 153 间无叠压，三组地上楼群层间连续，下层均托住上层，剖面与代序图通过')
+  console.log('全堡 161 间无叠压，三组地上楼群层间连续，下层均托住上层，剖面与代序图通过')
 }
 
 async function origins(p,{ev}){
@@ -1144,7 +1174,7 @@ async function origins(p,{ev}){
     assert.equal(await ev(()=>S.life),id)
     assert(await ev(()=>{
       const v=lives[S.life],i=v.room
-      if(hallClock.c.season!==2||!S.items['s'+v.skill]||S.items.a0.attr!==rooms[v.skill].attr||owned().filter(t=>t.keepsake).length!==3)return false
+      if(hallClock.c.season!==2||!S.items['s'+v.skill]||S.items.a0.attr!==v.score[0]||S.items.a0.name!==v.talent||S.items.a0.score!==v.score||owned().filter(t=>t.keepsake).length!==3)return false
       if(!tally(rooms[1],true,['p0','s0',null,'kit1']).pass)return false
       S.open.push(i)
       finishStudy(i,true)

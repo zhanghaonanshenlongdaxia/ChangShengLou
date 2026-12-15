@@ -33,26 +33,29 @@ const objectThoughts = {
   焙米茶: ['焙米焦香', '和', true, '喝掉'],
   桂花盖碗: ['桂香入喉', '和', true, '喝掉'],
 }
-function researchOf(t) {
-  if (!t || ![4, 5, 6].includes(t.cat) || t.source !== undefined) return
-  if (t.empty) return { name: t.teaMemory, attr: t.attr, consume: true, verb: '喝掉', minutes: PLAN.eat }
-  const meal = t.cat === 6,
-    drink = meal && (t.food || t.icon) !== '饭'
-  const [name, attr, consume = false, verb = '研究'] =
-    objectThoughts[t.name] ||
-    (meal
-      ? [drink ? '茶汤回甘' : '腹中暖意', '和', true, drink ? '喝掉' : '吃掉']
-      : [t.fee || t.story ? '字里行间' : '指下纹理', t.attr || '识'])
-  return { name, attr, verb, consume, minutes: meal ? PLAN.eat : PLAN.observe }
+function researchOf(t){
+ if(!t||![4,5,6].includes(t.cat)||t.source!==undefined||t.brew||t.caseNo||t.family==='工图'||t.relic)return
+ const row=lookupLot(t),basic=byGood.get(t.name)
+ const meal=t.cat===6,drink=meal&&t.food!=='饭'
+ const mark=row?.[6]?.split(' · ').at(-1).match(/^([^ ]+) ([^\s]+\d)$/)
+ // 图录中的私物和部分信物、稿件只有专门用途。无观物记录时不凭空生成另一段回忆。
+ if(row&&!mark&&!basic)return
+ const saved=objectThoughts[t.name]
+ const name=mark?.[1]||basic?.[6]||t.teaMemory||saved?.[0]
+ if(!name)return
+ const score=mark?.[2]||byMemory.get(name)?.[1]||(basic?.[7]||saved?.[1]||t.attr||'识')+'1'
+ const consume=meal||t.cat===5&&!!(basic?basic[8].includes('耗'):row?.[6]?.includes('消耗')||row?.[6]?.includes('耗一份'))
+ const verb=meal?drink?'喝掉':'吃掉':basic?.[8].replace('耗一份','')||(consume?'取样':'研究')
+ return {name,attr:score[0],score,verb,consume,minutes:meal?PLAN.eat:PLAN.observe}
 }
 function hasMemory(name) {
-  return owned().some((t) => t.cat === 7 && t.name === name)
+  return owned(true).some((t) => t.cat === 7 && t.name === name)
 }
 function ordinaryMemory(m, origin) {
   if (m.consume || !hasMemory(m.name))
-    add(7, m.name, { attr: m.attr, points: 1, rare: '寻常', long: false, experience: origin })
+    remember({name:m.name,score:m.score||m.attr+'1',long:false},{rare:'寻常',experience:origin})
   tab('回忆')
-  return '回忆 · ' + m.name + '　' + m.attr + ' 1'
+  return '回忆 · ' + m.name + '　' + formatPoints(m.score||m.attr+'1')
 }
 function observe(id) {
   const t = fetchItem(id),
@@ -70,7 +73,7 @@ function observe(id) {
     kind: 'observe',
     label: m.verb + ' · ' + t.name,
     minutes: m.minutes,
-    material: t.name,
+    material: t.name,reserved:m.consume?[]:[t.id],
     m,
     held: m.consume ? [t] : [],
   }
@@ -84,19 +87,23 @@ function observe(id) {
   else if (m.verb === '吃掉') hiss(860, 0.35, 0.035)
   else fx(t, true)
 }
-const furnishing = {
-  0: ['窗前书案', '听窗', '风穿窗棂', '听', '听一会儿翻过山头的风，数清窗棂间细细的哨音。'],
-  5: ['柴灶', '观火', '灶膛余红', '和', '收拢灶灰。快要熄灭的炭里，浮起一排细密的牙印。'],
-  6: ['广播台', '调台', '远台杂音', '听', '把指针拨到两处电台之间，有人在沙沙声里数数。'],
-  14: ['焙茶炉', '闻焙', '叶脉焦香', '识', '仔细闻炉底的茶叶，分清旧叶和新叶的香。'],
-  20: ['戏台堂鼓', '击鼓', '空台回鼓', '听', '轻击三下。等台下那位迟来的看客接上第四声。'],
-  23: ['听雨琴案', '抚琴', '雨打琴弦', '听', '拨开积在弦上的水珠，听哪一根弦先应了雨声。'],
+const furnishing=Object.fromEntries(rooms.map(r=>{
+ const q=r.plan,echo=parseEcho(q.echo)
+ return [r.id,[q.side,q.act,echo.name,echo.attr,r.id?q.view:'听一会儿翻过山头的风，数清窗棂间细细的哨音。',echo.score]]
+}))
+const benchSeat=-2
+furnishing[benchSeat]=['弦桌','试拍','隔席低音','听','隔桌的茶客屈起指节，仿佛在等你把下一拍敲响。','听1']
+function listenSeat(){useFurniture(benchSeat)}
+function musePair(i){return i===benchSeat?'听和':rooms[i].pair}
+function museReady(i){return i===benchSeat?focusMode==='town'&&!exhibiting&&!mapMode:roomReady(i)}
+function museFits(t,i){
+ return !!t&&t.cat===1&&!restNeeded(t)&&!heldForStudy(t)&&(!i||[...musePair(i)].some(a=>basePower(t,a)))
 }
 function furnitureButton(r) {
   const x = furnishing[r.id]
-  if (!x || !roomReady(r.id)) return ''
-  const b = surfaces(r)[3],
-    left = r.id === 5 ? b.x + b.len - 67 : b.x + (workshops[r.id] ? b.len - 61 : b.len / 2 - 30)
+  // 代序图只暂时盖住内景。即使在看图时换日或合印，也要保留回房后能点的家具。
+  if (!x || !has(r.id) || exhibiting) return ''
+  const b = surfaces(r)[r.id?4:3],left=b.x+b.len/2-31
   return (
     '<button class="bench muse" data-muse="' +
     r.id +
@@ -116,8 +123,8 @@ function furnitureButton(r) {
   )
 }
 function useFurniture(i, first) {
-  if (!furnishing[i] || !roomReady(i)) return
-  if (!atWork(i)) at(i)
+  if (!furnishing[i] || !museReady(i)) return
+  if (i!==benchSeat&&!atWork(i)) at(i)
   active = { kind: 'muse', id: i, slots: ['属性'], put: [null] }
   tab('属性')
   furniturePanel()
@@ -125,30 +132,31 @@ function useFurniture(i, first) {
 }
 function furniturePanel() {
   const i = active.id
-  if (!roomReady(i)) return closeSheet()
+  if (!museReady(i)) return closeSheet()
   const [title, verb, name, attr, copy] = furnishing[i],
     id = active.put[0],
     known = hasMemory(name)
-  const options = owned().filter((v) => v.cat === 1 && v.id !== id && !restNeeded(v))
+  const options = owned().filter((v) => museFits(v,i) && v.id!==id)
   paperWindow({
     title: title + ' · ' + verb,
     icon: attr,
     copy,
-    hint: known ? '今日已留有这段回忆。' : '放入一张可用属性。结束后牌会疲劳，得到一段当日回忆。',
+    hint: known ? '今日已留有这段回忆。' : '放入一张'+(i?'含「'+musePair(i)+'」任一相的':'')+'属性。结束后疲劳，留下当日回忆。',
+    duration:PLAN.muse,
     slots: paperSlot('属性', id, 0, '属性'),
-    checks: paperMark('回忆') + name + paperMark(attr, 1) + ' · 一日',
+    checks: paperMark('回忆') + name + marksFor(furnishing[i][5]) + ' · 一日',
     pool: options.length ? '<span>可用</span>' + options.map((v) => itemBtn(v, 'pool')).join('') : '',
     controls:
       (workshops[i] ? cmd('回到制作', 'startWork(' + i + ')') : '') +
       cmd(verb + ' · ' + timeLabel(PLAN.muse), 'startFurniture()', 'yes', known || !id || restNeeded(fetchItem(id))),
-    context: roomPaper(rooms[i]),
+    context: i===benchSeat?{title:'弦桌',img:hallMarks.draw('听'),body:copy,by:'听雨茶馆 · 邱蘅',marks:paperMark('听')+paperMark('和')}:roomPaper(rooms[i]),
   })
 }
 function startFurniture() {
   if (active?.kind !== 'muse') return
   const i = active.id,
     t = fetchItem(active.put[0])
-  if (!roomReady(i) || !atWork(i) || !furnishing[i] || !t || t.cat !== 1 || restNeeded(t)) return
+  if (!museReady(i) || (i!==benchSeat&&!atWork(i)) || !furnishing[i] || !museFits(t,i)) return
   const [title, verb, name] = furnishing[i]
   if (hasMemory(name)) return
   if (runHallJob({ kind: 'muse', room: i, helper: t.id, label: verb + ' · ' + title, minutes: PLAN.muse })) {
@@ -160,16 +168,12 @@ function startFurniture() {
   }
 }
 function finishFurniture(job) {
+  if(job.oldEcho)return ordinaryMemory(parseEcho(job.oldEcho),job.label)
   const [title, verb, name, attr] = furnishing[job.room]
-  return ordinaryMemory({ name, attr }, title + ' · ' + verb)
+  resonance.at(attr,document.querySelector(`[data-muse="${job.room}"]`))
+  return ordinaryMemory({ name, attr,score:furnishing[job.room][5] }, title + ' · ' + verb)
 }
 // 冲泡依赖已经开放的工位，分茶只需实物壶和空盏。
-const teaHouses = {
-  [STALL]: ['粗茶', '识', '舌根微苦'],
-  5: ['山茶', '和', '山泉回甘'],
-  14: ['焙米茶', '巧', '焙米焦香'],
-  17: ['桂花盖碗', '听', '茶盖轻响'],
-}
 const teaPortions = { 茶饼: 3, 茶叶: 2 }
 function availableTea(id) {
   return !!teaHouses[id] && (id === STALL ? !mapMode && !exhibiting : roomReady(id))
@@ -180,83 +184,18 @@ function teaStation() {
 function emptyCups() {
   return owned().filter((v) => v.cat === 4 && v.name === '茶盏' && v.source === undefined)
 }
-function teaPanel(id, first) {
-  const pot = fetchItem('kettle')
-  if (!availableTea(id) || !pot || hallClock.busy()) return hallClock.notify('请先完成手头的事。')
-  if (pot.brew) return inspect(pot.id)
-  if (!atWork(id)) {
-    closeSheet()
-    if (id === STALL) goOut('town')
-    else at(id)
-  }
-  active = {
-    kind: 'tea',
-    id,
-    slots: ['茶料'],
-    put: [first && teaPortions[first.name] && first.cat === 5 ? first.id : null],
-  }
-  S.materialFilter = ''
-  tab('材料')
-  drawTea()
+function teaPanel(id,first){
+ const pot=fetchItem('kettle')
+ if(!availableTea(id)||!pot||hallClock.busy())return hallClock.notify('请先完成手头的事。')
+ if(pot.brew)return inspect(pot.id)
+ if(!atWork(id)){
+  closeSheet()
+  if(id===STALL)goOut('town')
+  else at(id)
+ }
+ startWork(id,workshops[id].recipes.indexOf(teaHouses[id]),first,true)
 }
-function drawTea() {
-  const a = active,
-    pot = fetchItem('kettle'),
-    t = fetchItem(a.put[0]),
-    [name, attr] = teaHouses[a.id]
-  if (!pot || pot.brew || !availableTea(a.id) || !atWork(a.id)) return closeSheet()
-  const list = Object.keys(teaPortions).flatMap((n) =>
-    owned()
-      .filter((v) => v.cat === 5 && v.name === n && v !== t)
-      .slice(0, 1),
-  )
-  const servings = teaPortions[t?.name]
-  const slots = rigidSlot('茶壶', art(pot, true), '铜壶') + paperSlot('茶饼或茶叶', t?.id, 0, '食材')
-  paperWindow({
-    title: workshops[a.id].name + ' · 沏一壶',
-    icon: '饮食',
-    copy: '将铜壶带到案上。取一块茶饼可分三盏，散茶一份可分两盏。茶饼可在乌溪供销社买到。',
-    hint: '整壶收入器物。把壶拖到空茶盏上分茶，每盏保留壶中茶的相性。喝完留下空盏。',
-    slots,
-    pool: list.length
-      ? '<span>茶料</span>' + list.map((v) => itemBtn(v, 'pool')).join('')
-      : '<span>手边没有茶料。</span>',
-    checks:
-      paperMark('饮食') + name + paperMark(attr, 1) + (servings ? '　可分 ' + servings + ' 盏' : ''),
-    controls:
-      cmd('回到制作', 'startWork(' + a.id + ')') + cmd('冲泡 · ' + timeLabel(PLAN.tea), 'startTea()', 'yes', !servings),
-    context: roomPaper(rooms[a.id]),
-  })
-}
-function startTea() {
-  if (active?.kind !== 'tea' || hallClock.busy()) return
-  const id = active.id,
-    t = fetchItem(active.put[0]),
-    pot = fetchItem('kettle')
-  if (
-    !pot ||
-    pot.brew ||
-    !availableTea(id) ||
-    !atWork(id) ||
-    !t ||
-    t.cat !== 5 ||
-    !teaPortions[t.name] ||
-    !owned().includes(t)
-  )
-    return
-  const [name, attr, memory] = teaHouses[id],
-    held = [t, pot]
-  for (const item of held) delete S.items[item.id]
-  runHallJob({
-    kind: 'tea',
-    label: '冲泡 · ' + name,
-    minutes: PLAN.tea,
-    held,
-    brew: { name, attr, points: 1, memory, remaining: teaPortions[t.name], house: id },
-  })
-  for (const item of held) if (item.loc) roomItems(item.loc[0])
-  pourSound()
-}
+function startTea(){if(active?.kind==='tea')finishWork(active)}
 function finishTea(job) {
   const pot = job.held.find((v) => v.id === 'kettle')
   delete pot.loc
@@ -269,7 +208,7 @@ function finishTea(job) {
 function pourAtCup(pot, cup) {
   if (!pot || away(pot) || pot !== fetchItem('kettle') || !emptyCups().includes(cup) || mapMode || exhibiting) return
   if (!pot.brew) return teaPanel(teaStation())
-  if (pot.loc && cup.loc && pot.loc[0] !== cup.loc[0]) return notice('先把铜壶或茶盏收进抽屉。')
+  if (away(cup)) return
   const q = pot.brew
   if (q.remaining < 1) return
   const prev = cup.loc?.[0]
@@ -282,7 +221,7 @@ function pourAtCup(pot, cup) {
     food: '茶',
     icon: q.name === '山茶' ? '茶' : q.name,
     attr: q.attr,
-    points: q.points,
+    points: q.points,score:q.score||q.attr+q.points,family:'饮品',recipe:q.recipe,madeAt:q.house,
     teaMemory: q.memory,
     empty,
   }
@@ -295,9 +234,7 @@ function pourAtCup(pot, cup) {
   notice(
     q.name +
       '一盏 · ' +
-      q.attr +
-      ' ' +
-      q.points +
+      formatPoints(q.score||q.attr+q.points) +
       (q.remaining ? ' · 壶中还剩 ' + q.remaining + ' 盏' : ' · 壶已空'),
   )
 }
@@ -318,9 +255,7 @@ function teaChoices(t) {
       '<p>' +
       q.name +
       '　' +
-      q.attr +
-      ' ' +
-      q.points +
+      formatPoints(q.score||q.attr+q.points) +
       ' · 余 ' +
       q.remaining +
       ' 盏</p>' +

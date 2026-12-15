@@ -19,42 +19,67 @@ function focusBuilding(x,y,z){center(x/2,y/2,2*z)}
 function badge(){
  let r=rooms[current],home=focusMode==='room'&&!current
  document.body.dataset.focus=focusMode
- $('place').textContent=({town:'乌溪镇',wild:'山野',county:'乌溪全境'})[focusMode]||(focusMode==='all'?(mapMode?'十二代地籍':'万寿堡'):focusMode==='region'?eras[region]:r.name)
+ $('place').textContent=({town:'乌溪镇',wild:'山野',county:'乌溪全境'})[focusMode]||(focusMode==='all'?(mapMode?'十三代地籍':'万寿堡'):focusMode==='region'?eras[region]:r.name)
  $('nav').innerHTML=cmd('大地图',"goOut('county')",focusMode==='county'?'active':'')+cmd('小镇',"goOut('town')",focusMode==='town'?'active':'')+cmd('野外',"goOut('wild')",focusMode==='wild'?'active':'')+cmd('全堡','panorama()',focusMode==='all'&&!mapMode?'active':'')+cmd('代序图','atlas()',mapMode?'active':'')+cmd('山居','at(0)',home?'active':'')+
- ['现代','民国','清代'].map((a,e)=>cmd(a+' <small>'+countEra(e)+'/8</small>','overview('+e+')',focusMode!=='all'&&(focusMode==='region'?region:r.e)===e?'active':'')).join('')+cmd('合印','ledger()')
+ plots.slice(0,3).map((p,e)=>cmd(p.era+' <small>'+countEra(e)+'/'+p.num+'</small>','overview('+e+')',focusMode!=='all'&&(focusMode==='region'?region:r.e)===e?'active':'')).join('')+
+ '<select id="era-jump" aria-label="前往朝代" onchange="overview(+this.value)"><option disabled selected>诸代</option>'+plots.map((p,e)=>'<option value="'+e+'" '+(focusMode==='region'&&region===e?'selected':'')+'>'+p.era+' · '+p.name+'　'+countEra(e)+'/'+p.num+'</option>').join('')+'</select>'+cmd('合印','ledger()')
  $('preview').textContent=exhibiting?'返回游玩':'看剖面'
  document.body.classList.toggle('showcase',exhibiting)
  $('world').classList.toggle('atlas',mapMode)
  $('world').classList.toggle('detail',mapMode&&estate>=0)
- for(let el of world.querySelectorAll('.plot'))el.classList.toggle('lit',+el.dataset.estate===estate)
  landKey();dockMetric()
 }
 function panorama(show=false){
  focusMode='all';mapMode=show
  badge()
- if(mapMode)return center(5060,2320,Math.min(innerWidth/10040,(freeH()-92)/4890))
+ if(mapMode)return frameRooms(10300,6530,19200,9650,54)
+ if(exhibiting||S.open.some(i=>rooms[i].e>=7))return frameRooms(10300,5790,19500,11300)
  // 全堡取景将塔尖与石埠放在导航和抽屉之间。
  const top=$('nav').getBoundingClientRect().bottom+8
  const z=Math.min(innerWidth/10040,Math.max(100,freeH()-top)/4540)
  center(5060,2270+(22-top/2)/z,z)
 }
 function atlas(){if(mapMode)panorama();else atlasAll()}
+function frameRooms(x,y,w,h,foot=8){
+ const top=$('nav').getBoundingClientRect().bottom+12
+ const avail=Math.max(100,freeH()-top-foot)
+ const z=Math.min((innerWidth-86)/w,avail/h,1.8)
+ // 取景绕开日晷、导航和抽屉。只改摄影机，所有世界坐标保持不变。
+ focusBuilding(x,y+(22+(foot-top)/2)/z,z)
+}
 function overview(e){
- let [,,x,y,w,h]=districts[e]
+ const p=plots[e]
+ if(!p)return
  region=e;focusMode='region';mapMode=false;document.body.classList.remove('survey')
- focusBuilding(x,y,Math.min((innerWidth-45)/w,(freeH()-77)/h));badge()
+ badge();frameRooms(p.x,p.y,p.w+32,p.h+32)
 }
 function at(id){
- current=id;let r=rooms[id];focusMode='room';mapMode=false;document.body.classList.remove('survey')
- focusBuilding(r.x+r.w/2,r.y+r.h/2,Math.min((freeH()-94)/(r.h+12),(innerWidth-42)/(r.w+18),1.69))
- document.querySelectorAll('.focus').forEach(n=>n.classList.remove('focus'));$('r'+id).classList.add('focus')
- badge();if(!exhibiting)save()
+ const r=rooms[id]
+ if(!r)return
+ if(id>24&&!exhibiting&&!available(r))return overview(r.e)
+ current=id;focusMode='room';mapMode=false;document.body.classList.remove('survey')
+ if(!$('r'+id))paint()
+ document.querySelectorAll('.focus').forEach(n=>n.classList.remove('focus'));$('r'+id)?.classList.add('focus')
+ badge();frameRooms(r.x+r.w/2,r.y+r.h/2,r.w+18,r.h+12)
+ if(!exhibiting)save()
 }
 function refocus(){if(['county','town','wild'].includes(focusMode))goOut(focusMode);else if(mapMode&&estate>=0)zoomEstate(estate);else if(focusMode==='all')panorama(mapMode);else if(focusMode==='region')overview(region);else at(current)}
 function exhibit(){
  exhibiting=!exhibiting;paint()
  if(exhibiting){panorama()}
  else {current=S.current;panorama()}
+}
+function sealedRock(r,live){
+ const {w,h,e,id}=r,rand=jitter(id*53),x=w/2,y=h*.58
+ const stone=['#694b44','#405253','#4b5359','#395859','#505154','#45554e'][e-7]
+ const accent=live?'#c39d64':'#777866',gateW=Math.min(285,w*.5),q=gateW/2
+ const shape=`M${-q} 0v${-h*.44}q${q} ${-h*.41} ${gateW} 0V0Z`
+ return rect(0,0,w,h,stone)+seq(9,k=>{
+  const a=rand()*w,b=rand()*h
+  return path(`M${a} ${b}l${-Math.min(a,93)} ${Math.min(h-b,108)}H${Math.min(w,a+115)}Z`,k%2?'#101e2222':'#dfdcc20e')
+ })+group(x,h-30,1,path(shape,ink,'#958764',13)+seq(7,j=>rect(-q+15+(gateW-24)*j/7,-h*.445,17,h*.445,stone)))+
+ lines(`M20 ${h-24}H${w-20}M20 24H${w-20}`,accent,7)+
+ circ(x,y-48,43,stone,accent,5)+group(x-24,y-72,1,carver.badge(r.attr,'#dbc79a'))
 }
 function outside(r){
  let {e,w,h,n,id}=r,wall=!n&&!S.seals.includes(e),live=available(r),doorW=Math.min(175,w*.26),dh=Math.min(276,h*.61)
@@ -77,22 +102,41 @@ function outside(r){
  if(id===2)body+=group(w/2-55,46,.86,mural(r))
  if(id===14)body+=group(w/2-117,80,1,panes(234,204,id))
  body+=facade(r)
+ if(e>=7)body=sealedRock(r,live)
  let label=wall?eras[e]+' · 界门':r.name
  let text=live?(wall?'试探界门':'叩门'):wall?'先到前区尽头':'从相邻房间进入'
  return `<button class="door ${live?'ready':''}" aria-label="${label}" onclick="visitDoor(${id})"><svg viewBox="0 0 ${w} ${h}">${body}</svg>
- <b class="knob"><i>${wall?'界门':r.name}</i><strong>${label}</strong><span>　${r.attr} ${req(r,wall)}</span><small>${text}</small></b></button>`
+ <b class="knob"><i>${wall?'界门':r.name}</i><strong>${label}</strong><span>　${wall?pathsFor(r,true).map(x=>x[0]).join(" / ")+" "+req(r,true):r.plan.need}</span><small>${text}</small></b></button>`
 }
-function visitDoor(i){if(scale<.46||!available(rooms[i])){at(i);if(!available(rooms[i]))notice(canTouch(rooms[i].e)?'从界门和已开的相邻房间进入':'先到前区通向这里的边界');return}enter(i)}
+function visitDoor(i){if(scale<.46||!available(rooms[i])){at(i);if(!available(rooms[i]))notice(blockedDoorHint(rooms[i]));return}enter(i)}
 function paint(){
- const sample=exhibiting?Object.values(init().items):[]
- world.innerHTML=rooms.map(r=>{
- const i=r.id,visible=has(i)||exhibiting
- let body=visible?`<svg class="art" viewBox="0 0 ${r.w} ${r.h}">${interior(r)}</svg>`+surfaces(r).map((b,j)=>`<div class="target" data-l="${j}" style="left:${b.x}px;top:${b.y-55}px;width:${b.len}px"></div>`).join('')+
- workButton(r)+`<button class="plaque" onclick="${exhibiting?'at('+i+')':'roomNotes('+i+')'}">${r.name}${exhibiting?'':!i?' · 歇宿':bonded(i)?' · 合印':' · 搜寻'}</button>`:outside(r)
- if(exhibiting)body+=sample.filter(t=>t.loc&&t.loc[0]===i).map(t=>itemBtn(t,'room')).join('')
- return `<div class="room era${r.e}" data-r="${i}" id="r${i}" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px">${body}</div>`
- }).join('')+plotLayer()
- if(!exhibiting)S.open.forEach(roomItems)
+ // 原有楼面、屋顶、山壁留在底图里。只有已开房间与触碰到的入口需要另画剖面。
+ const inside=new Map()
+ for(const t of Object.values(exhibiting?init().items:S.items)){
+  if(!t.loc||!exhibiting&&away(t))continue
+  const i=t.loc[0]
+  if(!inside.has(i))inside.set(i,[])
+  inside.get(i).push(t)
+ }
+ for(const r of rooms){
+  const i=r.id,visible=has(i)||exhibiting,reachable=available(r),wall=!r.n&&!S.seals.includes(r.e)
+  let el=$('r'+i)
+  if(i>24&&!visible&&!reachable){el?.remove();continue}
+  if(!el){
+   world.insertAdjacentHTML('beforeend',`<div class="room era${r.e}" data-r="${i}" id="r${i}" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px"></div>`)
+   el=$('r'+i)
+  }
+  const key=exhibiting?'sample':visible?'room'+bonded(i):'door'+wall+reachable
+  const changed=key!==el.dataset.state
+  if(changed){
+   el.dataset.state=key
+   el.innerHTML=visible?`<svg class="art" viewBox="0 0 ${r.w} ${r.h}">${interior(r)}</svg>`+
+    surfaces(r).map((b,j)=>`<div class="target" data-l="${j}" style="left:${b.x}px;top:${b.y-55}px;width:${b.len}px"></div>`).join('')+
+    (exhibiting?'':workButton(r))+`<button class="plaque" onclick="${exhibiting?'at('+i+')':'roomNotes('+i+')'}">${r.name}${exhibiting?'':!i?' · 歇宿':bonded(i)?' · 合印':' · 搜寻'}</button>`:outside(r)
+  }
+  el.classList.toggle('focus',focusMode==='room'&&i===current)
+  if(visible)renderShelf(el,inside.get(i)||[],changed)
+ }
  drawDock();badge();trailBadges();if(!exhibiting)save()
 }
 world.addEventListener('click',e=>{

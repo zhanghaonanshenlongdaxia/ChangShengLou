@@ -36,72 +36,54 @@ const solidWalls=[
  [14120,3530,1930,630,'#987560'],[14010,4160,2160,1220,'#855941'],
  [16170,6480,2540,175,'#536359']
 ]
-const plots=landBook.map(([era,name,year,num,names],e)=>{
- const list=e<3?rooms.filter(r=>r.e===e).map(({id,name,x,y,w,h})=>({id,name,x,y,w,h,wing:'试玩区'})):[]
- let offset=0,labels=names.split(' ')
- for(let [wing,x,y,h,...widths] of wings[e]){
-  for(let w of widths){list.push({wing,name:labels[offset++],x,y,w,h});x+=w}
- }
- if(list.length!==num||labels.length!==offset)throw Error(era+' 房数与楼册不符')
+const plots=Archive.land.map(([era,name,year,num],e)=>{
+ const list=rooms.filter(r=>r.e===e).map(({id,code,name,x,y,w,h,plan})=>({id,code,name,x,y,w,h,wing:plan.wing}))
+ if(list.length!==num)throw Error(era+' 房数与楼册不符')
  const left=Math.min(...list.map(r=>r.x)),top=Math.min(...list.map(r=>r.y))
  const w=Math.max(...list.map(r=>r.x+r.w))-left,h=Math.max(...list.map(r=>r.y+r.h))-top
  return {era,name,year,num,list,x:left+w/2,y:top+h/2,w,h}
 })
 // 题签只标位置。通关次序由楼册编号决定。
-const pins=[[4050,5590],[10700,3640],[14880,3590],[6040,3060],[17700,5320],[9160,5440],[14240,6030],[14380,7640],[18040,7720],[2960,7230],[6470,7940],[10130,8050]]
+const pins=[[4050,5590],[10700,3640],[14880,3590],[6040,3060],[17700,5320],[9160,5440],[14240,6030],[14380,7640],[18040,7720],[2960,7230],[6470,7940],[10130,8050],[10300,9870]]
 function plotLayer(){
- return plots.map(({era,name,list,x,y,num},j)=>{
- let boxes=list.map((p,i)=>{
- let font=Math.min(72,p.h*.18,p.w*.85/p.name.length)
- return `<button data-estate="${j}" class="plot ${p.id?'built':''}" style="top:${p.y}px;left:${p.x}px;width:${p.w}px;height:${p.h}px;font-size:${font}px" onclick="selectPlot(${j},${i})" title="${era} · ${p.name}　${p.w} × ${p.h}"><small>${p.wing}</small><span>${p.name}</span><small>${p.id?'试玩':'拟建'}　${p.w} × ${p.h}</small></button>`
- }).join('')
- let pos=pins[j]
- return boxes+`<button class="district ${j<3?'built':''}" style="left:${pos[0]}px;top:${pos[1]}px" onclick="zoomEstate(${j})"><i>${String(j+1).padStart(2,'0')}</i> ${era} · ${name} <small>${num}间</small></button>`
+ return plots.map(({era,name,list,num},j)=>{
+  const boxes=list.map((p,i)=>{
+   const open=has(p.id),found=open||exhibiting||available(rooms[p.id])
+   const label=found?p.name:'封存'
+   const font=Math.min(78,p.h*.18,p.w*.85/label.length)
+   return `<button data-estate="${j}" class="plot ${open?'built':found?'next':''}" style="top:${p.y}px;left:${p.x}px;width:${p.w}px;height:${p.h}px;font-size:${font}px" onclick="selectPlot(${j},${i})" title="${era} · ${label}"><small>${p.code}　${p.wing}</small><span>${label}</span><small>${exhibiting?p.w+' × '+p.h:bonded(p.id)?'已合印':open?'已开':found?'可探':'未至'}</small></button>`
+  }).join('')
+  const pos=pins[j]
+  return boxes+`<button class="district ${S.seals.includes(j)?'built':''}" style="left:${pos[0]}px;top:${pos[1]}px" onclick="zoomEstate(${j})"><i>${String(j+1).padStart(2,'0')}</i> ${era} · ${name} <small>${num}间</small></button>`
  }).join('')
 }
-let estate=-1
+let estate=-1,atlasState=''
 function landKey(){
- let p=plots[estate]
+ const p=plots[estate]
  document.body.classList.toggle('survey',mapMode)
  $('key').hidden=!mapMode
  if(!mapMode)return
- $('key').innerHTML=(p?cmd('‹ 十二代','atlasAll()')+'<b>'+p.era+' · '+p.name+'</b>　'+p.year+'　'+p.num+' 间'+(estate<3?'　已做 8 间':'　分间规划')+'　点米色房试摆 '+cmd('上一代','zoomEstate('+(estate-1)+')','',!estate)+cmd('下一代','zoomEstate('+(estate+1)+')','',estate===11):'编号为解锁次序　·　十二代 152 间　<span>青色 24 间可玩</span>　米色 128 间规划　·　点选放大')
+ const state=[exhibiting,...S.open,'/',...S.seals,'/',...S.seen,'/',...S.study].join(',')
+ if(atlasState!==state){
+  world.querySelectorAll('.plot,.district').forEach(el=>el.remove())
+  world.insertAdjacentHTML('beforeend',plotLayer())
+  atlasState=state
+ }
+ for(const el of world.querySelectorAll('.plot'))el.classList.toggle('lit',+el.dataset.estate===estate)
+ $('key').innerHTML=p?cmd('‹ 全图','atlasAll()')+'<b>'+p.era+' · '+p.name+'</b>　'+p.year+'　'+countEra(estate)+' / '+p.num+' 印　'+
+  cmd('上一代','zoomEstate('+(estate-1)+')','',!estate)+cmd('下一代','zoomEstate('+(estate+1)+')','',estate===plots.length-1)+cmd('看实景','overview('+estate+')'):
+  '编号为解锁次序　·　十三代 '+(rooms.length-1)+' 间　<span>点击放大</span>　墨青已开，琥珀可探'
 }
 function atlasAll(){estate=-1;panorama(true)}
 function zoomEstate(j){
- mapMode=true;focusMode='all';estate=j
- let p=plots[j]
- focusBuilding(p.x,p.y+40,Math.min((innerWidth-116)/p.w,(freeH()-168)/p.h,1.24))
- badge()
+ const p=plots[j]
+ if(!p)return
+ mapMode=true;focusMode='all';estate=j;badge()
+ frameRooms(p.x,p.y,p.w,p.h,54)
 }
 function selectPlot(j,i){
  if(j!==estate)return zoomEstate(j)
- let p=plots[j].list[i]
- if(p.id){at(p.id);return}
- roomProof(j,i)
-}
-
-// 和试玩区使用相同的布置单位，所有构件按原尺寸摆入，不随房间缩小。
-function measurePlan(p){
- const usable=p.w-56,shelf=154,desk=188,door=110
- const gap=(usable-shelf-desk-door)/2
- const floor=p.h-42
- return {shelf,desk,door,gap,floor,headroom:floor-36-312}
-}
-function roomProof(j,i){
- const a=plots[j],p=a.list[i],{w,h}=p
- const {shelf,desk,door,gap,floor,headroom}=measurePlan(p)
- let top=floor-312,x=28+shelf+gap,y=floor-91,dx=x+desk+gap
- let art=rect(0,0,w,h,'#e6dcc0')+rect(0,floor-105,w,105,'#b4bdae')+rect(0,floor,w,h-floor,ink)+rect(0,0,w,36,ink)+rect(0,0,20,h,ink)+rect(w-20,0,20,h,ink)
- art+=group(28,top,1,rect(0,0,shelf,312,ink)+seq(3,k=>rect(6,7+74*k,shelf-12,65,slate))+
- seq(2,k=>rect(6+k*73,232,69,72,slate)+circ(41+k*73,265,3,light))+
- seq(3,k=>group(11+k*45,17,.82,tome([2,10,20][k]))))
- art+=group(x,y,1,rect(-3,0,desk+6,10,ink)+rect(6,10,desk-12,22,slate)+rect(7,28,10,63,ink)+rect(desk-17,28,10,63,ink)+group(18,-50,.78,object('铜壶'))+group(72,-50,.78,object('茶盏')))
- art+=group(dx,floor-229,1,rect(0,0,door,229,ink)+rect(7,8,door-14,221,'#774e3b')+rect(door/2,8,3,221,ink)+circ(door/2-9,127,3,light)+circ(door/2+9,127,3,light))
- art+=sign('书架 154',105,floor+27,15,light)+sign('案宽 188',x+desk/2,floor+27,15,light)+sign('门 110',dx+door/2,floor+27,15,light)
- art+=lines('M28 44H'+(w-28)+'M28 35V49M'+(w-28)+' 35v14',rust,1.8)+sign('墙内净宽 '+(w-56),w/2,67,16,rust)
- dialog(heading(p.name+'　·　尺寸试摆',a.era+'　／　'+p.wing+'　·　规划房，尚未开放')+
- `<svg style="height:min(46vh,425px)" viewBox="0 0 ${w} ${h}">${art}</svg>`+
- `<p>房间 ${w} × ${h}。三件沿墙摆放，两处横向空隙各 ${gap}，架顶到梁下余 ${headroom}。单位与试玩房一致。</p>`+
- cmd('上一间','roomProof('+j+','+(i-1)+')','',!i||!!a.list[i-1]?.id)+cmd('下一间','roomProof('+j+','+(i+1)+')','',i===a.num-1)+cmd('回到分间图','closeSheet()','yes'))
+ const p=plots[j].list[i]
+ if(exhibiting||available(rooms[p.id])){at(p.id);return}
+ notice(blockedDoorHint(rooms[p.id]))
 }

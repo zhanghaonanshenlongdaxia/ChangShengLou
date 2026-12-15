@@ -6,6 +6,7 @@ const circ=(x,y,r,fill='none',stroke='none',sw=1)=>`<circle cx="${x}" cy="${y}" 
 const group=(x,y,z,body)=>`<g transform="translate(${x} ${y}) scale(${z})">${body}</g>`
 const lines=(d,c,w=1.6)=>path(d,'none',c,w)
 function seal(type,C='#ead7a6'){
+ if(typeof carver!=='undefined'&&markInk[type])return carver.badge(type,C)
  let f=d=>lines(d,C,1.8)
  return ({识:circ(24,24,16,'none',C,2)+f('M9 24Q24 7 39 24Q24 41 9 24 M24 7V0M24 41V48')+circ(24,24,5,C),
  巧:f('M6 17L24 6L42 17V32L24 43L6 32Z M6 17L24 28L42 17M24 28V43M15 12L33 23V32M15 23V32L33 12'),
@@ -14,8 +15,8 @@ function seal(type,C='#ead7a6'){
 }
 function tome(i,view='front'){
  const r=rooms[i],e=r.e,n=r.n,C=i?inks[(i*3+Math.max(0,e))%8]:'#495f6a',G='#e6c989',P='#f3e6c3',K='#202c33',red='#b94936',txt=r.book
- const title=`<text x="39" y="12" font-size="7.5" font-weight="bold" font-family="SimSun,serif" text-anchor="middle" fill="${K}">${[...txt].map((t,j)=>`<tspan x="38.7" y="${12+j*8}">${t}</tspan>`).join('')}</text>`
- const print=cardPrint.covers[txt]||seal(r.attr,G)
+ const title=`<text x="39" y="12" font-size="${Math.min(7.5,35/txt.length)}" font-weight="bold" font-family="SimSun,serif" text-anchor="middle" fill="${K}">${[...txt].map((t,j)=>`<tspan x="38.7" y="${11+j*Math.min(8,33/txt.length)}">${t}</tspan>`).join('')}</text>`
+ const print=cardPrint.covers[txt]||(typeof carver!=='undefined'?group(0,0,.75,itemPicture({name:r.artifact,cat:4,source:r.id})):seal(r.attr,G))
  if(view==='spine')return rect(2,2,16,63,C,2)+rect(2,6,16,2,G)+rect(4,12,12,30,P)+rect(2,59,16,2,G)+seq(3,i=>rect(7,15+i*8,6,4,K))+rect(8,36,5,5,red)+group(3,43,.29,print)
  if(view==='flat')return rect(0,0,66,15,C,2)+rect(5,3,61,9,P)+lines('M8 7H65M15 10H65','#cdb993',.8)+rect(11,0,4,15,C)+rect(42,0,15,15,C)+group(43,1,.27,print)
  return rect(3,3,47,63,K,2)+rect(3,1,46,63,P,2)+rect(0,0,48,62,C,1)+rect(2,0,4,62,'#14212b55')+
@@ -27,12 +28,14 @@ function tome(i,view='front'){
 // 房间原物保留年代特征，同名的日用工具和消耗材料另有轮廓。
 function itemPicture(t,placed=false){
  if(t.keepsake)return keepsakeArt(t.name)
+ if(t.name==='茶盏'&&t.recipe==='P08')return object('茶盏')+lines('M25 12H39M32 12V16M7 27Q32 6 57 27Z','#2e4a4b',3)+rect(4,56,56,4,'#a08247',2)
  const token=t.source===undefined?null:{
    曲尺:'折叠测绘尺',铜壶:'提梁长嘴壶',镜片:'棱镜残片',墨水:'蘸水笔墨瓶',线轴:'绣架纺锤',铜铃:'古铜甬钟'
  }[t.name]
- return object(token||t.icon||t.name,placed)
+ const body=object(token||t.icon||t.name,placed,t)
+ return t.patterned&&rooms[t.madeAt]?carver.weave(body,rooms[t.madeAt]):body
 }
-function object(v,placed=false){
+function object(v,placed=false,item){
  const D='#223139',C='#528178',T='#9cb6ac',P='#f4e4bc',G='#d2a35a',R='#a64534',W='#935c3c'
  const L=(d,k=D,w=2)=>lines(d,k,w),Q=(x,y,r,k)=>circ(x,y,r,k,D,1.4),B=(x,y,w,h,k)=>rect(x,y,w,h,k,2)
  const dial=Q(32,28,21,D)+Q(32,28,18,G)+Q(32,28,15,P)+seq(12,i=>`<g transform="rotate(${i*30} 32 28)">${rect(31,14,2,3,D)}</g>`)
@@ -87,7 +90,8 @@ function object(v,placed=false){
  case '残拓':fig=path('M10 6H54V47L44 43L35 58L24 51L10 56Z',P,D,2)+B(16,12,32,30,D)+L('M21 19H43M29 15V37M40 23L24 35',P);break
  case '灯':fig=B(19,54,29,6,D)+B(30,29,7,28,G)+path('M13 30Q17 5 34 8Q53 9 56 30Z',C,D,2)+B(12,28,45,5,G)+Q(34,33,5,'#ffec93')+L('M49 32V48',G,1.3)+Q(49,50,2,G);break
  case '铜壶':fig=Q(46,37,11,G)+Q(46,37,7,D)+L('M17 29C13 -2 48 -2 44 29',D,4)+path('M17 29L6 20L1 21L11 39L14 44Q14 61 43 55Q59 48 45 26Z',G,D,2)+path('M19 48H49L43 54H25Z',W)+B(15,24,32,5,P)+Q(31,21,4,W);break
- case '茶':case '茶盏':case '饭':case '蓝边碗':fig=(v==='饭'?Q(31,32,18,P):'')+path('M5 30H59Q52 55 39 55H24Q9 50 5 30Z',P,D,2)+B(20,54,24,4,C)+B(6,30,52,4,C)+L('M15 42Q22 36 32 45T49 39',C)+ (v==='茶'?B(10,28,44,4,W)+(placed?'':L('M24 23Q29 19 24 14T25 6M36 21Q42 16 37 10',P)):'');break
+ case '蓝边碗':fig=path('M4 23H60L49 47H15Z',P,D,2)+B(16,47,32,6,'#426793')+rect(4,23,56,6,'#426793',1)+seq(4,i=>circ(17+10*i,38,4,'none','#426793',2));break
+ case '茶':case '茶盏':case '饭':fig=(v==='饭'?Q(31,32,18,P):'')+path('M5 30H59Q52 55 39 55H24Q9 50 5 30Z',P,D,2)+B(20,54,24,4,C)+B(6,30,52,4,C)+L('M15 42Q22 36 32 45T49 39',C)+ (v==='茶'?B(10,28,44,4,W)+(placed?'':L('M24 23Q29 19 24 14T25 6M36 21Q42 16 37 10',P)):'');break
  case '线轴':fig=B(17,12,30,44,R)+B(12,8,40,6,G)+B(12,53,40,6,G)+seq(8,i=>L('M19 '+(19+4*i)+'l26 -3','#edab82',1.2))+L('M46 35Q49 59 61 53',R,3);break
  case '座钟':fig=B(13,44,38,10,W)+B(8,52,48,6,D)+dial+L('M32 17V28L41 33')+Q(32,28,2,R);break
  case '罗盘':fig=path('M21 3H43L61 21V43L43 61H21L3 43V21Z',W,D,2)+Q(32,32,25,G)+seq(8,i=>'<g transform="rotate('+45*i+' 32 32)">'+L('M27 11H37M28 15H36',D,2)+'</g>')+Q(32,32,13,P)+path('M20 44L28 28L44 20L36 36Z',R,D)+Q(32,32,3,D);break
@@ -106,11 +110,13 @@ function object(v,placed=false){
  case '米':case '米袋':fig=path('M22 18L18 9L45 8L41 19Q70 58 47 58H16Q-2 53 22 18Z',P,D,2)+L('M19 18H46',R,4)+L('M32 28V49M22 39H42M24 31L40 47M40 31L24 47',W);break
  case '茶叶':case '叶':case '叶片':fig=path('M34 54Q3 51 9 21Q39 27 34 54M33 44Q25 13 56 6Q60 33 33 44',C,D,2)+L('M34 59Q31 36 50 17M34 56L16 32',P);break
  case '砚台':case '墨':fig=B(5,28,54,27,D)+B(9,31,46,17,'#485359')+L('M12 44L51 10',G,5)+path('M15 40L3 52L19 47Z',D);break
- default:fig=path('M21 17H43V26Q53 33 52 41L48 57H16L12 41Q12 29 21 26Z',v==='墨水'?D:T,D,2)+B(19,11,26,8,G)+rect(20,34,24,15,P)+circ(32,41,5,R)
+ default:if(typeof carver!=='undefined')return carver.figure(item?.name||v,item?.family||lookupLot(item||{name:v})?.[1],rooms[item?.source]?.code||item?.recipe||'')
+ fig=path('M21 17H43V26Q53 33 52 41L48 57H16L12 41Q12 29 21 26Z',v==='墨水'?D:T,D,2)+B(19,11,26,8,G)+rect(20,34,24,15,P)+circ(32,41,5,R)
  }
  return fig
 }
 function face(i){
+ if(i>4&&typeof carver!=='undefined')return carver.portraitOf(i)
  const skin=['#e6bb8f','#f3caa5','#d8a980','#ecc6ac','#e3b17e'][i],k='#202e36',coat=['#57716d','#97534b','#475d79','#886178','#488577'][i]
  return circ(32,31,30,'#ddcb9c')+path('M7 58Q9 39 32 38Q55 39 57 58Z',coat)+rect(27,30,10,17,skin)+path('M19 18Q17 38 32 41Q46 40 45 17Z',skin)+path(['M17 28L14 12L26 6L47 10L46 28L40 17L22 20Z','M16 28Q8 5 32 5Q57 5 47 34L34 13L19 23L19 43L13 43Z','M16 25L14 12L20 6H44L50 12V23L44 16H19Z','M13 45Q8 8 26 6Q54 0 49 45L43 40L41 16L20 20L19 41Z','M14 28Q7 6 29 7L48 11L48 29L41 15Q26 26 17 19Z'][i],k)+lines('M23 26h4M36 26h4M30 34h5',k,1.7)+lines('M22 43L34 52L43 43','#f2dcbc',3)+(i===1?circ(25,26,5,'none',k)+circ(39,26,5,'none',k)+lines('M30 26H34',k):i===2?lines('M12 14H52','#aaa287',6)+lines('M26 33L32 32L38 33',k,3):i===3?circ(39,8,7,k):'')
 }

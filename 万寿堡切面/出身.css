@@ -24,6 +24,9 @@ body:has(#register[open]) :is(header,#cs-root,#dock,#zoom,#nav,#msg){visibility:
 #register .talent{justify-content:start;gap:15px;margin:15px 0;font-size:20px}
 #register .talent svg{height:62px}
 #register .letter b{color:#95432c}
+#register .old-save{display:flex;align-items:center;justify-content:space-between;font-size:13px;gap:4px;margin-top:12px}
+#register .copy-life{font-size:15px;padding:4px 8px;border:1px solid currentColor}
+#register .copy-life:hover{background:#95623b;color:#fff4cc}
 #sign-life{background:#933d29;color:#fff4d3;font-size:19px;letter-spacing:3px;padding:9px;margin-top:auto}
 #sign-life:hover{background:#732a1c}
 @media(max-width:850px){#register section,#register article{padding:20px}#register .roll button{gap:4px;font-size:16px}#register svg{width:38px;height:44px}#register small{font-size:12px}#register .county-seal{display:none}}

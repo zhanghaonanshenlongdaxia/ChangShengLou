@@ -1068,6 +1068,15 @@ def prose(src,keymap):
                 markup.append("<p>"+fmt(line)+"</p>")
     return "".join(markup)
 
+def playbook(d):
+    """试玩版和图录共用房录，排除解法推演、终章剧透和长篇排版。"""
+    keys="aspects art branches levels gates land basic sites people jobs side wild clock events skills lessons mems items recipes cases relics docs".split()
+    book={key:d[key] for key in keys}
+    book["rooms"]={code:{k:v for k,v in row.items() if k not in ("proof","altproof")}
+                   for code,row in d["rooms"].items()}
+    return "// 由 策划/十六相性/编目.py 从策划表生成。请修改源表后重新编目。\nconst Archive="+json.dumps(
+        book,ensure_ascii=False,indent=1,separators=(",",":"))+";\n"
+
 def main():
     parser=argparse.ArgumentParser(description="房录校验及设计图录生成")
     parser.add_argument("--check",action="store_true",help="只读核对图录与表格是否同步")
@@ -1075,6 +1084,7 @@ def main():
     args=parser.parse_args()
     check(not(args.data and args.check),"--check 不写文件，请去掉 --data")
     d=content()
+    play=playbook(d)
     d["routes"]=route_table()
     d["log"]=proof(d)
     extras(d)
@@ -1092,7 +1102,7 @@ def main():
         check(tpl.count(token)==1,"终章脚本位置 "+file)
         tpl=tpl.replace(token,read(here/file))
     check(tpl.count("{{DATA}}")==1,"模板数据位置")
-    outputs={"核算记录.md":audit,"全堡图录.html":tpl.replace("{{DATA}}",raw)}
+    outputs={"核算记录.md":audit,"全堡图录.html":tpl.replace("{{DATA}}",raw),"../../万寿堡切面/十六相簿.js":play}
     for dest,text in outputs.items():
         path=here/dest
         if args.check:

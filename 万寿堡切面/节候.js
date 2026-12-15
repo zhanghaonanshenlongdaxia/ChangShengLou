@@ -6,9 +6,11 @@ function nameBreak(name){
  const cut={'无线电台调谐技法':4,'古籍纸墨断代学':4,'电报码听译法':3}[name]||Math.floor(name.length/2)
  return [name.slice(0,cut),name.slice(cut)]
 }
-const treeSeats=['识','巧','听','和'].flatMap(line=>
+const grove=typeof camphor==='undefined'?null:camphor
+const treeSeats=grove?.seats||['识','巧','听','和'].flatMap(line=>
  (line==='识'?[1,2,2,2,3,3,4]:[1,2,2,3,3,4]).map((need,i)=>({key:line+(i+1),line,need})))
 function seatError(skills,key,place){
+ if(grove)return grove.validate(skills,key,place)
  const v=skills.find(t=>t.key===key),s=treeSeats.find(t=>t.key===place)
  if(!s)return '请选树枝上的空位。'
  if(!v?.live)return '请先学会这门技艺。'
@@ -26,7 +28,10 @@ const branchMarks=[["识","辨认真伪","<path fill-rule=\"evenodd\" d=\"M2 50Q
 let retireTree
 function revealTree(box){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
- if(reduced.matches)return done=>done()
+ if(reduced.matches){
+  box.animate([{opacity:0},{opacity:1}],{duration:140})
+  return done=>{const fx=box.animate([{opacity:1},{opacity:0}],{duration:120});fx.onfinish=done;return ()=>{fx.onfinish=null;fx.cancel();done()}}
+ }
  const mask=document.createElement('canvas'),rim=document.createElement('canvas')
  const w=256,h=144
  mask.width=rim.width=w;mask.height=rim.height=h
@@ -75,21 +80,21 @@ function wisdomTree(host,done,initial,notify){
  host.openSkills?.()
  const box=document.createElement('section')
  box.id='longSky';box.setAttribute('aria-label','智慧树 · 古樟传艺')
- const skills=host.tree(),nodes=treeSeats.map(s=>{
+ const skills=host.tree(),nodes=treeSeats.filter(s=>!grove||grove.visible(s)).map(s=>{
    const placed=skills.find(v=>v.seat===s.key)
    return {...s,placed,live:!!placed,spent:!!placed,title:placed?.title||s.line+' '+s.need,status:placed?'已落印':'至少 '+s.need+' 级'}
  })
- const lines=['识','巧','听','和'],inks=['#a6d9cd','#edba74','#bbcaef','#bfdf95']
- const themes=['鉴照','造化','听微','调和']
+ const lines=grove?.lines||['识','巧','听','和'],inks=grove?.inks||['#a6d9cd','#edba74','#bbcaef','#bfdf95']
+ const themes=grove?.themes||['鉴照','造化','听微','调和']
  const groups=lines.map(k=>nodes.filter(n=>n.line===k))
  const symbol=k=>branchMarks.find(m=>m[0]===k)?.[2]||''
  // 每枝的入口、牌位及其分叉点。美术坐标以树心为中轴。
- const coords=[
+ const coords=grove?.positions||[
  [[-286,637],[-376,528],[-499,472],[-404,366],[-635,392],[-531,289],[-649,231],[-443,178]],
  [[-102,542],[-131,420],[-256,348],[-129,282],[-315,218],[-211,141],[-66,75],[-336,90]],
  [[109,547],[95,422],[227,364],[83,271],[332,239],[179,148],[294,72],[62,119]],
  [[294,637],[391,528],[511,469],[431,363],[636,396],[535,298],[668,231],[466,176]]]
- const stems=[
+ const stems=grove?lines.map(()=>[]):[
   [0,0,1,1,2,2,4,5],
   [0,0,1,1,2,3,5,4],
   [0,0,1,1,2,3,5,5],
@@ -164,10 +169,10 @@ function wisdomTree(host,done,initial,notify){
   path('M-108 662Q-25 722 102 654','#cf9d5a',6,1,'stroke-dasharray="4 2"')+
   seq(7,i=>g(at(i*29-89,685-(i-3)**2*2.35,'rotate('+(i-3)*-6+')'),fill('M-5 0H6L4 29L-5 21Z',i%2?'#dca95e':'#c24624')))
  let canopy='',branches='',pendants='',tokens='',gates=''
- const bark=[[0,664,116],[-22,627,102],[21,609,94],[16,682,109]]
- for(let i=0;i<4;i++){
-  const pts=coords[i],hue=inks[i],sign=i<2?-1:1
-  const palette=[['#628672','#4b7764','#296058','#9ea970'],['#63866a','#8e9b60','#bba962','#537762'],['#3c7263','#719572','#38655d','#a99e57'],['#587e57','#9a9e54','#4e805e','#38634e']][i]
+ const bark=grove?lines.map((_,i)=>[(i<4?-1:1)*38,632-28*Math.min(i,7-i),92-12*Math.min(i,7-i)]):[[0,664,116],[-22,627,102],[21,609,94],[16,682,109]]
+ for(let i=0;i<lines.length;i++){
+  const pts=coords[i],hue=inks[i],sign=i<lines.length/2?-1:1
+  const palette=[['#628672','#4b7764','#296058','#9ea970'],['#63866a','#8e9b60','#bba962','#537762'],['#3c7263','#719572','#38655d','#a99e57'],['#587e57','#9a9e54','#4e805e','#38634e']][i%4]
   const [x0,y0]=pts[0],[bx,by,r]=bark[i]
   let wood=limb(bx-sign*24,by+36,x0+sign*17,y0-85,r,-sign*58),growth='',mark=''
   for(let j=1;j<=groups[i].length;j++){
@@ -183,18 +188,18 @@ function wisdomTree(host,done,initial,notify){
    const bright=t.live
    canopy+=g(at(x,y-38),
     seq(8,w=>disk((rnd()-.5)*140,(rnd()-.5)*58,24+rnd()*49,['#173e36','#1c4138','#295244','#274938'][w%4],.82))+
-    seq(16,n=>spray((rnd()-.5)*183,(rnd()-.5)*92,rnd()*240-120,.41+rnd()*.55,palette)))
+    seq(grove?9:16,n=>spray((rnd()-.5)*183,(rnd()-.5)*92,rnd()*240-120,.41+rnd()*.55,palette)))
    if(j===4||j===2||j===6)pendants+=votive(x+sign*44,y-24,j===4?99:43,.86)
    if(bright)growth+=path('M'+u+' '+v+'Q'+x+' '+(v-19)+' '+x+' '+y,hue,3,.83)+disk(x,y,87,'url(#bloom)',.64)+spray(x+5,y-20,34,1,['#ddb458','#fbde91'])
-   mark+=g('data-tree="'+t.key+'" data-min="'+t.need+'" data-affinity="'+t.line+'" class="sky-node'+(bright?' lit':' vacant')+'" role="button" aria-label="'+seatLabel(t)+'" '+(placedBack(t)?'tabindex="0" ':'')+at(x,y)+' style="color:'+hue+'"',
-     '<rect class="sky-border" x="-35" y="-48" width="70" height="96" rx="8" stroke="'+hue+'" stroke-width="2.6" fill="#0b201f"/>'+
-     (bright?branchFace(t.placed):
+   mark+=g('data-tree="'+t.key+'" data-min="'+t.need+'" data-affinity="'+t.line+'" class="sky-node'+(bright?' lit':' vacant')+(t.placed?.legacy?' old-stamp':'')+'" role="button" aria-label="'+seatLabel(t)+'" '+(placedBack(t)?'tabindex="0" ':'')+at(x,y)+' style="color:'+hue+'"',
+     '<rect class="sky-border" x="'+(grove?-47:-35)+'" y="-48" width="'+(grove?94:70)+'" height="96" rx="8" stroke="'+hue+'" stroke-width="2.6" fill="#0b201f"/>'+
+     (bright?branchFace(t.placed):grove?grove.empty(t,hue):
       '<g class="empty-face">'+path('M-28 -27V-41H-14M14 -41H28V-27M-28 25V41H-14M14 41H28V25',hue,2)+
       path('M0 -26V0M-13 -13H13',hue,4,.85)+g(at(-24,10,'scale(.23)'),'<g fill="currentColor">'+symbol(t.line)+'</g>')+g(at(13,0),label(t.need,26,31,hue))+'</g>'))
   }
   const key=lines[i]
   gates+=g('data-line="'+key+'" class="sky-gate" role="button" aria-label="'+themes[i]+' · '+key+'" '+at(x0,y0)+' style="color:'+hue+'"',
-   '<path class="gate-fill" d="M0 -52L43 -30V24L0 58L-43 24V-30Z" stroke="'+hue+'" stroke-width="3" fill="#172c2a"/>'+
+   grove?grove.gate(i,hue):'<path class="gate-fill" d="M0 -52L43 -30V24L0 58L-43 24V-30Z" stroke="'+hue+'" stroke-width="3" fill="#172c2a"/>'+
    g(at(-22,-34,'scale(.44)'),' <g fill="currentColor">'+symbol(key)+'</g>')+ label(key,26,34,hue))
   branches+=wood+growth;tokens+=g('data-thread="'+key+'"',mark)
  }
@@ -214,11 +219,13 @@ function wisdomTree(host,done,initial,notify){
  <div id="sky-nav"><button data-zoom="out" aria-label="缩小树冠">−</button><button data-zoom="center">全图</button><button data-zoom="in" aria-label="放大树冠">＋</button></div>
  <button id="sky-close">返回古堡　×</button>`
  document.body.append(box);document.body.classList.add('skyopen')
+ if(grove){box.classList.add('eight-branches');box.querySelector('.sky-caption small').textContent=grove.caption(nodes)}
  const dissolveOut=revealTree(box)
  const plane=box.querySelector('#sky-motion'),svg=box.querySelector('#sky-pane'),hint=box.querySelector('#sky-hint')
  let chosen=skills.find(a=>a.key===initial&&a.live)||skills.find(a=>a.covered)||skills.find(a=>a.live&&!a.spent&&!a.away)||null
  let selected=nodes.find(s=>s.key===chosen?.seat)||nodes.find(s=>chosen&&!seatError(skills,chosen.key,s.key))||nodes[0],x,y,z,base,pan,held
  const pointers=new Map(),memoryBySkill=new Map()
+ const belongs=(a,line)=>grove?[...line].some(k=>a.line.includes(k)):a.line===line
  let staged,flipButton,markedSlot
  function placedBack(v){return v.placed?.covered}
  function seatLabel(v){
@@ -238,8 +245,8 @@ function wisdomTree(host,done,initial,notify){
     disk(0,-29,2.4,'#ffe9a8')+disk(0,29,2.4,'#ffe9a8')+'</g>'
   }
   if(a.reward)return '<g class="tree-face face-up">'+
-    host.attributeArt(a.reward).replace('<svg ','<svg x="-28" y="-44" width="56" height="72" ')+
-    label(a.reward,16,43,'#ffecbf')+'</g>'
+    host.attributeArt(a.reward,grove?.seats.find(s=>s.key===a.seat)?.need).replace('<svg ','<svg x="-28" y="-44" width="56" height="72" ')+
+    label(grove?nameOfAttr(a.reward):a.reward,16,43,'#ffecbf')+'</g>'
   return skillFace(a)+g(at(31,-39,'rotate(7)'),fill('M-14 -14H14V14H-14Z','#b03c22')+label('印',20,7,'#fff0c1'))
  }
  function skillFace(a){
@@ -259,17 +266,18 @@ function wisdomTree(host,done,initial,notify){
   pulseCards(slot)
   if(slot)document.querySelector('#dock .thing.fits-here')?.scrollIntoView({block:'nearest',inline:'nearest'})
  }
- function stage(v,a){
+ function stage(v,a,side){
+  box.querySelectorAll('[data-side].selected-side').forEach(el=>el.classList.remove('selected-side'))
   document.querySelector('#dock .tree-staged')?.classList.remove('tree-staged')
   flipButton?.remove();flipButton=null;staged=null
   box.querySelector('.staged')?.remove()
   if(v&&a&&!seatError(skills,a.key,v.key)){
    box.querySelector('[data-tree="'+v.key+'"]').insertAdjacentHTML('beforeend','<g class="staged">'+skillFace(a)+'</g>')
    if(host.cover){
-    staged={v,a}
+    staged={v,a,side}
     document.querySelector('#dock [data-id="'+a.key+'"]')?.classList.add('tree-staged')
     flipButton=document.createElement('button')
-    flipButton.id='sky-flip';flipButton.textContent='翻牌'
+    flipButton.id='sky-flip';flipButton.dataset.skill=a.key;flipButton.textContent='翻牌'
     flipButton.title='落印后，这门技艺不能再次入树'
     flipButton.onclick=()=>turn(v,a,false)
     box.append(flipButton);positionFlip()
@@ -280,7 +288,7 @@ function wisdomTree(host,done,initial,notify){
  function positionFlip(){
   if(!staged)return
   const {v}=staged
-  flipButton.style.left=x+v.x*z+'px'
+  flipButton.style.left=Math.max(32,Math.min(innerWidth-32,x+v.x*z))+'px'
   flipButton.style.top=y+(v.y+48)*z+4+'px'
   flipButton.style.width=Math.max(54,Math.min(96,70*z))+'px'
  }
@@ -305,7 +313,7 @@ function wisdomTree(host,done,initial,notify){
  }
  function turn(v,a,claim){
   if(claim?!a.covered:staged?.v!==v||staged.a!==a)return
-  const id=claim?host.reveal(a.key,v.key):host.cover(a.key,v.key)
+  const id=claim?host.reveal(a.key,v.key):host.cover(a.key,v.key,staged?.side)
   if(!id)return
   const node=box.querySelector('[data-tree="'+v.key+'"]')
   const old=node.querySelector('.tree-face,.staged')
@@ -319,7 +327,7 @@ function wisdomTree(host,done,initial,notify){
   node.querySelectorAll('g').forEach(el=>el.remove())
   node.insertAdjacentHTML('beforeend',branchFace(a))
   const count=nodes.filter(t=>t.placed).length
-  box.querySelector('.sky-caption small').textContent='空槽 '+(nodes.length-count)+'　落印 '+count+'　拖技艺入槽'
+  box.querySelector('.sky-caption small').textContent=grove?grove.caption(nodes):'空槽 '+(nodes.length-count)+'　落印 '+count+'　拖技艺入槽'
   chosen=a;show(v);pulseCards(null)
   if(previous&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
    node.insertAdjacentHTML('beforeend','<g class="turn-old">'+previous+'</g>')
@@ -331,43 +339,78 @@ function wisdomTree(host,done,initial,notify){
   returnCard(node,id,claim)
  }
  const draw=()=>{plane.setAttribute('transform','translate('+x+' '+y+') scale('+z+')');positionFlip()}
+ function skyBounds(){
+  const rack=document.getElementById('dock'),w=innerWidth,small=grove&&w<=720
+  const portrait=small&&innerHeight>=w
+  const top=portrait?Math.min(258,Math.floor(innerHeight*.3)):small?80:90
+  const bottom=Math.min(innerHeight*.42,rack?.offsetHeight||120)
+  const right=portrait||!grove&&w<720?w:hint.getBoundingClientRect().left
+  return {top,right,h:Math.max(108,innerHeight-top-bottom)}
+ }
  function fit(){
-  const rack=document.getElementById('dock'),top=innerWidth<720?71:90,bottom=Math.min(210,rack?.offsetHeight||120)
-  const w=innerWidth,h=innerHeight-top-bottom
-  const right=w<720?w:hint.getBoundingClientRect().left
+  const {top,right,h}=skyBounds()
   x=right*.497
-  z=base=Math.max(.24,Math.min(right/1517,(h+20)/(850-lower)))
+  z=base=Math.max(grove ? .062 : .2,Math.min(right/(grove?1630:1517),(h+(grove?0:20))/(850-lower)))
   y=top+(h-(832+lower)*z)/2
   draw()
  }
- function zoom(f,a=x,b=y){const old=z;z=Math.min(Math.max(2.6,base*4),Math.max(base*.48,z*f));x=a-(a-x)*z/old;y=b-(b-y)*z/old;draw()}
+ function nearSeat(v){
+  if(!grove||z>=.25)return
+  const {top,right,h}=skyBounds()
+  z=.5
+  x=right*.5-v.x*z
+  y=top+h*.44-v.y*z
+  draw()
+ }
+ function zoom(f,a=x,b=y){
+  const old=z
+  z=Math.min(Math.max(2.6,base*4),Math.max(base*.48,z*f))
+  x=a-(a-x)*z/old;y=b-(b-y)*z/old
+  // 预放后缩放要让牌和翻牌钮一起留在视野里。
+  if(grove&&staged){
+   const {v}=staged,{right,top,h}=skyBounds()
+   const pad=Math.max(36,50*z)
+   x=Math.max(pad,Math.min(right-pad,x+v.x*z))-v.x*z
+   y=Math.max(top+48*z,Math.min(top+h-48*z-34,y+v.y*z))-v.y*z
+  }
+  draw()
+ }
 
- function track(k){box.querySelectorAll('[data-thread]').forEach(g=>g.classList.toggle('dim',!!k&&k!==g.dataset.thread))}
- function show(v,preview=false){
+ function track(k){box.querySelectorAll('[data-thread]').forEach(g=>g.classList.toggle('dim',!!k&&!belongs({line:g.dataset.thread},k)))}
+ function show(v,preview=false,side){
+   if(!v)return
+   if(grove&&staged?.v===v)side=staged.side
    const idx=lines.indexOf(v.line)
    if(!preview){
     if(selected!==v)stage()
     selected=v
    }
-   const owned=skills.filter(a=>a.line===v.line&&a.live)
+   const owned=skills.filter(a=>belongs(a,v.line)&&a.live)
    const fit=a=>!seatError(skills,a.key,v.key)
    const choice=v.placed||chosen
    const error=choice?seatError(skills,choice.key,v.key):''
-   const why=staged?.v===v?'点槽下的「翻牌」盖印，技艺将回到抽屉。':choice&&!v.placed?error||choice.hint:choice?choice.hint:'从抽屉拖入一张未落印的同系技艺。'
-   const first=owned.filter(fit).map(a=>a.title).join('、')
+   const why=grove?grove.hint(v,choice,side,staged?.v===v,error):staged?.v===v?'点槽下的「翻牌」盖印，技艺将回到抽屉。':choice&&!v.placed?error||choice.hint:choice?choice.hint:'从抽屉拖入一张未落印的同系技艺。'
+   const ready=owned.filter(fit)
+   const first=grove?(ready.length?ready.length+' 门':''):ready.map(a=>a.title).join('、')
    box.querySelectorAll('[data-tree]').forEach(g=>{
     g.classList.toggle('picked',g.dataset.tree===v.key)
     g.classList.toggle('valid',!!chosen&&!seatError(skills,chosen.key,g.dataset.tree))
    })
    hint.style.setProperty('--tone',inks[idx])
    const label=v.placed?v.title:v.line+' · '+v.need+' 级'
-   const list=skills.filter(a=>a.line===v.line).map(a=>'<button data-candidate="'+a.key+'" class="'+(a.key===choice?.key?'inked':'')+(a.live?'':' unknown')+'">'+a.title+(a.live?' '+a.lv+(a.spent?' 印':''):'')+'</button>').join('')
+   const candidates=skills.filter(a=>belongs(a,v.line)&&(!grove||a.known))
+   const valid=new Set(ready)
+   if(grove)candidates.sort((a,b)=>Number(valid.has(b))-Number(valid.has(a))||Number(b.live)-Number(a.live))
+   const list=candidates.map(a=>{
+    const dim=!a.live||grove&&!v.placed&&!valid.has(a)
+    return '<button data-candidate="'+a.key+'" class="'+(a.key===choice?.key?'inked':'')+(dim?' unknown':'')+'">'+a.title+(a.live?' '+a.lv+(a.spent?' 印':''):'')+'</button>'
+   }).join('')
    const memoryOptions=!v.placed&&!error&&choice?.choices?.length&&choice.stock?.length?'<select id="branch-memory" aria-label="落印消耗的回忆">'+choice.stock.map(t=>'<option value="'+t.id+'">'+t.title+'</option>').join('')+'</select>':''
    const actions=!v.placed&&choice&&!error?(choice.choices||[]).map((w,j)=>'<button data-branch="'+j+'">'+w+'</button>').join(''):''
-   const title=v.placed?.reward?'属性 · '+v.placed.reward:placedBack(v)?'待揭晓':label
-   const icon=v.placed?.reward?host.attributeArt(v.placed.reward):'<svg viewBox="0 0 100 100" fill="currentColor">'+symbol(v.line)+'</svg>'
-   hint.innerHTML='<header>'+icon+'<div><h2>'+title+'</h2><small>'+themes[idx]+' · '+(v.placed?'已落印 · '+v.placed.lv+' 级':staged?.v===v?'待翻牌':'最低等级 · 空槽')+'</small></div></header>'+
-   (choice?'<h3>'+choice.title+'　'+choice.line+' '+choice.lv+' 级'+(choice.spent&&!v.placed?' · 已落印':'')+'</h3>':'')+
+   const title=grove?(placedBack(v)?'待揭晓':v.placed?.reward?nameOfAttr(v.placed.reward):themes[idx]+' · '+v.need+' 级'):v.placed?.reward?'属性 · '+v.placed.reward:placedBack(v)?'待揭晓':label
+   const icon=grove?markInk[side||v.placed?.reward||v.line[0]]:v.placed?.reward?host.attributeArt(v.placed.reward):'<svg viewBox="0 0 100 100" fill="currentColor">'+symbol(v.line)+'</svg>'
+   hint.innerHTML='<header>'+icon+'<div><h2>'+title+'</h2><small>'+(grove?v.line:themes[idx])+' · '+(v.placed?'已落印 · '+v.placed.lv+' 级':staged?.v===v?'待翻牌':'最低等级 · 空槽')+'</small></div></header>'+
+   (grove&&!placedBack(v)?grove.face(v,choice,side,staged):'')+(choice?'<h3>'+choice.title+'　'+choice.line+' '+choice.lv+' 级'+(choice.spent&&!v.placed?' · 已落印':'')+'</h3>':'')+
    '<p class="'+(error&&!v.placed?'seat-error':'')+'">'+why+'</p>'+
    '<section>'+memoryOptions+actions+(choice&&host.train?'<button data-train>查看技艺</button>':'')+'</section>'+
    '<div class="twig-index"><small>'+(v.placed?'同枝技艺':first?'可放 · '+first:'暂无合适技艺')+'</small><div>'+list+'</div></div>'+
@@ -394,7 +437,14 @@ function wisdomTree(host,done,initial,notify){
       if(src)src.onclick=()=>{done(a.key);host.source(a.key)}
       return
     }
+    if(grove)host.openSkills?.()
     choose(a)
+    if(grove){
+     const card=document.querySelector('#dock [data-id="'+a.key+'"]')
+     card?.scrollIntoView({block:'nearest',inline:'nearest'})
+     card?.classList.add('fits-here')
+     hint.scrollTop=0
+    }
    })
  }
  function choose(a){
@@ -402,11 +452,11 @@ function wisdomTree(host,done,initial,notify){
   stage()
   chosen=a
   const v=nodes.find(t=>t.key===a.seat)||(!seatError(skills,a.key,selected.key)?selected:null)||
-    nodes.find(t=>!seatError(skills,a.key,t.key))||nodes.find(t=>t.line===a.line&&!t.placed)||nodes.find(t=>t.line===a.line)
+    nodes.find(t=>!seatError(skills,a.key,t.key))||nodes.find(t=>belongs(a,t.line)&&!t.placed)||nodes.find(t=>belongs(a,t.line))
   show(v);track(a.line)
  }
  function gate(k){
-   chosen=skills.find(a=>a.line===k&&a.live&&!a.spent)||null
+   chosen=skills.find(a=>belongs(a,k)&&a.live&&!a.spent)||null
    const row=groups[lines.indexOf(k)]
    show(row.find(t=>!t.placed)||row[0]);track(k)
  }
@@ -425,6 +475,10 @@ function wisdomTree(host,done,initial,notify){
      return
    }
    if(!svg.contains(e.target))return
+   if(grove&&staged&&e.target.closest('[data-tree]')?.dataset.tree===staged.v.key){
+    held={v:staged.a,id:e.pointerId,x:e.clientX,y:e.clientY,fromSeat:true}
+    e.preventDefault();e.stopImmediatePropagation();return
+   }
    e.preventDefault();e.stopImmediatePropagation()
    pointers.set(e.pointerId,[e.clientX,e.clientY]);svg.setPointerCapture(e.pointerId)
    pan={x:e.clientX,y:e.clientY,ox:x,oy:y,target:e.target.closest('[data-tree],[data-line],#sky-origin')}
@@ -444,6 +498,16 @@ function wisdomTree(host,done,initial,notify){
    if(held.ghost){
     held.ghost.style.cssText='left:'+e.clientX+'px;top:'+e.clientY+'px'
     const slot=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-tree]')
+    if(grove){
+     const n=nodes.find(t=>t.key===slot?.dataset.tree)
+     const side=n&&grove.preview(n,held.v,slot,e.clientX)
+     if(slot!==held.over||side!==held.side){
+      box.querySelectorAll('.selected-side').forEach(el=>el.classList.remove('selected-side'))
+      if(n&&side&&!seatError(skills,held.v.key,n.key))slot.querySelector('[data-side="'+side+'"]')?.classList.add('selected-side')
+      if(n)show(n,true,side)
+      held.side=side
+     }
+    }
     if(slot!==held.over){
      held.over?.classList.remove('over')
      slot?.classList.add('over')
@@ -463,14 +527,15 @@ function wisdomTree(host,done,initial,notify){
   if(held&&held.id===e.pointerId){
    e.stopImmediatePropagation()
    const {v,ghost,over}=held;held=null;ghost?.remove()
-   box.classList.remove('carrying');over?.classList.remove('over')
+   box.classList.remove('carrying');over?.classList.remove('over');over?.querySelector('.selected-side')?.classList.remove('selected-side')
    if(abort)return
    if(!ghost){choose(v);return}
    const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-tree]')
    const target=nodes.find(s=>s.key===el?.dataset.tree)
    const fail=seatError(skills,v.key,target?.key)
-   if(fail)notify(fail)
-   if(target){show(target);track(target.line);if(!fail)stage(target,v)}
+   if(fail&&target)notify(fail)
+   if(target){show(target);track(target.line);if(!fail)stage(target,v,grove?.preview(target,v,el,e.clientX))}
+   else show(selected)
    return
   }
   if(!pointers.has(e.pointerId))return
@@ -484,7 +549,7 @@ function wisdomTree(host,done,initial,notify){
    const empty=host.cover&&!v.placed&&staged?.v!==v
    guide(empty?v:null)
    if(placedBack(v)){turn(v,v.placed,true);return}
-   if(empty)chosen=null
+   if(empty){chosen=null;nearSeat(v)}
    show(v);track(v.line)
   }else{
    guide()
@@ -513,10 +578,17 @@ function wisdomTree(host,done,initial,notify){
  box.querySelector('#sky-close').onclick=()=>done(selected.key)
  box.querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>b.dataset.zoom==='center'?fit():zoom(b.dataset.zoom==='in'?1.32:1/1.32,innerWidth*.42,innerHeight*.45))
  fit();show(selected)
+ let lastHeight=document.getElementById('dock')?.offsetHeight
+ const watcher=grove&&new ResizeObserver(([entry])=>{
+  if(Math.abs(entry.contentRect.height-lastHeight)>1&&!held&&!pan)fit()
+  lastHeight=entry.contentRect.height
+ })
+ if(watcher)watcher.observe(document.getElementById('dock'))
  const handlers={pointerdown:down,pointermove:mv,pointerup:up,pointercancel:up,resize:fit}
  for(const [k,v] of Object.entries(handlers))window.addEventListener(k,v,true)
  const hide=()=>{
   document.querySelector('#dock .tree-staged')?.classList.remove('tree-staged')
+  if(watcher)watcher.disconnect()
   pulseCards(null);held?.ghost?.remove()
   for(const [k,v] of Object.entries(handlers))window.removeEventListener(k,v,true)
   box.inert=true
@@ -603,7 +675,9 @@ function wisdomTree(host,done,initial,notify){
     const boundary=(atDay()+1)*day
     // 分段推进和整段相加可能相差极小的小数，抵达卯时或截止点时取精确值。
     const next=Math.min(boundary,c.job?.end??Infinity)
+    const before=c.t
     c.t=next-dest<1e-8?next:dest
+    host.passTime?.(before,c.t)
     if(c.t===boundary){
      c.speed=1
      days++;const season=atDay()>=c.first+c.span

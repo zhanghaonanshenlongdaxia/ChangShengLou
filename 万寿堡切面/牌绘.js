@@ -54,10 +54,10 @@ const cardPrint = (() => {
     蜡筒留声术:b(5,36,39,7,N)+b(9,32,25,6,P)+l('M39 36V23Q39 19 29 19',N,5)+f('M34 23Q12 24 9 32L4 5Q25 6 34 23Z',G)+turn(-12,10,18,e(9,18,5,14,P)+e(9,18,3,11,N))+l('M17 34H30',R,2),
     堪舆学:c(24,24,22,G)+c(24,24,19,N)+wheel(8,24,24,l('M20 8H28M21 11H27',P,1.5))+c(24,24,10,J)+turn(38,24,24,f('M24 4L29 24 24 44 19 24Z')+f('M24 4L29 24H19Z',R)+c(24,24,3,N)),
     活字印刷术:seq(3,i=>group(2+i*14,18-i*6,1,b(0,0,13,24,N,1)+b(0,0,13,16,i===1?G:P,1)+l(['M2 4H11M6 2V14M2 12L10 6','M2 5H11M3 9H10M7 2V14','M3 3H10V13H3ZM3 8H10'][i],N,1.7)+l('M3 18V22',R,2))),
-    本草学:c(23,24,18,P)+leaf(22,37,-50,.88,B)+leaf(23,34,35,1.22,N)+leaf(25,28,-14,.85,J)+l('M25 24L21 43',N,2.5)+bloom(35,14,.94,R),
-    校勘学:book(3,13,1.04)+l('M9 33L14 37 21 29M29 22H40',R,2.8)+brush(31,20,.82,32),
+    本草学:c(23,24,18,P)+leaf(23,37,-50,.8,B)+leaf(23,35,35,1.13,N)+leaf(25,28,-14,.85,J)+l('M25 24L21 43',N,2.5)+bloom(35,14,.94,R),
+    校勘学:book(3,13,1.04)+l('M9 33L14 37 21 29M29 22H40',R,2.8)+brush(31,21,.78,32),
     电报码听译法:b(3,36,43,7,N)+b(18,25,8,12,G)+l('M7 32L39 19',P,4)+b(30,15,14,7,N,3)+c(22,26,4,R)+b(32,29,6,7,G)+c(6,12,2,J)+c(13,12,2,J)+b(18,10,11,4,J,2)+c(34,12,2,J)+spark(38,5,.65,G),
-    茶道:turn(32,29,15,f('M16 11L7 15 21 21Q37 30 40 13L34 7H21Z',N)+o(39,13,6,N,3)+b(18,6,18,3,G)+c(27,4,3,G))+l('M10 4Q6 10 14 29',P,2)+bowl(16,30,.63)+bowl(36,33,.52,J),
+    茶道:group(2,7,.9,turn(32,29,15,f('M16 11L7 15 21 21Q37 30 40 13L34 7H21Z',N)+o(39,13,6,N,3)+b(18,6,18,3,G)+c(27,4,3,G)))+l('M10 9Q6 12 14 29',P,2)+bowl(16,30,.63)+bowl(36,33,.52,J),
     研墨法:turn(-14,24,24,b(7,11,32,33,P,7)+b(9,13,28,29,N,6)+e(23,32,11,6,B)+e(21,31,9,4,N))+turn(24,29,20,b(23,1,13,31,N,1)+b(25,5,9,16,G)+l('M29 7V18M26 12H32'))+drop(9,15,.56),
     无痕针法:c(23,26,18,P)+o(23,26,19,G,3)+l('M4 31C10 2 29 51 35 23S46 13 37 12',R,3)+l('M12 38L39 8',N,2.6)+turn(40,38,9,b(35,2,6,13,N,3)+b(37,4,2,7,P,1))+spark(8,12,.72),
     锣鼓经:c(28,19,17,N)+c(28,19,15,G)+o(28,19,10,N,1.5)+c(28,19,5,R)+b(4,28,26,15,R,2)+e(17,28,13,4,P)+l('M6 39H28',G,2)+l('M8 4L22 24M35 8L11 24',N,3.5)+l('M8 4L22 24M35 8L11 24',P,1.6),
@@ -252,14 +252,15 @@ const cardPrint = (() => {
   }
   function draw(t){
     const type=t.cat, name=t.name||t.attr, h=attrs.indexOf(t.attr)
-    const scene=t.lifeIcon?group(0,0,.75,keepsakeArt(t.lifeIcon)):sets[type]?.[name]||powers[t.attr]||powers.识
+    const scene=t.lifeIcon?group(0,0,.75,keepsakeArt(t.lifeIcon)):sets[type]?.[name]||(typeof carver!=='undefined'?carver.card(t):'')||powers[t.attr]||powers.识
     const paperColor=paper.get(name)||colors[(h+1)*2%12]
-    const base=type===8?'#dca265':type===7?['#487789','#9b5745','#535387','#377265'][h]||'#436d76':paperColor
+    const base=typeof carver!=='undefined'&&type!==8?(paper.get(name)||aspectColors[t.attr]||'#456675'):type===8?'#dca265':type===7?['#487789','#9b5745','#535387','#377265'][h]||'#436d76':paperColor
     const shade=h>=0?cardColors[h]:'#45566a'
     let ground=b(1,1,58,76,'#e1c387',4)+b(2.5,2.5,55,73,N,3)+b(3,3,54,55,base,2)
     if(type===8) ground+=f('M5 5H45L55 15V54L39 53 24 55 5 53Z','#ffedc2')+f('M45 5V15H55Z','#b36447')+l('M9 10H22M9 14H15',R,1.4)
     else if(type===7) ground+=group(30,31,1,c(0,0,24,N)+o(0,0,24,'#c7e4c4',1))+l('M4 13H14M4 17H10M46 47H56M49 51H56',J,1.5)
     else ground+='<g opacity=".14">'+wheel(18,30,31,f('M30 31L26.5 5H33.5Z'))+'</g>'+o(30,31,24,'#fff0c650',1)
+    if(typeof carver!=='undefined')return ground+group(6,7,1,scene)+carver.stamp(t,typeStamp[t.cat])
     const points=type===1?2:type===2?t.lv||1:t.points||1
     if(type===7){
       const key=t.attr||'识'

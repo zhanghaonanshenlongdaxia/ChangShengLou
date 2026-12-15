@@ -26,50 +26,47 @@ const studyBooks = [
   { pages: ['分辨余响', '听水寻源'], memory: '檐下第三滴' }, // 听雨辨律法
   { pages: ['依纸定年', '分离旧题'], memory: '空匣的分量' }, // 古籍纸墨断代学
 ]
-function levelNeeds(lv) {
-  return lv >= 1 && lv < 4 ? [...Array(lv === 3 ? 2 : 1).fill('心得'), ...Array(lv).fill('回忆')] : []
+function levelNeeds(lv){
+ const next=Archive.levels[lv]
+ return next?[...Array(+next[3]).fill('心得'),...Array(+next[4]).fill('回忆')]:[]
 }
-function loadSkills() {
-  S.spent ??= {}
-  S.seats ??= {}
-  S.covered ??= {}
-  // 旧档里部分观物回忆仅记录了出处。
-  for (const t of Object.values(S.items)) {
-    if (t.cat !== 7) continue
-    if (t.attr && t.points) continue
-    const book = t.book ?? bookNotes.findIndex(([, name]) => name === t.name)
-    const origin = t.origin ?? rooms.findIndex(r => memoryName(r.id) === t.name)
-    const daily = Object.values(objectThoughts).find(([name]) => name === t.name)
-    const furniture = Object.values(furnishing).find(([, ,name]) => name === t.name)
-    t.attr ??= rooms[book]?.attr || rooms[origin]?.attr || daily?.[1] || furniture?.[3] || '识'
-    t.points ??= rooms[book] ? bookPlan(book).points : 1
+// 复验只认可另一个时代、且案屋技艺与来访技艺有一相相同的工位。
+// 提示优先指向已经证实的案子，其次是手里有证物、两间屋都开了的案子。
+function canRetrace(t,r){
+ return t?.cat===2&&!!bySkill[t.name]&&bySkill[t.name].e!==r.e&&[...r.pair].some(a=>basePower(t,a))
+}
+function trainingLead(t){
+ const n=S.notes
+ if(t.lv===5&&!n.proof)return {code:'F02',hint:'在宋代夹版库立私簿。带工作簿和一份已验的堡案证物。'}
+ if(t.lv===6&&!n.traced?.includes(t.id)){
+  const q=Archive.cases.filter(q=>canRetrace(t,byCode[q[5]]))
+  const ready=q.find(row=>n.cases?.[row[0]])
+  const row=ready||q.find(row=>[row[2],row[5]].every(code=>has(byCode[code].id)))||q.find(row=>has(byCode[row[2]].id))||q[0]
+  if(row){
+   const [key,,from,ticket,,code]=row
+   return {code:has(byCode[code].id)?code:from,hint:ready?'去'+labelOf(code)+'重温 '+key+'，将此牌放入「别代技艺」。':'带'+labelOf(from)+'的'+ticket+'去'+labelOf(code)+'。验明 '+key+' 后，再用此技艺复验。'}
   }
-  // 旧存档的落印仍占一席，未满级的原牌保留原等级。
-  for (const r of rooms) {
-    const key = 's' + r.id
-    const t = fetchItem(key)
-    if (!t) continue
-    t.name = r.skill
-    t.lv ??= 1
-    if (S.spent[key] && !S.seats[key]) {
-      const free = SeasonClock.treeSeats.find(
-        (s) => s.line === r.attr && !Object.values(S.seats).includes(s.key),
-      )
-      if (free) S.seats[key] = free.key
-    }
-  }
-  // 旧存档的落印倒计时转为待揭的扣牌。只清除在旧规则下已过期的回忆。
-  const job = S.time?.job
-  if (job?.kind === 'branch') {
-    S.time.job = null
-    if (job.faded) delete S.items[job.memory]
-    const skill = fetchItem(job.skill)
-    if (skill && !S.spent[job.skill]) {
-      const seat = SeasonClock.treeSeats.find(s => s.line === skill.attr && s.need <= skill.lv &&
-        (!job.seat || s.key === job.seat) && !Object.values(S.seats).includes(s.key))
-      if (seat) recordBranch(skill, seat.key, job.attr)
-    }
-  }
+ }
+ if(t.lv===7&&!n.reply){
+  const trials=Object.keys(responseTests)
+  const key=trials.find(k=>n.responses?.[k])||trials.find(k=>n.cases?.[k])||trials[0]
+  const [,,from,ticket,,code]=caseRows[key],v=n.responses?.[key]
+  const what=v?.away?'留下反例':v?.fail?'离开后再试':'离开后再试，再留下反例'
+  return {code:has(byCode[code].id)?code:from,hint:n.cases?.[key]?'请帮手到'+labelOf(code)+'做 '+key+'，'+what+'。':'带'+labelOf(from)+'的'+ticket+'去'+labelOf(code)+'。查过 '+key+'，请帮手做离场试验和反例。'}
+ }
+}
+function trainingBlock(skill){
+ const n=S.notes
+ if(skill.lv>=8)return '已到八级'
+ if(skill.lv===4&&!n.awayMade)return '把亲手做的东西带到另一朝代使用'
+ if(skill.lv===5&&!n.proof)return '在宋代立私簿，记录一案的证据和反证'
+ if(skill.lv===6&&!n.traced?.includes(skill.id))return '携此技艺到另一朝代已核定的案屋复验'
+ if(skill.lv===7&&!n.reply)return '留下离场后的有效响应，并记录失败条件'
+ return ''
+}
+function loadSkills(){
+ S.spent??={};S.seats??={};S.covered??={};S.notes??={}
+ for(const t of Object.values(S.items))if(t.cat===2)indexCard(t)
 }
 function validNote(t) {
   return (
@@ -84,12 +81,12 @@ function asMemory(t) {
 }
 function practiceMatches(t, skill, kind) {
   return (
-    !!t && t.attr === skill.attr && (kind === '心得' ? validNote(t) : kind === '回忆' && asMemory(t))
+    !!t && shares(t,skill).length>0 && (kind === '心得' ? validNote(t) : kind === '回忆' && asMemory(t))
   )
 }
 const contentKey = (t) => t.content || t.name
 function canPractice(skill, ids, level) {
-  if (!skill || skill.cat !== 2 || skill.lv !== level || level >= 4 || !has(+skill.id.slice(1)))
+  if (!skill || skill.cat !== 2 || skill.lv !== level || level >= 8 || trainingBlock(skill))
     return false
   const needs = levelNeeds(level),
     parts = ids.map(fetchItem)
@@ -104,7 +101,7 @@ function practiceSlot(t, requested = -1) {
     j = a.put.indexOf(t.id)
   if (j >= 0) return j
   const skill = fetchItem(a.skill)
-  if (a.put.some((id) => id && contentKey(fetchItem(id)) === contentKey(t))) return -1
+  if (a.put.some((id) => fetchItem(id) && contentKey(fetchItem(id)) === contentKey(t))) return -1
   const ok = (i) => !a.put[i] && practiceMatches(t, skill, a.slots[i])
   if (requested >= 0) return ok(requested) ? requested : -1
   const picked = sheet.querySelector('.slot[data-selected]')
@@ -114,12 +111,12 @@ function practiceSlot(t, requested = -1) {
 function openPractice(id) {
   const t = fetchItem(id),
     i = +id.slice(1)
-  if (!t || t.cat !== 2 || t.lv >= 4 || !roomReady(i) || hallClock.busy())
+  if (!t || t.cat !== 2 || t.lv >= 8 || !roomReady(0) || heldForStudy(t) || hallClock.busy())
     return hallClock.notify('这会儿无法研习。')
   closeSheet()
-  at(i)
+  at(has(i)?i:0)
   const slots = levelNeeds(t.lv)
-  active = { kind: 'practice', id: i, skill: id, slots, put: Array(slots.length).fill(null) }
+  active = { kind: 'practice', id: has(i)?i:0, skill: id, slots, put: Array(slots.length).fill(null) }
   tab('心得')
   practicePanel()
 }
@@ -140,26 +137,33 @@ function practicePanel() {
     required.filter((s) => s === '心得').length +
     ' 页心得和 ' +
     lv +
-    ' 种回忆，均需属「' +
-    t.attr +
-    '」。每种内容只能用一次。'
-  const hint = '心得也能填回忆位。完成后材料耗去，原牌升一级，落印记录保留。'
-  const slots = required.map((kind, j) => paperSlot(kind, a.put[j], j, kind)).join('')
+    ' 种回忆，与「' +
+    bySkill[t.name].pair +
+    '」任一相合。每种内容只能用一次。'
+  const lead=trainingLead(t)
+  const hint = lead?.hint||trainingBlock(t)||'学会的心得也能填回忆位。成功才扣材料，落印保留。'
+  const fields = required.map((kind, j) => paperSlot(kind, a.put[j], j, kind))
+  // 左页陈列心得，右页的七种回忆仍能分两排看清。序号始终对应同一份材料。
+  const n = lv >= 4 ? required.indexOf('回忆') : 0
+  const lessons = n ? '<div class="paper-lessons">'+fields.slice(0,n).join('')+'</div>' : ''
+  const slots = fields.slice(n).join('')
   const checks =
-    paperMark(t.attr, lv) +
+    marksFor(availableScore(t)) +
     ' → ' +
-    paperMark(t.attr, lv + 1) +
+    marksFor(skillPoints(bySkill[t.name].pair,lv+1)) +
     '<span>' +
-    (ready ? '材料已齐' : '还缺心得 ' + missing('心得') + ' · 回忆 ' + missing('回忆')) +
+    (trainingBlock(t)?'需先补足经历':ready ? '材料已齐' : '还缺心得 ' + missing('心得') + ' · 回忆 ' + missing('回忆')) +
     '</span>'
   paperWindow({
     title: t.name + ' · ' + lv + ' 级 → ' + (lv + 1) + ' 级',
     icon: '技艺',
     copy,
     hint,
+    lessons,
     slots,
     checks,
-    controls: cmd('开始研习 · ' + timeLabel(cost), 'beginPractice()', 'yes', !ready),
+    duration:cost,
+    controls: (lead&&has(byCode[lead.code].id)?placeLink(lead.code,'去'+labelOf(lead.code)):'')+cmd('开始研习 · ' + timeLabel(cost), 'beginPractice()', 'yes', !ready),
     context: noteFor(t),
   })
 }
@@ -179,15 +183,16 @@ function beginPractice() {
 }
 function finishPractice(job) {
   const t = fetchItem(job.skill)
-  if (!canPractice(t, job.ids, job.level)) {
+  if (job.legacy ? !t||job.ids.some(id=>!fetchItem(id)) : !canPractice(t, job.ids, job.level)) {
     return '材料有变，已中止研习'
   }
   for (const id of job.ids) delete S.items[id]
   t.lv++
   tab('技艺')
-  return t.name + '升至 ' + t.lv + ' 级 · ' + t.attr + ' ' + t.lv
+  return t.name + '升至 ' + t.lv + ' 级 · ' + formatPoints(aspectMap(t))
 }
 function heldForStudy(t) {
+  if(!t)return false
   const j = hallClock?.c.job
   return (
     away(t) ||
@@ -198,9 +203,10 @@ function heldForStudy(t) {
 }
 function hallTree() {
   const job = S.time?.job
+  const pages=new Map(owned().filter(t=>t.cat===8).map(t=>[t.lesson,t]))
   return rooms.map((r) => {
     const id = 's' + r.id, t = fetchItem(id)
-    const page = owned().find(v => v.cat === 8 && v.lesson === r.id)
+    const page = pages.get(r.id)
     const spent = !!S.spent[id], covered = !!S.covered[id]
     const reward = !covered && attrs.includes(S.spent[id]) ? S.spent[id] : null
     const hint = !t
@@ -215,9 +221,9 @@ function hallTree() {
           ? '这门技艺已落印。仍可研习、开门和辅助读书。'
           : '把技艺放到合适的空槽，再点槽下的「翻牌」。'
     return {
-      key: id, line: r.attr, title: r.skill, lv: t?.lv,
+      key: id, line: r.pair, title: r.skill, lv: t?.lv,
       known: !!t || !!page || has(r.id), page: !!page, live: !!t,
-      away: away(t), training: job?.kind === 'practice' && job.skill === id,
+      legacy:!!S.oldStamps?.[id], pick:S.spent[id], away: heldForStudy(t), training: job?.kind === 'practice' && job.skill === id,
       seat: S.seats[id], spent, covered, reward, hint,
     }
   })
@@ -227,34 +233,27 @@ function showTreeFor(id) {
   tab('技艺')
   hallClock.wisdom(id)
 }
-// 扣牌时确定归属。包括未揭的牌，优先补齐缺少的属性，四系齐全后按所在枝发牌。
-function recordBranch(skill, seat, previous) {
-  const taken = new Set(owned(true).filter(t => t.cat === 1).map(t => t.attr))
-  for (const id of Object.keys(S.covered)) taken.add(S.spent[id])
-  const missing = attrs.filter(a => !taken.has(a))
-  S.spent[skill.id] = attrs.includes(previous) ? previous :
-    missing.includes(skill.attr) ? skill.attr : missing[0] || skill.attr
-  S.seats[skill.id] = seat
-  S.covered[skill.id] = true
+// 预放只在树页存活。扣牌与揭牌分别写档，二次点击不得补发。
+function coverBranch(id,seat,side){
+ const all=hallTree(),v=all.find(v=>v.key===id),s=camphor.seats.find(t=>t.key===seat)
+ if(camphor.validate(all,id,seat,side))return
+ const options=camphor.accepts(v,s)
+ if(!side&&options.length!==1)return
+ S.spent[id]=side||options[0]
+ S.seats[id]=seat
+ S.covered[id]=true
+ tab('技艺')
+ hiss(950,.15,.12);tone(196,.16,.055,.12)
+ return id
 }
-function coverBranch(id, seat) {
-  if (SeasonClock.seatError(hallTree(), id, seat)) return
-  recordBranch(fetchItem(id), seat)
-  tab('技艺')
-  hiss(950, .15, .12)
-  tone(196, .16, .055, .12)
-  return id
-}
-function revealBranch(id, seat) {
-  const attr = S.spent[id]
-  if (!S.covered[id] || S.seats[id] !== seat || !attrs.includes(attr)) return
-  delete S.covered[id]
-  const card = add(1, attr, { attr })
-  tab('属性')
-  hiss(1650, .13, .08)
-  tone(523, .35, .045, .12)
-  tone(784, .46, .035, .24)
-  return card
+function revealBranch(id,seat){
+ const attr=S.spent[id],s=camphor.seats.find(t=>t.key===seat)
+ if(!s||!S.covered[id]||S.seats[id]!==seat||!s.line.includes(attr))return
+ delete S.covered[id]
+ const card=add(1,nameOfAttr(attr),{attr,score:attributePoints(attr,S.oldStamps?.[id]?.need||s.need),branch:seat,teacher:id})
+ tab('属性')
+ resonance.at(attr,document.querySelector(`[data-tree="${seat}"]`))
+ return card
 }
 
 // 同一项心得在不同书里出现时仍按同一内容判重。前两页为本书，后两页引同系旧书。
@@ -285,7 +284,7 @@ const bookNotes = [
   [[23, 23, 16, 6], '檐下第三滴'],
   [[24, 24, 18, 14], '纸比人年轻'],
 ]
-function bookPlan(i) {
+function oldBookPlan(i) {
   const [ids, memory] = bookNotes[i],
     rank = ids.length
   const pages = ids.map((lesson, j) => ({ lesson, name: studyBooks[lesson].pages[j === 1 ? 1 : 0] }))
@@ -299,40 +298,54 @@ function bookPlan(i) {
     long: rank >= 3,
   }
 }
-function bookScore(i, ids) {
-  const attr = rooms[i].attr
-  let points = 1
-  for (const [j, id] of ids.entries()) {
-    if (!id) continue
-    const t = fetchItem(id)
-    if (!t || t.attr !== attr || heldForStudy(t) || restNeeded(t)) return 0
-    if (j === 0 && t.cat === 1) points += 2
-    else if (j === 1 && t.cat === 2) points += t.lv
-    else if (j === 2 && asMemory(t)) points += t.points || 1
-    else return 0
-  }
-  return points
+function bookPlan(i){
+ const p=rooms[i].plan,rank=+p.req.slice(1),m=parseEcho(p.memo)
+ const pages=p.lessons.map(name=>({name,lesson:bySkill[Archive.lessons[name].skill].id}))
+ return {rank,need:rank,attr:p.req[0],pages,memory:m.name,points:m.points,score:m.score,
+  rare:rank===1?'寻常':rank===2?'少见':rank===3?'珍稀':'孤响',long:m.long}
 }
-function bookReward(i, first) {
-  const r = rooms[i],
-    plan = bookPlan(i)
-  if (first)
-    for (const { name, lesson } of plan.pages)
-      add(8, name, { lesson, origin: i, attr: rooms[lesson].attr, content: name })
-  const prior = owned().find((t) => t.cat === 7 && t.name === plan.memory)
-  const props = { attr: r.attr, book: i, points: plan.points, rare: plan.rare, long: plan.long }
-  if (prior) Object.assign(prior, props)
-  else add(7, plan.memory, props)
-  return {
-    type: first ? '心得' : '回忆',
-    text:
-      (first ? '首读 · ' + plan.rank + ' 页心得 · ' : '重读 · ') +
-      plan.memory +
-      '　' +
-      r.attr +
-      ' ' +
-      plan.points,
-  }
+function collation(i){
+ const rank=bookPlan(i).rank
+ const seen=S.seen.includes(i)
+ const max=Math.max(0,rank-4),done=Math.min(max,S.notes.charts?.[i]||0)
+ const displaced=['b','o'].map(k=>fetchItem(k+i)).filter(t=>t?.loc?.[0]!==i)
+ const home=!displaced.length
+ return {max,done,seen,home,displaced,bonus:seen&&home?Math.min(2,Math.max(0,rank-2))+done:0}
+}
+function matchChart(i){
+ const c=collation(i)
+ if(!roomReady(i)||!c.seen||!c.home||c.done>=c.max||S.study.includes(i)||hallClock.busy())return
+ at(i)
+ runHallJob({kind:'chart',room:i,reserved:['t'+i,'o'+i,'b'+i],minutes:240,label:'对读 · '+rooms[i].plan.chart})
+}
+function finishChart(i){
+ const c=collation(i)
+ if(!has(i)||!c.seen||c.done>=c.max)return '已校到末页'
+ S.notes.charts??={}
+ S.notes.charts[i]=c.done+1
+ return '工图对上了 · 研读《'+rooms[i].book+'》再加 1 点'
+}
+function bookScore(i,ids){
+ if(S.study.includes(i))return ids.some(Boolean)?0:1
+ const a=bookPlan(i).attr
+ let points=1+collation(i).bonus
+ const stock=new Set(owned())
+ for(const [j,id] of ids.entries()){
+  if(!id)continue
+  const t=fetchItem(id)
+  if(!stock.has(t)||!basePower(t,a)||heldForStudy(t)||restNeeded(t))return 0
+  if(j===0&&t.cat===1||j===1&&t.cat===2||j===2&&asMemory(t))points+=basePower(t,a)
+  else return 0
+ }
+ return points
+}
+function bookReward(i,first,legacy=false){
+ const r=rooms[i],plan=legacy?oldBookPlan(i):bookPlan(i)
+ if(first)for(const {name,lesson} of plan.pages)
+  add(8,name,{lesson,origin:i,content:name,legacy})
+ const score=plan.score||(i?data[i-1][1]:'识')+plan.points
+ if(!owned(true).some(t=>t.cat===7&&!hallClock?.c.job?.deferred?.includes(t.id)&&t.book===i&&t.name===plan.memory))remember({name:plan.memory,score,long:plan.long},{book:i,rare:plan.rare})
+ return {type:first?'心得':'回忆',text:(first?'首读 · '+plan.pages.length+' 页心得 · ':'重读 · ')+plan.memory+'　'+formatPoints(score)}
 }
 function learnNote(id) {
   const t = fetchItem(id)
@@ -341,7 +354,7 @@ function learnNote(id) {
     t.cat !== 8 ||
     validNote(t) ||
     !S.study.includes(t.origin) ||
-    !bookPlan(t.origin).pages.some((p) => p.name === t.name && p.lesson === t.lesson)
+    !(t.legacy?oldBookPlan(t.origin):bookPlan(t.origin)).pages.some((p) => p.name === t.name && p.lesson === t.lesson)
   )
     return false
   const r = rooms[t.lesson]

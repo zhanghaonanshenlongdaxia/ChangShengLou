@@ -1,0 +1,195 @@
+/* 一处印章只指一相，文字解释留在印下。 */
+
+/* 落印、观物和对照成功时的一瞬。只在落点上方显现，不抢走鼠标。 */
+.imprint-echo{position:fixed;z-index:45;pointer-events:none;width:98px;height:98px;transform:translate(-50%,-50%);animation:seal-drift 1.45s ease both}
+.resonance{width:100%;height:auto;overflow:visible;display:block}
+.resonance g[class]{transform-box:view-box;transform-origin:50% 50%;animation-duration:1.04s;animation-fill-mode:both;animation-timing-function:cubic-bezier(.27,.65,.3,1)}
+.resonance .joinL{animation-name:press-left}.resonance .joinR{animation-name:press-right}
+.resonance .apartL{animation-name:part-left}.resonance .apartR{animation-name:part-right}
+.resonance .stamp,.resonance .lock{animation-name:seal-down}
+.resonance .pendulum{animation-name:chime-rock}
+.resonance g.ripple{animation-name:seal-wave;transform-origin:50% 68%;animation-duration:.73s;animation-delay:.11s}
+.resonance .r1{animation-delay:.24s}.resonance .r2{animation-delay:.42s}
+.resonance g.breatheA,.resonance g.breatheB{animation-name:seal-breath;animation-duration:1.23s}
+.resonance .breatheB{animation-delay:.11s}
+.resonance g.etch{stroke-dasharray:70;animation-name:ink-route;animation-delay:.21s}
+.resonance g.lean{transform-origin:63% 44%;animation-name:lean-fire}
+.resonance .glow,.resonance .ember,.resonance .step{animation-name:seal-bright}
+.resonance .step1{animation-delay:.15s}.resonance .step2{animation-delay:.3s}
+.resonance .tick{animation-name:tick-rest}
+.resonance .leave,.resonance .sparks{animation-name:seal-shed}
+.resonance .rain,.resonance .coin{animation-name:seal-fall}
+.resonance .paper-shake,.resonance .flicker{animation-name:seal-fold}
+.resonance .smoke,.resonance .drift{animation-name:ink-puff}
+.resonance .drift{animation-delay:.11s}
+.resonance .flash{animation-name:second-flash}
+@keyframes seal-drift{0%{opacity:0;transform:translate(-50%,-39%) scale(.66)}13%,76%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-65%) scale(.94)}}
+@keyframes press-left{0%{transform:translateX(-11px)}31%,100%{transform:translateX(0)}}
+@keyframes press-right{0%{transform:translateX(11px)}31%,100%{transform:translateX(0)}}
+@keyframes part-left{to{transform:translateX(-8px) rotate(-8deg)}}
+@keyframes part-right{to{transform:translateX(5px) rotate(6deg)}}
+@keyframes seal-down{0%{transform:translateY(-13px);opacity:0}20%,100%{transform:translateY(0)}27%{transform:translateY(-2px)}}
+@keyframes chime-rock{10%{transform:rotate(14deg)}33%{transform:rotate(-9deg)}56%{transform:rotate(4deg)}}
+@keyframes seal-wave{0%{opacity:.94;transform:scale(.18)}to{opacity:.14;transform:scale(1.05)}}
+@keyframes seal-breath{0%,100%{transform:scale(.87)}28%,72%{transform:scale(1.04)}49%{transform:scale(.92)}}
+@keyframes ink-route{from{stroke-dashoffset:70}to{stroke-dashoffset:0}}
+@keyframes lean-fire{15%{transform:rotate(-6deg)}65%,100%{transform:rotate(29deg)}}
+@keyframes seal-bright{0%{opacity:.08;transform:scale(.77)}42%{opacity:1;transform:scale(1.14)}}
+@keyframes tick-rest{0%{transform:rotate(-30deg)}20%,62%{transform:rotate(0)}72%,100%{transform:rotate(30deg)}}
+@keyframes seal-shed{0%,21%{opacity:1}to{opacity:.3;transform:translate(6px,-16px)}}
+@keyframes seal-fall{0%{opacity:0;transform:translateY(-12px)}38%{opacity:1;transform:translateY(3px)}65%,100%{transform:translateY(7px)}}
+@keyframes seal-fold{0%,20%{transform:rotate(-6deg)}10%,30%{transform:rotate(5deg)}42%,100%{transform:rotate(0)}}
+@keyframes ink-puff{from{opacity:0;transform:translate(-6px,9px)}to{opacity:.67;transform:translate(2px,-3px)}}
+@keyframes second-flash{0%,26%,70%,100%{opacity:0}14%,45%{opacity:.92}}
+#sheet .aspect-sample{display:flex;align-items:center;gap:14px;padding:8px 0;line-height:1.75}
+#sheet .aspect-sample .resonance{width:98px;flex-shrink:0}
+#sheet .aspect-sample small{display:block;color:#ccb78c;font-size:14px}
+@media(prefers-reduced-motion:reduce){.resonance g[class],.imprint-echo{animation:none!important}}
+
+#sheet .bus-clock{display:block;width:min(114px,80%);margin:0 auto 6px;touch-action:none;cursor:grab}
+#sheet .bus-clock:active{cursor:grabbing}
+#sheet .bus-clock:focus-visible{outline:1px solid #ffc96e;outline-offset:3px}
+#sky-hint .twig-pair,.route-tabs{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap;margin:10px 0}
+#sky-hint .twig-pair>div,.route-tabs button,.aspect-pick{
+ display:flex;align-items:center;gap:7px;line-height:1.55;border:1px solid #8e855b99;
+ padding:6px 9px;background:#102625bf;color:#e8d5a5;border-radius:4px
+}
+#sky-hint .twig-pair>div{flex:1;padding:6px;min-width:94px}
+#sky-hint .twig-pair>div.growing,.route-tabs button[aria-pressed=true],.route-tabs button:hover{
+ color:#ffedbb;border-color:#ffc875;background:#58432b;box-shadow:0 0 12px #fbc86a22
+}
+#sky-hint .twig-pair>div.muted{opacity:.54}
+#sky-hint .twig-pair i,.route-tabs i,.aspect-pick i{width:28px;height:28px;display:grid;place-items:center;border-radius:50%;color:#fff3ce;flex:none}
+#sky-hint .twig-pair svg,.route-tabs svg,.aspect-pick i svg{width:23px;height:23px;padding:0;color:inherit;border:0}
+#sky-hint .twig-pair small{display:block;font:12px/1.5 serif;white-space:nowrap}
+#sky-hint .twig-pair strong{font:600 16px/1.2 serif}
+#longSky.eight-branches .selected-side circle{stroke:#fff4ab;stroke-width:6;filter:drop-shadow(0 0 5px #ffe4a8)}
+#sky-pane .old-stamp .sky-border{stroke:#ae9b77!important;stroke-dasharray:3 2}
+#dock .tree-staged{visibility:hidden}
+#longSky.eight-branches .sky-node:is(.picked,.valid) .sky-border{stroke-width:4}
+#sheet .route-tabs button{font:600 16px serif;letter-spacing:1px;padding:4px 14px}
+#sheet .route-tabs button:not([aria-pressed=true]){background:#1b3435;color:#e8c994}
+#sheet .route-tabs button[aria-pressed=true]{color:#ffebbe;background:#74532a}
+#sheet .route-tabs{justify-content:center}
+#sheet .slots{flex-wrap:wrap;justify-content:center;gap:6px}
+#sheet .paper-slots{align-content:center}
+#dock aside{position:relative}
+#dock aside .sift{color:#ebc57c;background:#34443d}
+#dock-aspects:not([hidden]){position:absolute;bottom:calc(100% + 6px);right:0;display:grid;grid-template-columns:repeat(4,1fr);background:#0d2525f7;border:1px solid #aa9564;padding:6px;border-radius:4px;box-shadow:0 6px 24px #121c1d80}
+#dock #dock-aspects button{display:flex;align-items:center;justify-content:center;gap:6px;width:62px;padding:5px;border:1px solid transparent;font:15px/1.35 serif}
+#dock #dock-aspects button:first-child{grid-column:1/-1;width:100%;margin-bottom:3px}
+#dock #dock-aspects button:is([aria-pressed=true],:hover){background:#524530;border-color:#d4ad63;color:#fff4d6}
+#dock-aspects i{width:24px;height:24px;border-radius:3px;display:grid;place-items:center}
+#dock-aspects svg{width:21px;height:21px;color:#fff4d2}
+@media(min-width:810px){#sheet.reference.wide .slots:has(.slot:nth-child(7)){grid-template-columns:repeat(7,minmax(0,1fr))}}
+@media(max-width:1180px){.tray[data-i="2"] .rail em{display:none}.tray[data-i="2"] .rail button{font-size:13px}}
+@media(max-width:900px){.tray[data-i="2"] .rail .handle{display:none}}
+.shelf-trace{position:absolute;width:61px;height:61px;filter:grayscale(1) sepia(.75) brightness(1.7);opacity:.2;pointer-events:none}
+.shelf-trace svg{width:100%;height:100%}
+#sheet.paper-window footer [data-due]{font:13px/1.5 serif;font-variant-numeric:tabular-nums;color:#c5d8c6;white-space:nowrap}
+/* 远看仍是原有的堡墙，走近后的各处木色、墙粉与水色分开调。 */
+[data-style="0"] .era3{--b:#473731;--c:#895d45;--e:#bd9972;--a:#e5cea6;--recess:#5b453a}
+[data-style="0"] .era4{--b:#293f40;--c:#596e68;--e:#a6a47e;--a:#cbd1b8;--water:#74acaa;--recess:#395353}
+[data-style="0"] .era5{--b:#233a33;--c:#587264;--e:#acb195;--a:#e2d9be;--recess:#435346}
+[data-style="0"] .era6{--b:#3d3133;--c:#805754;--e:#ae8673;--a:#dcc0a1;--recess:#49383c}
+[data-style="0"] .era7{--b:#512e2c;--c:#925944;--e:#bb7c5e;--a:#dba375;--j:#ab4330;--recess:#663e39}
+[data-style="0"] .era8{--b:#173537;--c:#395d5f;--e:#658887;--a:#a7b6ac;--water:#599a9c;--recess:#2e5559}
+[data-style="0"] .era9{--b:#292f44;--c:#555872;--e:#8d949e;--a:#c6c5bb;--recess:#45485e}
+[data-style="0"] .era10{--b:#152e30;--c:#49655c;--e:#638678;--a:#94a391;--water:#2d7472;--recess:#233f3c}
+[data-style="0"] .era11{--b:#332e30;--c:#5f5150;--e:#8b796b;--a:#b7a18b;--recess:#423d3a}
+[data-style="0"] .era12{--b:#152f31;--c:#3a605e;--e:#6f8777;--a:#97ac92;--j:#cb603c;--recess:#1f494c}
+#era-jump{appearance:auto;background:#182f2f;color:#f0d7a2;font:inherit;width:5.5em;border:1px solid #ac925a90;border-radius:4px;padding:2px 3px}
+#era-jump option{color:#f3e5c4}
+.atlas .plot.next,.atlas.detail .plot.next{color:#fff4cc;background-color:#885933ea}
+.site.unknown-path{filter:saturate(.38);opacity:.67}
+#sheet .ledger-tabs,#sheet .ledger-rooms,#sheet .guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(152px,1fr));gap:5px;margin:12px 0}
+#sheet .ledger-rooms{grid-template-columns:repeat(auto-fit,minmax(186px,1fr));padding-top:12px;border-top:1px solid #97754580}
+#sheet .ledger-rooms button,#sheet .ledger-tabs button,#sheet .guide button{margin:0;padding:7px;line-height:1.55;font-size:15px}
+#sheet .ledger-rooms button.done{background:#315247;color:#b1e6d7}
+#sheet.paper-window.practice-wide{width:min(612px,56vw);top:clamp(99px,16vh,138px);max-height:calc(100svh - var(--dock) - clamp(99px,16vh,138px) - 9px)}
+#sheet.practice-wide .paper-columns{grid-template-columns:45% 1fr}
+#sheet.practice-wide .paper-copy{display:flex;flex-direction:column;justify-content:center;max-height:none;gap:6px}
+#sheet.practice-wide .paper-copy p{margin:0}
+#sheet.practice-wide .paper-lessons{margin-top:auto;padding-top:4px;display:flex;justify-content:center;flex-wrap:wrap;gap:9px}
+#sheet.practice-wide .paper-slots{gap:9px 10px}
+@media(min-width:1051px) and (max-width:1120px){#sheet.practice-wide .paper-slots{gap:8px}}
+@media(max-width:1050px){
+ #sheet.practice-wide .paper-lessons,#sheet.practice-wide .paper-slots{gap:6px}
+ #sheet.practice-wide .paper-copy{padding:7px}
+}
+@media(max-width:650px){#sheet.paper-window.practice-wide{width:98vw}}
+@media(max-width:530px){#sheet.practice-wide .paper-columns{grid-template-columns:100%}#sheet.practice-wide .paper-slots{margin:auto;max-width:264px}#sheet.practice-wide .paper-lessons{margin-top:0}}
+@media(max-height:520px){#sheet.paper-window.practice-wide{top:55px;max-height:calc(100svh - var(--dock) - 60px)}}
+#sheet .witness{display:flex;align-items:center;gap:12px;margin:6px 0;color:#f5d490;font-size:14px}
+#sheet .witness button{flex:none;padding:4px 10px}
+#sheet .witness span{color:#d7c19a;font-size:13px;border-left:1px solid #aa8f5a;padding-left:9px}
+#sheet .guide button{display:flex;justify-content:center}
+#sheet .door-slip{display:flex;padding:10px 12px;gap:14px;align-items:center;margin:10px 0 15px;background:#0e2021;border-left:3px solid #ba9658}
+#sheet .door-slip>svg{width:53px;flex-shrink:0;transform:rotate(-5deg)}
+#sheet .door-slip .paper-mark{vertical-align:middle;display:inline-flex;margin-left:10px}
+#sheet .door-slip strong{font:600 16px serif;color:#eac483}
+#sheet .door-slip p{font:16px/1.6 KaiTi,serif;margin:4px 0 0}
+#sheet .blueprint summary{color:#e4c081;cursor:pointer;font-size:15px}
+/* 候选牌单独滚动。点任一空槽后，适用的牌排在最前，牌面尺寸不变。 */
+#sheet.paper-window .paper-tools{max-height:72px;overflow-y:auto;scrollbar-width:thin;align-content:flex-start}
+#sheet.reference.wide>.slots~.loose{max-height:106px;overflow-y:auto;scrollbar-width:thin;align-content:flex-start}
+#sheet .paper-tools>span,#sheet .paper-tools>.at-front,#sheet>.slots~.loose>.at-front{order:-1}
+#sheet.paper-window .paper-tools:has(.fits-here),#sheet.reference.wide>.slots~.loose:has(.fits-here){scrollbar-color:#d4ae69 #172322}
+#sheet.paper-window footer{position:sticky;bottom:-10px;background:#102526;z-index:2;padding:6px 0}
+#dock .thing.on-trip::after{content:attr(data-busy)}
+@media(min-height:600px) and (max-height:835px) and (min-width:800px){
+ #sheet.paper-window:has(>.paper-tools,>.paper-recipes,>.slots){top:90px;max-height:calc(100svh - var(--dock) - 98px)}
+ #sheet .paper-columns{padding-block:5px}
+ #sheet .paper-copy{padding:8px 11px;max-height:228px}
+ #sheet .paper-check{padding-block:4px}
+ #sheet .paper-recipes{gap:4px}
+ #sheet .paper-recipes button:not(.thing){padding:3px 6px}
+}
+#sheet.paper-window:has(>.paper-recipes){width:min(640px,57vw)}
+#sheet.paper-window .paper-recipes{padding-top:5px;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+#sheet.paper-window .paper-recipes button:not(.thing){padding:3px 6px;flex:none}
+@media(min-height:836px) and (min-width:800px){
+ #sheet.paper-window:has(>.paper-tools,>.paper-recipes,>.slots){top:clamp(116px,14vh,178px);max-height:calc(100svh - var(--dock) - clamp(116px,14vh,178px) - 12px)}
+}
+@media(min-height:895px){
+ #sheet.paper-window .paper-tools{max-height:143px}
+ #sheet.reference.wide>.slots~.loose{max-height:198px}
+}
+@media(max-height:760px){
+ #sheet.paper-window:has(>.paper-recipes) .paper-slots{gap:4px 10px;padding-block:0}
+ #sheet.paper-window:has(>.paper-recipes) .paper-columns{padding-block:3px}
+ #sheet.paper-window:has(>.paper-recipes) .paper-check{padding-block:2px}
+}
+@media(max-width:650px){#sheet.paper-window:has(>.paper-recipes){width:98vw}}
+#sheet .blueprint .loose{padding:10px 0}
+#sheet .blueprint .loose .thing{margin:0 6px}
+#sheet .blueprint .paper-mark{vertical-align:middle}
+@media(max-width:850px){#nav{overflow-x:auto;max-width:96vw}#nav button{padding-inline:6px}#era-jump{flex:none}#nav small{display:none}}
+#sheetNote .note-line{flex-wrap:wrap;row-gap:5px}
+/* 古樟保持全图可见。窄屏让出树冠，点小席位后在席上就近放大。 */
+@media(max-width:720px){
+ .skyopen #dock{grid-template-columns:1fr 1.65fr 42px}
+ .skyopen #dock .tray:nth-child(3),.skyopen #dock .tray:nth-child(4){display:none}
+ .skyopen #dock .inside .thing{width:53px}
+ .skyopen #longSky #sky-nav{top:12px}
+ .skyopen #longSky #sky-hint{top:57px;max-height:calc(100vh - 185px)}
+ .skyopen #longSky #sky-hint .twig-pair>div{flex:1}
+}
+@media(max-width:720px) and (orientation:portrait){
+ .skyopen #longSky #sky-hint{left:6px;right:6px;width:auto;top:97px;height:min(153px,30vh - 105px);max-height:none;padding:6px 9px}
+ .skyopen #longSky #sky-hint header{gap:6px;padding:0 0 3px}
+ .skyopen #longSky #sky-hint header div{display:flex;align-items:center;gap:12px}
+ .skyopen #longSky #sky-hint h3{margin-top:0;font-size:13px}
+ .skyopen #longSky #sky-hint .twig-pair{margin:4px 0}
+ .skyopen #longSky #sky-hint .twig-pair strong{font-size:14px}
+ .skyopen #longSky #sky-hint .twig-pair small{display:inline;margin-left:6px}
+ .skyopen #longSky #sky-nav{top:52px;left:2px;gap:1px}
+ .skyopen #longSky #sky-nav button{padding:3px 5px;font-size:12px}
+ .skyopen #longSky #sky-close{top:53px;width:auto;padding:3px}
+}
+@media(max-height:500px){
+ .skyopen #longSky .sky-caption{display:none}
+ .skyopen #longSky #sky-nav{top:16px}
+ .skyopen #longSky #sky-hint{max-height:calc(100vh - 190px)}
+}
+@media (max-width:950px){#sky-hint .twig-pair{gap:4px}#sky-hint .twig-pair>div{gap:4px;padding:3px;min-width:86px}}

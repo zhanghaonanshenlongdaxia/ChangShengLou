@@ -40,7 +40,7 @@ data.forEach(([name,attr,book,artifact,skill,text,question,right,wrong,kind],i)=
  rooms.push({id:i+1,e,n,name,attr,book,artifact,skill,text,question,right,wrong,kind,x:(1+e*4+n%4)*932,y:n<4?0:-520})
 })
 const bands=[4,5,7,9,5,7,8,10]
-const gateNeed=e=>[4,22,34][e]
+const gateNeed=e=>e===0?4:+Archive.gates[e-1][3]
 const cap=e=>e*12
 const gridNear= (a,b)=>a.e===b.e&&Math.abs(a.x-b.x)/932+Math.abs(a.y-b.y)/520===1
 function mirrorRoom(r){return r.id&&[1,3,4,6].includes((r.n+r.e)%8)}

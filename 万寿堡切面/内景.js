@@ -11,8 +11,72 @@ function panes(w,h,e){
  let s=rect(0,0,w,h,B)+rect(7,7,w-14,h-14,F)+rect(9,h*.6,w-18,h*.37,'var(--water)')+circ(w*.69,h*.32,Math.min(w,h)*.135,'var(--sun)')
  return s+group(9,h*.19,1,mountain(w-23,h*.56,'var(--hill)',e+6))+seq(3,j=>drift('water',rect(w*.17+w*.21*j,h*(.78+j*.06),w*.15,2,F),e+j,8))+seq(3,j=>rect(w*(j+1)/4-2,5,4,h-10,C))+rect(3,h*.33,w-6,5,C)+rect(3,h*.67,w-6,5,C)+rect(-7,h-4,w+14,10,B)
 }
+// 新开的楼层按工位配景。装在墙上的机构留在墙内，架上物件由行囊单独绘制。
+function chamberPanel(r){
+ const {id,e,plan:p}=r
+ const motif=p.main+p.side+r.name
+ const line=(d,col=B,w=3)=>lines(d,col,w)
+ const frame=(col=P)=>rect(-5,-5,210,195,B)+rect(0,0,200,185,col)+rect(4,4,192,177,'none',0,D)
+ const water=(y=128)=>rect(0,y,200,185-y,'var(--water)')+seq(7,k=>drift('water',rect(14+(k*41)%140,y+6+k*6,k%2?34:24,2,F),id+k,7))
+ const medallion=(x,y,k=1)=>group(x-24*k,y-24*k,k,seal(r.attr,D))
+ const hanger=(x,y,len,j)=>group(x,y,1,drift('hang',rect(-1,0,2,len,D)+path(`M-9 ${len}h18v30l-9 -5 -9 5Z`,j%2?D:J),id+j,3))
+ const timber=(x,y,width,height)=>rect(x,y,width,height,B)+rect(x+2,y+2,width-4,height-4,C)+rect(x+3,y+1,width-6,2,D)
+ const field=(col='var(--recess)')=>frame(col)+seq(6,l=>rect(0,12+l*29,200,1,'#eee2bf20'))
+ const sky=()=>rect(0,0,200,185,F)+circ(128+id%30,39+id%23,24,'var(--sun)')+group(0,23,1,mountain(200,111,'var(--hill)',id))+water()
+ if(/水轮|轮床|石碾|磨盘|轴台|水车/.test(motif)){
+  const teeth=8+2*(id%4)
+  return field()+water(121)+group(100,91,1,drift('wheel',circ(0,0,77,'none',D,6)+circ(0,0,64,'none',C,7)+seq(teeth,k=>
+    `<g transform="rotate(${k*360/teeth})">${rect(-2,-74,5,74,D)+rect(-3,-85,24,13,C)}</g>`),id,id%2?27:-31))+
+    line('M57 179L100 91L143 179',B,12)+circ(100,91,17,D)+circ(100,91,8,B)
+ }
+ if(e===10||/弦|钟|音|乐|谱|铃|声/.test(motif)){
+  const n=3+id%3,dx=166/n
+  return field()+timber(13,15,174,11)+seq(n,k=>{
+   const len=26+(id*73+k*19)%49,w=dx*.32
+   return group(17+dx*(k+.5),24,1,drift('hang',rect(-1,0,2,len,D)+path(`M${-w} ${len+33}q5 -5 5 -25q0 -16 ${2*w-10} 0q0 20 5 25Z`,k===id%n?D:'#6c978a',G,1.3)+circ(0,len+14,3,B)+rect(-1,len+33,2,17,D),k+id,2.4))
+  })+line('M16 150h168M16 158h168M16 166h168',D,1.5)
+ }
+ if(e===3){
+  const inset=(id%3)*7
+  return frame()+seq(11,k=>rect(k*18+10,5,1,175,'#79522f20')+rect(4,k*16+11,191,1,'#79522f20'))+
+   line('M16 144H184M100 8v163M42 54h116',D,1.4)+timber(33,74,13,87)+timber(154,74,13,87)+
+   timber(24,62,152,14)+timber(45,48,110,12)+timber(75,34,50,12)+
+   path('M17 56Q53 59 100 13Q147 59 183 56L191 66H9Z',B)+
+   seq(3,k=>timber(62+inset,90+16*k,77-2*inset,10))+hanger(171,72,18+inset,id)+line('M15 169H185',J,3)
+ }
+ if(e===6||/香|火|灰|炉|灶|灯|食/.test(motif)){
+  return field()+medallion(100,65,2.15)+seq(3,k=>group(80+20*k,118,1,drift('paper',line('M0 0C18 -24 -20 -45 2 -82',F,1.25),k+id,5)))+
+   path('M48 116H152Q142 158 112 158H88Q58 158 48 116Z',C,D,3)+rect(43,111,114,8,D)+rect(70,160,60,8,D)+
+   seq(3,k=>rect(72+26*k,130,5,14,B))+group(100,115,.8,drift('flame',path('M-16 -2Q-8 -18 -14 -29Q0 -17 5 -51Q28 -20 16 -2Z',J)+path('M-9 0L5 -25L8 0Z',G),id))
+ }
+ if(e===5||/纸|写|印|案卷|桌|格|书|册|局|版/.test(motif)){
+  const count=3+id%3,dx=168/count
+  return field()+line('M4 20h192',D)+seq(count,j=>group(16+j*dx,14+(id*13+j*23)%32,1,drift('paper',
+   rect(0,-5,dx-6,127,j%3?P:F)+rect(0,-5,dx-6,5,D)+seq(3,k=>line(`M${6+k*(dx-16)/3} 11v${42+(id*7+k*17+j*11)%41}`,C,2.1))+
+   rect(dx-24,98,11,11,J),id+j,1.6)))+timber(11,168,178,9)
+ }
+ if(e===8||/池|井|水|潮|河|闸|泉|洗|滩|渡/.test(motif)){
+  return field()+water(121)+line('M24 147V22H176V147M12 19H188',B,11)+
+   seq(3,k=>timber(37+44*k,28,39,55+((k+id)*31)%53))+
+   seq(3,k=>drift('rain',rect(58+k*29,93+k*12,2,39,F),k,10))+
+   seq(3,k=>drift('water',oval(100,148,15+24*k,4+k*5,'none',F,1.8),k+id,5))
+ }
+ if(e===7||/台|袖|舞|衣|旗|像/.test(motif)){
+  const hanging=87+id%3*12
+  return frame()+sky()+group(0,-10,1,drift('paper',path(`M0 10H73Q44 35 33 83Q25 124 44 ${hanging+60}L0 190ZM200 10H127Q156 35 167 83Q175 124 156 ${hanging+60}L200 190Z`,J,D,3),id,2))+timber(-4,-6,208,15)+timber(8,166,184,8)+hanger(100,5,21,id)
+ }
+ if(e===9||e===11||e===12){
+  const n=7+id%4
+  return field()+circ(100,87,72,'none',D,2)+circ(100,87,56,B,D,1.5)+medallion(100,87,1.6)+
+   seq(n,k=>`<g transform="rotate(${k*360/n} 100 87)">${path('M95 23L100 12L105 23L100 29Z',k===id%n?J:D)}</g>`)+
+   drift('reflection',line('M63 84l35 -36M103 122l32 -33',F,2),id,12)+rect(47,165,106,5,D)
+ }
+ return id%2?panes(200,185,id)+hanger(28,0,45,id):frame()+sky()+seq(4,j=>rect(j*65,0,5,185,B))+timber(0,39,200,5)
+}
+
 function central(r,x,y,w,h){
  let id=r.id,s='',k=Math.min(w/200,h/186),mx=x+w/2,my=y+h/2
+ if(id>24)return group(mx-100*k,my-92*k,k,chamberPanel(r))
  const framed=(col=P)=>rect(-7,-7,214,199,B)+rect(-3,-3,206,191,D)+rect(0,0,200,185,col)
  const symbol=(size=1)=>group(100-64*size,92-64*size,size,mural(r))
  if(id===20){

@@ -1,18 +1,54 @@
 // 乌溪镇与野外也是实地坐标，和堡共用同一取景框。
 const village=[
- ['乌溪供销社','吴茗',4,-4100,3140,910,690,'米、茶和吃食。镇上的早点铺也收你做的饭。',[['米',2],['茶叶',3],['白粥',6],['粗茶',7],['桂花',4],['茶饼',5]]],
- ['九记工料铺','陈九',2,-2770,2860,950,825,'楼里老木头多。有锯痕的是旧料，没锯痕的才是河水带下来的。',[['木料',3],['线轴',3],['竹纸',4],['朱砂',5],['牛皮纸',3],['墨水',4],['铜片',4],['青石',2]]],
+ ['乌溪供销社','吴茗',4,-4100,3140,910,690,'米、茶和吃食。镇上的早点铺也收你做的饭。',Archive.basic.filter(t=>t[3].includes('供销社')&&+t[4]).map(t=>[t[0],+t[4]]).concat([['白粥',6],['粗茶',7]])],
+ ['九记工料铺','陈九',2,-2770,2860,950,825,'楼里老木头多。有锯痕的是旧料，没锯痕的才是河水带下来的。',Archive.basic.filter(t=>t[3].includes('工料铺')&&+t[4]).map(t=>[t[0],+t[4]])],
  ['旧邮局','顾文素',1,-1560,3090,932,905,'有镇志上没写的事，就记下来寄给县报。给他们三行有来历的文字，比一篇鬼话管用。'],
  ['听雨茶馆','邱蘅',3,-511,2820,860,730,'我在东滩拾过一枚螺壳。明明是条山溪，壳里竟听得见潮声。']
 ]
+// 前三处沿用旧档的地点序号，其他五处的路标由门签点亮。
 const wilds=[
- ['荒松岭','巧',11080,2140,'从老松根下找断枝与松脂。',['木料','茶叶','松脂']],
- ['白石滩','听',13450,4120,'退水留下漂木，石缝里有螺壳。',['木料','朱砂','溪螺']],
- ['废纸坊','识',14440,2350,'廊下的纸还没湿透，先找带印记的纸。',['竹纸','牛皮纸','残拓']]
-]
-const price={铜片:2,青石:1,檐下风铃:15,白粥:3,粗茶:5,木直尺:7,桂花:2,焙米茶:9,桂花盖碗:13,镜片:11,曲尺:9,铜铃:10,茶盏:9,缠丝软尺:11,桂花香囊:16,热饭:8,山茶:6,木料:2,米:1,茶叶:2,线轴:2,朱砂:3,竹纸:2,牛皮纸:2,墨水:2,松脂:8,溪螺:9,残拓:10}
+ ['荒松岭',11080,2140,'松根下有新折的枝，断口还粘着一串金色的泪。'],
+ ['白石滩',13450,4120,'退水留下漂木，石缝里有螺壳。'],
+ ['废纸坊',14440,2350,'廊下的纸还没湿透，先找带印记的纸。'],
+ ['庙前集',10840,3210,'戏班撤了台，零碎的旧物铺在石阶边。'],
+ ['旧堤',11960,3930,'水痕过了腰，石缝里还能摸到刻过的字。'],
+ ['芦苇汊',14430,3460,'沙滩上卧着一排折弯的芦苇，梢头都朝着山里。'],
+ ['旧戏埠',15550,4000,'埠头的戏箱开着，水面上倒映着一块幕。'],
+ ['旧茶坡',12810,2350,'两片叶子的脉络重叠时，山坡上会显出细小的白花。']
+].map(([n,x,y,line])=>{
+ const [,gate,pair,give,rare,need]=Archive.wild.find(row=>row[0]===n)
+ return [n,pair[0],x,y,line,[...give.split('＋'),rare],pair.split('/'),+need,gate]
+})
+function pathKnown(i){
+ const gate=wilds[i][8].split(' ')[0],r=byCode[gate]
+ return !r||S.puzzles.includes(r.id)||has(r.id)
+}
+function tripAspect(a){return wilds[a.id][6][a.route||0]}
+function changeTrip(route){
+ if(!wilds[active.id][6][route]||hallClock.c.job?.site===active.id)return
+ active.route=route
+ active.put=active.put.map((id,j)=>tripSlot(fetchItem(id),tripAspect(active))===j?id:null)
+ delete active.noteId
+ tripPanel()
+}
+const contacts=[...village,...Archive.people.slice(4).map(([name,code,,,line],i)=>[byCode[code].name,name,i+5,0,0,0,0,line])]
+function knownContact(i){
+ return i>0&&i<=Archive.people.length&&has(1)&&(i<=4||S.notes.letters?.[i]<=townState().day)
+}
+function guestHere(r){
+ const j=contacts.findIndex(row=>row[0]===r.name),p=contacts[j]
+ return p&&knownContact(p[2])&&!S.players.includes(p[2])?cmd('与'+p[1]+'交谈','talk('+j+')'):''
+}
+function salePrice(t){
+ const price=lookupLot(t)?.[5]
+ return Number(price)||t?.fee||0
+}
 function tradeItem(t){
- return !t.empty&&!t.loc&&price[t.name]&&([5,6].includes(t.cat)||t.cat===4&&t.madeAt!==undefined)
+ return t&&!t.empty&&!t.brew&&!t.loc&&!t.loan&&!t.paper&&!reserveName(t)&&!away(t)&&salePrice(t)>0&&[4,5,6].includes(t.cat)
+}
+function accepts(j,t){
+ if(!tradeItem(t))return false
+ return j===0?t.family==='食物':j===2?t.family==='稿件':j===3?t.family==='饮品':j===1&&t.cat!==6&&t.family!=='稿件'
 }
 function townState(){
  S.town??={cash:18,day:1,reported:0,met:[],finds:[],tales:[]}
@@ -103,6 +139,7 @@ function landscapeControls(){
  const box=(x,y,b,cl='',click='')=>`<button class="site ${cl}" style="left:${x+6000}px;top:${y}px" onclick="${click}">${b}</button>`
  let s=village.map(([a,b,i,x,y,w,h],j)=>box(x,y-415,a,'shop','shop('+j+')')+box(x+80,y-42,`<svg viewBox="0 0 64 64">${face(i)}</svg><span>${b}</span>`,'local','talk('+j+')')).join('')
  s+=`<button class="site shop bench stall" data-bench="${STALL}" style="left:${stallSpot[0]+6000}px;top:${stallSpot[1]}px" title="便民摊 · 借灶做工" aria-label="便民摊" onclick="visitStall()"></button>`
+ s+=box(-4040,3540,'乌溪候车亭','shop',`visitSite('Z07')`)
  s+=box(-552,3080,'听雨酒馆','shop wine','tavern()')
  s+=wilds.map(([a,b,x,y],i)=>box(x,y,a,'wild','trail('+i+')')).join('')
  s+=box(-2380,2600,'乌溪镇','halo','goOut("town")')+box(12980,3130,'松岭与白石滩','halo','goOut("wild")')+box(5060,2370,'万寿堡','halo','panorama()')
@@ -115,6 +152,7 @@ function trailBadges(){
  const v=townState()
  document.querySelectorAll('#county .site.wild').forEach((el,i)=>{
   const count=v.finds.filter(t=>t.i===i).length
+  el.classList.toggle('unknown-path',!pathKnown(i))
   el.textContent=wilds[i][0]+(count?' · 待拾 '+count:'')
  })
 }
@@ -124,49 +162,57 @@ function goOut(where){
  let [x,y,w,h]=where==='county'?[5000,2460,22300,5350]:where==='town'?[-2310,2760,5750,3700]:[12700,2980,6570,4410]
  center(x,y,Math.min((innerWidth-24)/w,(freeH()-72)/h))
 }
-function talk(j,letter=false){
- const [,name,i]=village[j],v=townState()
- if(letter&&(!roomReady(1)||!atWork(1)))return
+function talk(j,letter=false,postal=focusMode==='town'){
+ if(!contacts[j]||exhibiting||mapMode)return
+ const [,name,i]=contacts[j],v=townState()
+ if(i>4&&!knownContact(i))return
+ if(letter&&(!roomReady(1)||!atWork(1)&&focusMode!=='town'))return
  if(away(fetchItem('p'+i)))return hallClock.notify(name+'随队外出，归来后再聊。')
  if(S.players.includes(i))return hallClock.notify(name+'已受邀。')
  if(!v.met.includes(i)){v.met.push(i);save()}
- active={kind:'talk',id:j,letter,slots:['问物','属性'],put:[null,null]}
+ active={kind:'talk',id:j,letter,postal,slots:['问物','属性'],put:[null,null]}
  talkPanel()
 }
 function shop(j){
+ if(mapMode||exhibiting||!village[j])return
  active={kind:'shop',id:j,put:[]}
- let [name,person,i,,,,,,goods]=village[j],v=townState()
+ const [name,person,i,,,,,,goods]=village[j],v=townState()
  const gone=S.players.includes(i)
  let h=heading(name,'第 '+v.day+' 天　·　随身 '+v.cash+' 元',goods?'器物':'人物')+cmd(gone?person+'已受邀':'找'+person+'说话','talk('+j+')','',gone)
  if(goods){
- h+='<h3>货架</h3><div class="loose">'+goods.map(([n,c],k)=>`<button class="merch" onclick="buy(${j},${k})" ${v.cash<c?'disabled':''}>${art({cat:5,name:n})}<small>${n}　${c}元<br>${workshops[STALL].recipes.find(item=>item.name===n&&item.food)?'饮食':SeasonClock.type(n)}</small></button>`).join('')+'</div>'
- h+='<h3>卖掉随身的一件</h3>'
- let stock=owned().filter(tradeItem)
- h+=[...new Set(stock.map(t=>t.name))].map(n=>cmd(n+' ×'+stock.filter(t=>t.name===n).length+'　售 '+price[n]+'元',`sell(${j},'${n}')`)).join('')||'<p>没有可出售的随身物。</p>'
+  h+='<h3>货架</h3><div class="loose">'+goods.map(([n,c],k)=>{
+   const item=makeGood(n)
+   return `<button class="merch" onclick="buy(${j},${k})" ${v.cash<c?'disabled':''}>${art(item)}<small>${n}　${c}元<br>${item.family}</small></button>`
+  }).join('')+'</div>'
  }else if(j===2){
- let n=S.study.filter(x=>x>0).length-v.reported
- let papers=owned().filter(t=>t.fee&&!t.loc)
- h+='<blockquote>《乌溪杂报》收山中见闻。每读三本新书可寄一篇。带上收发室、铅字房或砚田斋做好的稿件。</blockquote><p>新读 '+n+' 本　·　可寄 '+Math.floor(n/3)+' 篇</p>'
- h+=papers.map(t=>cmd('寄出'+t.name+'　'+t.fee+'元',`reportNews('${t.id}')`,'yes',n<3)).join('')||'<p>随身还没有稿件。</p>'
- }else h+=cmd('听雨酒馆 · 恢复属性','tavern()')+'<blockquote>喝过一盏茶，在靠窗的长凳上睡到明早。山里又有东西可寻。</blockquote>'+cmd('歇到明早　2元','nextDay(true)','yes',v.cash<2)
+  h+=cmd('地址簿','hire(true)','',!has(1))+'<blockquote>《乌溪杂报》收山中见闻。在收发室或铅字房写得一页稿件，交到邮袋即可领稿费。</blockquote>'
+ }else h+=cmd('弦桌试拍','listenSeat()')+cmd('听雨酒馆 · 恢复属性','tavern()')+cmd('歇到明早　2元','nextDay(true)','',v.cash<2)
+ const code='Z0'+(j+1)
+ if(evidenceLinks(code)||related(code).length)h+=cmd('留底与回访',`deskIndex('${code}')`)
+ const stock=new Map()
+ for(const t of owned())if(accepts(j,t)){
+  const key=t.name+'#'+salePrice(t)
+  if(stock.has(key))stock.get(key).count++
+  else stock.set(key,{t,count:1})
+ }
+ h+='<h3>'+['早点格 · 收食物','木格 · 收工具和余料','交稿 · 领稿费','茶托 · 收饮品'][j]+'</h3>'
+ h+=[...stock.values()].map(({t,count})=>cmd(t.name+' ×'+count+'　'+(j===2?'寄出 ':'售 ')+salePrice(t)+' 元',`sell(${j},'${t.id}')`)).join('')||'<p>随身没有合适的货品。</p>'
  dialog(h)
 }
 function buy(j,k){
- let v=townState(),[n,c]=village[j][8][k]
- if(v.cash<c)return
+ const v=townState(),entry=village[j]?.[8]?.[k]
+ if(!entry||v.cash<entry[1])return
+ const [n,c]=entry
  v.cash-=c
- const food=workshops[STALL].recipes.find(item=>item.name===n)?.food
- add(food?6:5,n,{icon:n,food});S.materialFilter='';tab(food?'饮食':'材料');shop(j);tone(642)
+ const id=giveGood(n)
+ S.materialFilter='';tab(kinds[fetchItem(id).cat]);shop(j);tone(642)
 }
-function sell(j,n){
- let t=owned().find(t=>t.name===n&&tradeItem(t))
- if(!t||!price[n])return
- delete S.items[t.id];townState().cash+=price[n];drawDock();save();shop(j);tone(814)
-}
-function reportNews(id){
- let v=townState(),t=fetchItem(id)
- if(!t?.fee||away(t)||t.loc||!roomReady(t.madeAt)||S.study.filter(x=>x>0).length<v.reported+3)return
- delete S.items[id];v.cash+=t.fee;v.reported+=3;drawDock();save();shop(2)
+function sell(j,id){
+ const t=fetchItem(id)
+ if(!accepts(j,t))return
+ townState().cash+=salePrice(t)
+ if(j===2)townState().reported++
+ delete S.items[id];drawDock();save();shop(j);tone(814)
 }
 function nextDay(pay=false){
  let v=townState();if(pay&&v.cash<2)return
@@ -175,29 +221,35 @@ function nextDay(pay=false){
 }
 function trail(i){
  if(!wilds[i]||mapMode||exhibiting)return
- active={kind:'trip',id:i,slots:['同行人','属性','技艺','工具'],put:Array(4).fill(null)}
+ if(!pathKnown(i)){
+  const [name,,,,line,,,,clue]=wilds[i],r=byCode[clue.split(' ')[0]]
+  dialog(heading(name+' · 山径未通',line,'引')+'<p>循「'+r.name+'」的门签找路　'+clue+'</p>'+cmd('去'+r.name,'closeSheet();at('+r.id+')'))
+  return
+ }
+ active={kind:'trip',id:i,route:0,slots:['同行人','属性','技艺','工具'],put:Array(4).fill(null)}
  tripPanel()
 }
 function tripSlot(t,a){
- if(!t||restNeeded(t)||heldForStudy(t))return -1
+ if(!t||away(t)||restNeeded(t)||heldForStudy(t))return -1
  if(t.cat===0)return 0
- if(t.cat===4&&(t.attr||t.boost)&&itemScore(t,a)>0)return 3
- return t.attr===a&&[1,2].includes(t.cat)?t.cat:-1
+ if(gear(t)&&itemScore(t,a)>0)return 3
+ return [1,2].includes(t.cat)&&basePower(t,a)>0?t.cat:-1
 }
 function tripScore(){
- const a=wilds[active.id][1],stock=owned()
+ const a=tripAspect(active),stock=owned()
  const [person,power,skill,tool]=active.put.map((id,j)=>{
   const t=fetchItem(id)
   return stock.includes(t)&&tripSlot(t,a)===j?t:null
  })
  const ready=!!(person&&power&&skill&&(!active.put[3]||tool))
- const value=scorePerson(person,a)+(power?2:0)+(skill?.lv||0)+itemScore(tool,a)
+ const value=[person,power,skill,tool].reduce((n,t)=>n+itemScore(t,a),0)
  return {ready,value,power}
 }
 function tripPanel(){
- const v=townState(),i=active.id,[name,a,,,line,loot]=wilds[i]
+ const v=townState(),i=active.id,[name,,,,line,loot,pair,need]=wilds[i]
  const job=hallClock.c.job,here=job?.kind==='trip'&&job.site===i
  const finds=v.finds.filter(k=>k.i===i)
+ const a=here&&job.route||tripAspect(active)
  let h=paperHeading(name+(here?' · 搜寻中':' · 搜寻'),a)
  if(finds.length){
   const groups=[...new Set(finds.map(t=>t.name))]
@@ -206,6 +258,7 @@ function tripPanel(){
    return '<button class="merch" onclick="pick('+i+','+group[0].serial+')">'+art({cat:5,name:n})+'<small>'+n+' ×'+group.length+'</small></button>'
   }).join('')+cmd('全部拾起','pick('+i+')','yes')+'</div>'
  }
+ if(i===1&&has(byCode.I04.id))h+=cmd('用听潮管回访',`visitSite('W03')`)
  const context={title:name,img:hallMarks.draw(a),body:line,by:'带一位同行人，放入「'+a+'」属性和同系技艺。可另带同相工具。',marks:paperMark(a)+paperMark('人物')+paperMark('属性')+paperMark('技艺')}
  if(here){
   const cards=job.reserved.map((id,j)=>rigidSlot(active.slots[j],art(fetchItem(id),true),fetchItem(id).name)).join('')
@@ -217,14 +270,14 @@ function tripPanel(){
  const {ready,value}=tripScore(),stock=owned()
  const pool=stock.filter(t=>tripSlot(t,a)>=0&&!active.put.includes(t.id)).sort((x,y)=>x.cat-y.cat)
  const anyPower=stock.some(t=>tripSlot(t,a)===1)
- const tired=stock.some(t=>t.cat===1&&t.attr===a&&t.tired)
+ const tired=stock.some(t=>t.cat===1&&basePower(t,a)&&t.tired)
  const hint=job?(job.kind==='trip'?wilds[job.site][0]+'搜寻中，归来后再出发。':'请先完成手头的事。'):!anyPower?(tired?'「'+a+'」已疲劳，可去酒馆恢复。':'需要可用的「'+a+'」属性卡。'):
   !stock.some(t=>tripSlot(t,a)===2)?'需先学会「'+a+'」系技艺。':'搜寻后，只有属性卡会疲劳。'
  const slots=active.slots.map((k,j)=>paperSlot(k,active.put[j],j,['人物','属性','技艺','器物'][j],j===3)).join('')
- h+='<div class="trip-goal">'+paperMark(a,value)+'<span>'+a+' 达到 6 点，额外找到「'+loot[2]+'」。</span></div>'+
+ h+=routeTabs(pair.map(s=>[s,need]),active.route)+'<div class="trip-goal">'+paperMark(a,value)+'<span>'+loot[0]+'、'+loot[1]+' 各一份。'+a+' 达到 '+need+' 点，额外找到「'+loot[2]+'」。</span></div>'+
   '<div class="paper-slots trip-slots">'+slots+'</div>'+
   (pool.length?'<div class="paper-tools">'+pool.map(t=>itemBtn(t,'pool')).join('')+'</div>':'')+
-  '<footer><span>'+hint+'</span>'+cmd('搜寻 · '+timeLabel(PLAN.trip),'explore()','yes',!ready||!!job)+'</footer>'
+  '<footer><span>'+hint+'</span>'+endTime(PLAN.trip)+cmd('搜寻 · '+timeLabel(PLAN.trip),'explore()','yes',!ready||!!job)+'</footer>'
  openPaper(h,context,'trip')
 }
 function tickTrail(c){
@@ -232,28 +285,22 @@ function tickTrail(c){
  if(remaining&&c.job?.kind==='trip')remaining.textContent='还需 '+hallClock.duration(c.job.end-c.t)
 }
 function explore(){
- if(active?.kind!=='trip'||mapMode||exhibiting)return
+ if(active?.kind!=='trip'||!pathKnown(active.id)||mapMode||exhibiting)return
  const {ready,value,power}=tripScore()
  if(!ready||hallClock.busy())return
  const i=active.id
- runHallJob({kind:'trip',site:i,value,day:townState().day,helper:power.id,reserved:active.put.filter(Boolean),
+ runHallJob({kind:'trip',site:i,value,route:tripAspect(active),day:townState().day,helper:power.id,reserved:active.put.filter(Boolean),
   label:'搜寻 · '+wilds[i][0],minutes:PLAN.trip})
-}
-function updateTrail(job){
- for(const id of job.reserved){
-  const t=fetchItem(id)
-  if(t?.loc)roomItems(t.loc[0])
- }
 }
 function finishTrip(job){
  const v=townState(),{site:i,value,day}=job,loot=wilds[i][5]
  const greeting=helpedBy(fetchItem(job.reserved[0]))
  const got=[loot[(day+i)%2],loot[(day+i+1)%2]]
- if(value>=6)got.push(loot[2])
- if(i===1)got.push('青石')
+ if(value>=(job.legacy?6:wilds[i][7]))got.push(loot[2])
+ if(job.legacy&&i===1)got.push('青石')
  v.findSerial??=v.finds.reduce((max,t)=>Math.max(max,t.serial),0)
  for(const name of got)v.finds.push({name,i,serial:++v.findSerial})
- updateTrail(job);drawDock();trailBadges();hiss(i===1?1500:700,.54,.24)
+ drawDock();trailBadges();hiss(i===1?1500:700,.54,.24)
  if(focusMode==='wild'&&veil.hidden&&!mouse&&!pinnedId&&$('cs-cover').hidden&&!document.body.classList.contains('skyopen'))trail(i)
  return wilds[i][0]+' · 搜寻归来，'+got.length+' 件物品待拾取'+greeting
 }
@@ -261,7 +308,7 @@ function pick(i,id){
  let v=townState(),got=v.finds.filter(t=>t.i===i&&(id===undefined||id===t.serial))
  if(!got.length)return
  S.materialFilter=''
- for(let t of got)add(5,t.name,{icon:t.name})
+ for(const t of got)giveGood(t.name)
  v.finds=v.finds.filter(t=>!got.includes(t));tab('材料')
  trailBadges();tripPanel()
  notice('拾得　'+got.map(t=>t.name).join('、'));tone(526)
