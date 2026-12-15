@@ -11,6 +11,8 @@ async function inspectAll(p) {
     const examined = {}
     const parts = [
       ...d.travel.flatMap((t, i) => t.stages.map(s => 'end/' + i + '/' + s.k)),
+      ...Object.values(d.otherTrips).flatMap(t => t.stages.map(s => 'end/' + t.idx + '/' + s.k + '/' + t.mode)),
+      ...d.travel.map((_, i) => 'end/' + i + '/scene'),
       ...d.tree.seats.map((s, i) => 'tree/' + Math.floor(i / 8) + '/' + s.lv),
       ...Object.keys(d.rooms).map(id => 'map/' + id),
       ...d.aspects.map(x => 'aspect/' + x[0]),
@@ -62,11 +64,21 @@ async function inspectAll(p) {
         }
       } else if (route === 'end' && arg === 'other') {
         verify(part, !!document.querySelector('.sidepath[open]'))
+      } else if (route === 'end' && arg === 'scene') {
+        verify(part, !!document.querySelector('.epArt') && !!document.querySelector('[data-step="0"]'))
       } else if (route === 'end' && arg) {
-        const sec = d.travel[+key].stages.find(x => x.k === arg)
+        const trip = tripOf(+key,tripMode(+key,part.split('/')[3]))
+        const sec = trip.stages.find(x => x.k === arg)
+        if (trip.finish) {
+          verify(part+' 两关',!!document.querySelector('.billTitle') && trip.finish.length===2)
+          for (const [id,,n,score,bonus,hand] of trip.finish) {
+            verify(part+' 工位 '+id,score>=n && hand.reduce((s,c)=>s+c[2],bonus)===score &&
+              hand.some(c=>c[0]==='技' && c[1]===R[id].skill))
+          }
+        }
         verify(part, document.querySelectorAll('[data-stop]').length === sec.rows.length)
         const skills = new Set(['盘点法'])
-        for (const stage of d.travel[+key].stages) {
+        for (const stage of trip.stages) {
           for (const [id] of stage.rows) {
             const hint = stage.aids[id]
             if (hint) {
@@ -137,7 +149,7 @@ async function interact(p) {
   await goto('end/2');
   await p.locator('.sidepath>summary').click();
   assert.match(await p.locator('.sidepath').innerText(),/识21/);
-  await p.locator('.tripstart .btn').click();
+  await p.locator('.tripstart .btn').first().click();
   await p.waitForSelector('.road');
   await p.locator('.road a[href="#end/2/F"]').click();
   await p.waitForSelector('[data-stop="F16"]');
@@ -152,6 +164,132 @@ async function interact(p) {
   console.log("图录检索、筛选导出、试界、翻阅、行程、古樟均通过。金属条目",count);
 }
 
+// 把评审小样从头走到尾，留给游戏的存档、时钟、拍摄不在本测试范围内。
+async function checkFinales(p) {
+  const count=await p.evaluate(()=>{
+    let checked=0
+    const ensure=(ok,what)=>{ if(!ok||/undefined|NaN|\[object Object\]/.test($('view').innerText))throw Error(location.hash+' '+what) }
+    const current=()=>document.querySelector('.epRight')
+    const step=(n)=>ensure(+current().dataset.step===n,'预期第 '+n+' 步')
+    const act=(n)=>{
+      document.querySelector('[data-act="'+n+'"]').click()
+      step(n)
+    }
+    const choose=(id,j)=>{$(id).value=j;$(id).dispatchEvent(new Event('change'))}
+    for(const t of [...d.travel,...Object.values(d.otherTrips)]){
+      const i=t.idx
+      const path=tripHref(i,'scene',t.mode)
+      history.replaceState(null,'','#'+path);go()
+      const actors=t.mode==='base'?d.finale.people.map((_,j)=>j):[i%9]
+      for(const actor of actors){
+        step(0)
+        choose('who',actor)
+        ensure($('who').value==actor&&document.querySelector('.epArt'),'切换出身')
+        if(i===11){
+          ensure(!$('ledger').querySelector('[value="0"]'),'交楼前须处理副联')
+          if(t.mode==='water')ensure($('ledger').disabled&&$('ledger').value==='4','水值签')
+          else choose('ledger',1+actor%3)
+        }
+        if(i===2)ensure(document.querySelector('.epArt').textContent.includes('石桥'),'书仙初见')
+        act(1)
+        if(i<9){
+          act(7)
+          ensure(current().innerText.includes(d.finale.tests[i][5]),'试验未成的线索')
+          act(1)
+        }
+        act(2)
+        if(i===2)ensure(document.querySelector('.epArt').textContent.includes('木桥'),'换字')
+        if(i===6)ensure(!document.querySelector('.epWave'),'无声时波纹应停')
+        if(i%2===0)act(8)
+        act(3)
+        if(i===2)ensure(document.querySelector('.epArt').textContent.includes('石桥'),'还原')
+        ensure(current().textContent.includes(d.finale.people[actor][1]),'亲笔动作')
+        act(4)
+        $('leave').click();step(4)
+        if(i===10){
+          $('receipt').click()
+          ensure(+$('who').value===actor&&+current().dataset.end===9,'不递回函')
+          $('receipt').click()
+        }
+        ensure(+current().dataset.end===i&&$('take').querySelector('span').textContent===d.finale.finish[i][2],'物件')
+        ensure($('leave').innerText===d.finale.finish[i][3],'目标')
+        $('take').click();step(4);$('leave').click();step(5)
+        ensure(!document.querySelector('[data-act="4"]'),'不能自动重交')
+        act(6)
+        ensure(current().innerText.includes(d.finale.people[actor][0]),'出身后记')
+        if(i===2)ensure(document.querySelector('.epArt').textContent.includes('木桥'),'被人读错')
+        if(i===11&&t.mode==='water')ensure(current().innerText.includes('没有脚步'),'三晨附页')
+        if(i<9){
+          ensure(current().innerText.includes(t.mode.toLowerCase().includes('solo')?'只署':'两种笔迹'),'署名')
+          if(t.mode.startsWith('swap'))ensure(current().innerText.includes(d.variants[i][8]),'另法后记')
+        }
+        checked++
+        act(0)
+      }
+    }
+    return checked
+  })
+  assert.equal(count,136)
+  const open=async key=>{
+    await p.evaluate(s=>{history.replaceState(null,'','#'+s);go()},key)
+  }
+  const act=n=>p.locator('[data-act="'+n+'"]').first().click()
+  const hold=async()=>{ for(const k of [1,2,3,4])await act(k) }
+  await open('read/10')
+  await p.locator('.prose a[href="#end/2/scene"]').click()
+  await p.waitForSelector('.epRight[data-step="0"]')
+  await open('end/2')
+  await p.locator('.previewLink').click()
+  await p.waitForSelector('.epRight[data-step="0"]')
+  await hold()
+  const token=p.locator('#take'),drop=p.locator('#leave')
+  await token.dragTo(p.locator('.epText'))
+  assert.equal(await token.getAttribute('aria-pressed'),'false')
+  await token.click()
+  await p.keyboard.press('Escape')
+  assert.equal(await drop.getAttribute('aria-disabled'),'true')
+  await act(8)
+  await act(3)
+  await act(4)
+  await token.dragTo(drop)
+  await act(6)
+  assert.match(await p.locator('.epText').innerText(),/老师/)
+  await open('end/10/scene')
+  await hold()
+  await token.click()
+  await p.locator('#receipt').click()
+  assert.equal(await drop.getAttribute('aria-disabled'),'true')
+  await token.focus()
+  await p.keyboard.press('Enter')
+  await drop.focus()
+  await p.keyboard.press('Space')
+  assert.match(await p.locator('.epText h2').innerText(),/三点的车/)
+  await act(6)
+  assert.doesNotMatch(await p.locator('.epText').innerText(),/第一堂课/)
+  await open('end/11/M')
+  await p.locator('[data-stop="M08"]').waitFor()
+  await p.locator('.roadinfo a[href="#end/11/scene/water"]').click()
+  await p.waitForSelector('.epRight[data-step="0"]')
+  assert.equal(await p.locator('#ledger').inputValue(),'4')
+  await act(9)
+  // 不能留人、反复做同一条件、跳过上一晨的取证。只有三联都取过才盖章。
+  for(const n of [1,2,3]){
+    for (const wrong of ['stayWater','tryWater']){
+      await p.locator('#'+wrong).click()
+      assert.equal(await p.locator('#pickWater').count(),0)
+      assert.equal(await p.locator('#stampWater').count(),0)
+    }
+    await p.locator('#moveTongue').click()
+    await p.locator('#tryWater').click()
+    assert.equal(await p.locator('#tryWater').count(),0)
+    assert.equal((await p.locator('.epArt text').allTextContents()).includes(n===2?'当':'次'),true)
+    await p.locator('#pickWater').click()
+  }
+  await p.locator('#stampWater').click()
+  assert.match(await p.locator('.epFine').innerText(),/章已经盖好/)
+  console.log('终章预演',count,'组通过。已核对撤回、拖错、键盘、递票与三晨取证。')
+}
+
 async function checkWidths(p) {
 
   for(const width of [1440,1080,941,820,390,320]){
@@ -161,12 +299,19 @@ async function checkWidths(p) {
      const parts=[
       ...d.land.map((_,idx)=>'map/'+firstRoom(idx)),
       'aspect/听','lists/items','lists/skills','learn/听雨辨律法','gate/C','case/Q42','end/6',
-      'end/8/L','end/0/A','end/11/M','end/3/other','read/6','read/8','town/1','town/0',
+      'end/8/L','end/0/A','end/11/M','end/3/other','read/6','read/8','read/10','town/1','town/0',
+      'end/2/F/swapSolo','end/6/K/solo','end/10/scene','end/11/scene/water','end/8/scene/swapSolo',
       'map/D01/1','map/J05/2','map/H16/3','map/L04/2','map/M08/3','tree/7/8'
      ]
      for(const part of parts){
       history.replaceState(null,"","#"+part)
       go()
+      if (arg==='scene') {
+        for (const next of [1,2,3,4]) {
+          document.querySelector('[data-act="'+next+'"]').click()
+          if (document.documentElement.scrollWidth>innerWidth+2) errors.push([part,next,document.documentElement.scrollWidth])
+        }
+      }
       for(const fold of document.querySelectorAll('details'))fold.open=true
       if(document.documentElement.scrollWidth>innerWidth+2)errors.push([part,document.documentElement.scrollWidth])
       if(route==='map'){
@@ -195,6 +340,7 @@ async function main() {
     await p.goto(pathToFileURL(path.resolve(__dirname, '../策划/十六相性/全堡图录.html')).href)
     await interact(p)
     await inspectAll(p)
+    await checkFinales(p)
     await checkWidths(p)
     assert.deepEqual(errors, [])
     console.log('全堡图录离线检查通过')

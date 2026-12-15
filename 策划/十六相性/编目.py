@@ -649,8 +649,29 @@ def extras(d):
                 sum(x[2]==a for x in tests),sum(x["ch"]==a for x in d["alternatives"])])
     d["dist"]=dist
 
+def finale(d):
+    """推演直接使用策划表。最后地点和两案照原行李核对，线索不额外设门槛。"""
+    rules,leads,test,finish,people,ledger,guards=[r for _,r in tables(here/"终章推演.md")]
+    paths=[s[0] for s in d["tours"]]
+    check(len(paths)==12 and len(set(paths))==12,"收场重名")
+    for rows in (leads,test,finish):
+        check([s[0] for s in rows]==paths,"终章与行路次序不一致")
+    places=set(d["rooms"])|{s[0] for s in d["sites"]}
+    check([s[1] for s in finish]==[s[-1] for s in d["baggage"]]+["Z07","Z07","A09"],"最后地点与行李不一致")
+    check(set(s[1] for s in finish)<=places and all({s[1],s[3]}<=places for s in leads),"终章地点缺失")
+    check([s[0] for s in people]==[s[0] for s in d["jobs"]]+["快速看守人"],"未覆盖所有出身")
+    check(len(rules)==4 and len(ledger)==5 and len(guards)>=12,"缺结局边界")
+    for idx,rows in enumerate(zip(leads,test,finish)):
+        check(all(s.strip() for row in rows for s in row),"终章空缺 "+paths[idx])
+        latest=max((d["rooms"][p]["e"] for p in (rows[0][1],rows[0][3],rows[2][1])
+                    if p in d["rooms"]),default=0)
+        if idx<9:
+            era=d["story"][3][1][idx][0].split("·")[-1].strip()
+            check(latest<=next(i for i,row in enumerate(d["land"]) if row[0].startswith(era)),paths[idx]+" 先知")
+    d["finale"]=dict(rules=rules,leads=leads,tests=test,finish=finish,people=people,ledger=ledger)
+
 def itinerary(d):
-    """核对连续的同行路线。每次只使用已经合印的房间，不预支后代的收益。"""
+    """从每局现有地点和合印出发。原题和换题、独立和同行分别计算。"""
     rooms=d["rooms"]
     cases={r[0]:r for r in d["cases"]}
     by_skill={r[0]:r[2] for r in d["skills"]}
@@ -699,13 +720,17 @@ def itinerary(d):
                     need.add(src[3])
                 elif name not in ("窗影","清册背面") and not any(x[6]==name and x[4]!="—" for x in d["basic"]):
                     supply(next(x[3] for x in d["recipes"] if x[9]==name),need)
-    def route_requirements(index):
+    def route_requirements(index,mode,checks,partner):
         if index==9:
             return {"A01","A02"},0
         if index==10:
             return shared|{"D01","D17"},5
         if index==11:
-            return {"A08","A02","A03","A07","A10","B11","K04","L01","L06","M01","M08"},12
+            # 县里只查到秦卷。额外的水文表需要三晨试验，不是交楼门槛。
+            base={"A08","A02","A03","A07","A09","A10","B11","L01"}
+            if mode=="water":
+                return base|{"K04","L06","M01","M08"},12
+            return base,11
         title,pack,products,steps,_,last=d["baggage"][index]
         req=shared|set(steps.split())|{last}|special[index]
         for word in pack.split("、"):
@@ -713,9 +738,12 @@ def itinerary(d):
                 req.add(assets[word])
         for item in products.split("、"):
             supply(item,req)
-        for q in d["story"][4][1][index][1:3]:
-            req.update([cases[q][2],cases[q][5]])
-        for _,id,a,n,lv,num,hand in d["trials"][index*2:index*2+2]:
+        if partner:
+            for q in d["story"][4][1][index][1:3]:
+                req.update([cases[q][2],cases[q][5]])
+                if q=="Q11":
+                    req.add("A05")  # 蓝边碗
+        for _,id,a,n,lv,num,hand in checks:
             req.add(id)
             prereqs(hand,req)
         period=d["story"][3][1][index][0].split("·")[-1].strip()
@@ -730,8 +758,18 @@ def itinerary(d):
             cache[key]={a:best(pack,a) for a in order}
         return cache[key]
     d["travel"]=[]
-    for i in range(12):
-        required,stop=route_requirements(i)
+    d["otherTrips"]={}
+    journeys=[(i,"base") for i in range(12)]+[(11,"water")]
+    journeys.extend((i,mode) for i in range(9) for mode in ("solo","swap","swapSolo"))
+    for i,mode in journeys:
+        partner=i<9 and mode in ("base","swap")
+        swapped=mode in ("swap","swapSolo")
+        checks=d["trials"][2*i:2*i+2]
+        if swapped:
+            alt=d["alternatives"][i]
+            ix=next(j for j,r in enumerate(checks) if r[1]==d["variants"][i][1])
+            checks[ix]=[checks[ix][0],alt["id"],alt["ch"],alt["n"],4,alt["total"],alt["hand"]]
+        required,stop=route_requirements(i,mode,checks,partner)
         label=(d["baggage"][i][0] if i<9 else d["story"][5][1][i-9][0])
         check(max(rooms[r]["e"] for r in required)<=stop,label+" 要借后代的屋")
         check(label==d["tours"][i][0],"结局流程错位 "+label)
@@ -794,18 +832,33 @@ def itinerary(d):
                 active.add(key)
             plan.append(dict(k=letter,rows=chain,gate=across))
         check(required<=active,label+" 漏经过的屋子")
+        trip=dict(name=label,stages=plan,count=len(active),mode=mode,idx=i,
+                  key=sorted(required),stop=d["land"][stop][0])
         if i<9:
-            # 不是只核对时代编号。用这条路线内实际收集的牌重新判定两关。
+            # 两门技艺、心得分配、制作和签字均只认这一局实际到过的地点。
             pile=bag(d,active,True)
-            for _,id,a,n,lv,num,hand in d["trials"][i*2:i*2+2]:
+            trip["finish"]=[]
+            if not partner:
+                bill,paid,_=allocate(d,{z[1]:4 for z in checks},active|{"S00"})
+                check(paid==8,label+" 行程内分配不足")
+                trip["study"]=bill
+            for _,id,a,n,lv,num,hand in checks:
                 local=0
+                load=[]
                 for c,name,value in hand:
                     expected=1 if c=="技" else value
                     check(pile[a][c].get(name,0)>=expected,label+" 未取到 "+name)
-                    local+=expected
-                check(local+3>=n,label+" 复核分不够")
-        d["travel"].append(dict(name=label,stages=plan,count=len(active),
-                       key=sorted(required),stop=d["land"][stop][0]))
+                    actual=expected if partner else value
+                    local+=actual
+                    load.append([c,name,actual])
+                bonus=3 if partner else 0
+                check(local+bonus>=n,label+" 本趟分不够")
+                trip["finish"].append([id,a,n,local+bonus,bonus,load])
+        if mode=="base":
+            d["travel"].append(trip)
+        else:
+            d["otherTrips"][str(i)+"/"+mode]=trip
+    check(len(d["travel"])==12 and len(d["otherTrips"])==28,"行程漏算")
 
 def study_and_fees(d):
     """单独估算自学、过期补看及逐门付费。计时用游戏小时，只出现整点与半点。"""
@@ -858,7 +911,7 @@ def study_and_fees(d):
         else:
             sec["cost"]=dict(hours=now-begin,repeat=again,read=tuition,fee=3*visits)
         return now
-    for t in d["travel"]:
+    for t in d["travel"]+list(d["otherTrips"].values()):
         for trained in (False,True):
             now=0
             know={a:"盘点法" for a in "识巧"}
@@ -941,9 +994,18 @@ def report(d):
     tab("路线 原桌 新桌 新门槛 四级组合 独立 复核",[[x[0],x[1],x[2],x[4],cards_text(v["hand"]),v["total"],
         v["total"]-next(t[2] for t in v["hand"] if t[0]=="技")+4] for x,v in zip(d["variants"],d["alternatives"])])
     add("## 一局里能连续走到哪里")
-    add("下表列的是十二局独立的可达样例。每间都沿通道开门、解题、合印，取走可用的一级技艺。界门有余量就少用饭茶。六张属性按[物证与行路](物证与行路.md)落印。九条仙路采用两案同行复核。每条只动用本趟已经能取得的牌、普通货物与可再备的材料。如数交还演算了可选的战国附页，秦代首份目录交过就可以先走。列出的间数不含山居、镇子和野外，也不代表最少需要开几间。")
+    add("下表列的是十二局独立的可达样例。每间都沿通道开门、解题、合印，取走可用的一级技艺。界门有余量就少用饭茶。六张属性按[物证与行路](物证与行路.md)落印。九条仙路采用两案同行复核。每条只动用本趟已经能取得的牌、普通货物与可再备的材料。如数交还只算到秦，备用的水勺附页另记。列出的间数不含山居、镇子和野外，也不代表最少需要开几间。")
     tab("结局 走到 堡屋 逐区间数",[[w["name"],w["stop"],w["count"],"　".join(s["k"]+str(len(s["rows"])) for s in w["stages"])] for w in d["travel"]])
     add("图录的「结局」页可以逐代查看具体开屋顺序、净分、随行牌和过界组合。走法偏保守，朋友在次日到、缺的东西隔日重做、属性累了再等卯时。门签、工位、人物私事、改掉试验条件和最后的选择仍要按各册的步骤亲自完成。")
+    add("### 换一道题或换一种署名")
+    add("下面是九条仙路各四局，共 36 份开屋样例。按本趟的用牌重算工位、人物与材料来源。同行两案核对案证来源和复验处。独立署名只要求一门指定技艺到四级，示例两门均练至四级，各局只在已开房里分配八页升级心得。门数相同的两局也可能路过不同的屋。")
+    tab("仙路 同行 独立 另法同行 另法独立 同行要验 替换后两处工位",[
+        [v["name"],v["count"],*[d["otherTrips"][str(i)+"/"+mode]["count"] for mode in ("solo","swap","swapSolo")],
+         "、".join(d["story"][4][1][i][1:3]),"、".join(k+" "+a+str(n) for k,a,n,*_ in d["otherTrips"][str(i)+"/swap"]["finish"])]
+        for i,v in enumerate(d["travel"][:9])])
+    base=d["travel"][11]
+    water=d["otherTrips"]["11/water"]
+    add(f'普通交楼的这一局开 {base["count"]} 间，到秦卷为止。另一局开 {water["count"]} 间，另去战国，回 K04 与 L06 验三晨，再回 A08。两局都要在 A09 交钥匙。加上提前离开与报到，两组一共 40 份行程，仍是 12 种收场。具体动作及手记线索见[终章推演](终章推演.md)。')
     add("## 逐门行程的时间和钱")
     add("如果一路只肯用屋里现成的物件，要为自学付出多少时间？选快速开局的看守人，从一个卯时起，单列堡屋的观物、核图、首读和领会。每间先查原物 3 小时。二阶起投这段日忆，首读省半小时。五阶起，原地线索 2 点以外每缺 1 点先核图 4 小时。若核图间跨过卯时，另用 3 小时再观一次。已开读的旧回忆受保护。每本再用 3 小时领会。只用本屋的东西，途中不插别的活。")
     add("下面的时长用游戏小时。总工时已含首读与补看，折日按每 24 小时折一日。若每扇小门和界门请到的帮手都另付一次 3 元，得到最右栏的请人预算。当天连开、自己补分和熟人代邀都能省下这笔钱。它不含见证、探险、吃喝等支出，和书案工时分开算。")
@@ -964,12 +1026,13 @@ def prose(src,keymap):
     def fmt(line):
         def link(m):
             name,path=m.groups()
-            file=path.split("/")[-1]
+            source,_,anchor=path.partition("#")
+            file=source.split("/")[-1]
             room=re.match(r"^([A-M])-",file)
             if room:
                 dest="map/"+room[1]+"01"
             elif file=="全堡图录.html":
-                dest="map/A01"
+                dest=anchor or "map/A01"
             elif file=="十六相性.png":
                 dest="aspect/识"
             elif file in keymap:
@@ -1015,15 +1078,19 @@ def main():
     d["routes"]=route_table()
     d["log"]=proof(d)
     extras(d)
+    finale(d)
     itinerary(d)
     study_and_fees(d)
     audit=report(d)
     sources=[root/"长生楼游戏策划案-v0.4.md"]+[here/(s+".md") for s in
-        ["故事与通关","山下与日课","数值与智慧树","日用谱","四十三案","核算记录","案头簿","物证与行路","古樟开枝"]]
+        ["故事与通关","山下与日课","数值与智慧树","日用谱","四十三案","核算记录","案头簿","物证与行路","古樟开枝","终章推演"]]
     keys={path.name:str(i) for i,path in enumerate(sources)}
     d["pages"]=[prose(audit if i==6 else read(p),keys) for i,p in enumerate(sources)]
     raw=json.dumps(d,ensure_ascii=False,separators=(",",":")).replace("</","<\\/")
     tpl=read(here/"图录模板.htm")
+    for token,file in (("{{CLOSING_STYLE}}","终章预演.css"),("{{CLOSING_JS}}","终章预演.js")):
+        check(tpl.count(token)==1,"终章脚本位置 "+file)
+        tpl=tpl.replace(token,read(here/file))
     check(tpl.count("{{DATA}}")==1,"模板数据位置")
     outputs={"核算记录.md":audit,"全堡图录.html":tpl.replace("{{DATA}}",raw)}
     for dest,text in outputs.items():
@@ -1036,6 +1103,6 @@ def main():
         args.data.mkdir(parents=True,exist_ok=True)
         (args.data/"全堡数据.json").write_text(json.dumps({k:v for k,v in d.items()
                 if k not in ["art","pages"]},ensure_ascii=False,indent=2),encoding="utf-8")
-    print(f"通过 · {len(d['rooms'])} 屋 / {len(d['edges'])} 条通路 / {len(d['docs'])} 件文献 / {len(d['items'])} 条物件 / {len(d['recipes'])} 方 / {len(d['skills'])} 门技艺 / {len(d['trials'])} 道终局判定，{len(d['variants'])} 种换法 / {len(d['travel'])} 条行程")
+    print(f"通过 · {len(d['rooms'])} 屋 / {len(d['edges'])} 条通路 / {len(d['docs'])} 件文献 / {len(d['items'])} 条物件 / {len(d['recipes'])} 方 / {len(d['skills'])} 门技艺 / {len(d['trials'])} 道终局判定，{len(d['variants'])} 种换法 / {len(d['travel'])} 结局，{len(d['travel'])+len(d['otherTrips'])} 条行程")
 if __name__=="__main__":
     main()

@@ -192,6 +192,7 @@ nav,.sub{position:relative}
 .treechips{margin-bottom:18px}.treechips a{background:#f8f2e3;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);padding:8px 12px;color:var(--ink);font-size:14px;flex:auto}.treechips a.on,.treechips a:hover{color:#fbdb99;background:#194443}.treechips svg{width:24px}.leaves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.leaves a{display:flex;padding:10px 12px;align-items:center;justify-content:space-between;border:1px solid #d6ba7b60;color:#f1e7c7;font-size:15px}.leaves small{font-size:11px}.leaves b{display:grid;justify-items:center;gap:4px;font-size:13px;font-weight:400;min-width:36px;color:#edce8f}.leaves a.on,.leaves a:hover{background:#865032;border-color:#ecc688}.leaves a.on small,.leaves a:hover small{color:#eadbc2}.leaves svg{width:26px;height:26px}.treegrid{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}.treegrid td,.detail details td{padding:8px}.treegrid .jump,.detail details .jump{margin-bottom:4px}.treegrid td:first-child,.detail details td:first-child{white-space:nowrap}.treegrid table{min-width:400px}.treegrid td:nth-child(2){min-width:104px}
 @media(max-width:940px){.treegrid{grid-template-columns:minmax(0,1fr)}.treechips a{font-size:13px;padding:6px 4px}.leaves a{padding:5px 8px;font-size:14px}.leaves svg{width:20px;height:20px}}
 @media(max-width:400px){.leaves a{padding:6px;font-size:12px}.treechips a{flex-basis:23%;display:block;text-align:center}.treechips svg{display:block;width:24px;margin:0 auto 5px}}
+{{CLOSING_STYLE}}
 </style></head>
 <body><header><a class="brand" href="#map/A01"><span class="seal">長生<br>樓記</span>万寿堡图录</a><nav id="nav"></nav>
 <button class="finder" onclick="findAll()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg>搜全堡<kbd>Ctrl K</kbd></button></header>
@@ -309,7 +310,7 @@ function showRoom(id){
  chosen=r.id;
  const marks=[['#a54228','正在看'],['#b8d5b6','有通路'],['#e2d6b7','同区其他房间']];
  const note=g?`<div>去${d.land[e+1][0]}　·　合印 ${g[2]} / ${n} 间　·　门槛 ${g[3]}<br><small>${g[7]}</small></div>${ref('gate/'+g[0],'试算界门　→','')}`:
- `<div>县志以外的第十三卷<br><small>做一张水值签，带回秦地脉。水能替人接班吗？</small></div>${ref('end/11/M','看战国附页　→','')}`;
+ `<div>县志以外的第十三卷<br><small>做一张水值签，带回秦地脉。水能替人接班吗？</small></div>${ref('end/11/M/water','看战国附页　→','')}`;
  $('view').innerHTML=eraTabs(e)+`<div class="split"><div class="panel ink plate">${head('卷 '+era(e)+'　／　'+p,a+' · '+t,'<span class="num">'+n+' 间　/　'+d.edges.filter(x=>x[0][0]===era(e)).length+' 条通路</span>')}
  <div id="plot">${plan(r)}</div><div class="localchoices">${rooms.filter(x=>x.e===e).map(x=>ref('map/'+x.id,x.id+' '+x.name,x.id===r.id?'on':'')).join('')}</div><div class="legend">${marks.map(x=>'<span><i class="key" style="background:'+x[0]+'"></i>'+x[1]+'</span>').join('')}<span>${g?'⚑　可试下一界':'◆　终卷'}</span></div>
  <div class="note">${note}</div></div><section class="panel detail" id="detail"></section></div>`;
@@ -535,7 +536,7 @@ function recount(){
  $('formula').textContent='区域底分 '+l.base+' ＋ 合印 '+bonus+' ＋ 随行 '+final;
  $('limit').textContent='牌面共 '+used+' 分，计入 '+final+' 分。'+(mem>1&&!has('器')?'没带工具，只计第一份回忆。':'')+(used>l.minimum?'超出上限的 '+(used-l.minimum)+' 分可以省下。':'');
 }
-const pages=['主案','故事与通关','山下与日课','数值与智慧树','日用谱','四十三案','核算记录','试篇对照','物证与行路','古樟开枝'];
+const pages=['主案','故事与通关','山下与日课','数值与智慧树','日用谱','四十三案','核算记录','试篇对照','物证与行路','古樟开枝','终章推演'];
 function prose(i){
  i=num(i,pages.length);
  $('view').innerHTML=tabs('read',pages,i)+'<article class="panel prose">'+d.pages[i]+'</article>';
@@ -591,24 +592,30 @@ function caseFilter(txt){
  const rows=d.cases.filter(r=>[...r,R[r[2]].name,R[r[5]].name].join(' ').toLowerCase().includes(txt.trim().toLowerCase()));
  $('caseList').innerHTML=rows.map(([id,n,r,b,w,t])=>`<a href="#case/${id}" class="caseChoice" ${(key||'Q01')===id?'aria-current="true"':''}><span class="badge">${id}</span>${n}<small>${R[r].name} → ${R[t].name}</small></a>`).join('')||'<p class="verse">没有查到这件事。</p>';
 }
-function journey(i,stage){
- const trip=d.travel[i],sec=trip.stages.find(s=>s.k===stage),step=trip.stages.indexOf(sec);
+function journey(i,stage,mode){
+ const trip=tripOf(i,mode),sec=trip.stages.find(s=>s.k===stage),step=trip.stages.indexOf(sec);
+ const endingURL='end/'+i, signed=['base','swap'].includes(mode);
+ const comment=i<9?(signed?'先亲验两案，再请两名熟人各见证一次。':'本趟不借两案签名。用路上取得的心得研习，在最后一卷查用料。'):(i===11?(mode==='water'?'另去战国，回 K04 和 L06 做三晨的试验。':'交齐十二卷，到秦即可交楼。水勺附页可以留给下一次。'):(i===9?'领单票。在票递出之前都可以走下车。':'取盖戳回函的留底，和车票一起递出。'));
  const [_,begin,turn,stop,help]=d.tours[i];
- const jump=s=>ref('end/'+i+'/'+s.k,d.land[s.k.charCodeAt(0)-65][0]+' '+s.rows.length,'btn'+(s===sec?' here':''));
- const header=`<div class="panel ink road">${head('行程　／　'+trip.name,trip.count+' 间 · 走到'+trip.stop,ref('end/'+i,'回结局条件','btn'))}
+ const jump=s=>ref(tripHref(i,s.k,mode),d.land[s.k.charCodeAt(0)-65][0]+' '+s.rows.length,'btn'+(s===sec?' here':''));
+ const header=`<div class="panel ink road">${head('行程　／　'+trip.name,trip.count+' 间 · 走到'+trip.stop,ref(endingURL,'回结局条件','btn'))}
+ ${tripTabs(i,mode,stage)}
  <div class="row">${trip.stages.map(jump).join('')}</div>
- <p>${i<9?'两案同行复核。六张属性来自六门一级技艺。':i===11?'秦代首份目录交过即可下山。战国附页只为试一试水能否值夜。':'先在山居收信，再往镇上的站牌走。'}逐屋合印，沿途可等卯时、请人和备料。这是一种走法。</p></div>`;
+ <p>${comment}逐屋合印，沿途可等卯时、请人和备料。这是一种走法。</p></div>`;
  const budget=(title,c)=>op(title,'首读 '+c.read+' 小时　·　补看 '+c.repeat+' 次','自学共 '+c.hours+' 小时，折合 '+(c.hours/24).toFixed(1)+' 个游戏日。逐门请人 '+c.fee+' 元。'+(c.assists?'借用之前学过的一级技艺 '+c.assists+' 次，重新算过卯时补看，合计 '+c.quick+' 小时。':''));
  const tasks=`<div class="panel detail roadinfo">${head('备物与收尾',trip.name)}
  <details class="budget"><summary>本区自学 ${sec.cost.hours} 小时　·　查看开销</summary>
  ${budget(d.land[step][0],sec.cost)}${budget('整条路',trip.cost)}
  <p class="small">假设每间都在原位靠工图与原物自学。工时含观物、核图、首读与领会，旧日忆在开读前过期就补看。只算书案，未计其他事务。另按每扇门单请一人、本人免费估价。提前备好物件，当天可请同一人接连办事。${ref('read/6','看核算方法')}</p></details>
- ${i<9?op('共用','A02 核时、A04 量窗。B03 做空白蜡筒，回 A11 收声。亲验 '+ref('case/Q01','Q01')+'，到 F02 印异本序，在 S00 立私簿。'):''}
+ ${i<9||i===10?op('共用','A02 核时、A04 量窗。B03 做空白蜡筒，回 A11 收声。亲验 '+ref('case/Q01','Q01')+'，到 F02 印异本序，在 S00 立私簿。'):''}
+ ${mode==='water'?op('另查',loc('M01 做石规，去 K04 对水纹。M08 制水值签，回 L06 依次抽出、塞回、再抽出木舌，每次离室等一个卯时。最后回 A08 盖暂免派人。')):''}
+ ${i<9&&mode.startsWith('swap')?op('换法',loc(d.variants[i][2]+'　'+d.variants[i][3]),'先试一次技艺另用。'+d.variants[i][6]):''}
  ${op('备好',loc(begin))}${op('复验',loc(turn))}${op('落笔',loc(stop))}${op('补救',loc(help))}
- <div class="outline">${i<9?'先和两名不同镇民各合作三次，到两案的复验处各作证一次。两道工位的最终用牌见 '+ref('end/'+i,'结局条件')+'。 ':''}${ref('read/8','翻开完整行路簿')}</div></div>`;
+ <div class="outline">${i<9&&signed?'先和两名不同镇民各合作三次，到两案的复验处各作证一次。 ':''}${ref('read/8','翻开完整行路簿')}　${ref('end/'+i+'/scene/'+mode,'试走收尾')}</div>
+ ${tripChecks(i,trip)}</div>`;
  const [a,req,score,ink,h]=sec.gate||[];
  const gateinfo=sec.gate?`<div class="outline">${ref('gate/'+sec.k,'下一界　'+d.land[step+1][0])}　${point(a,req)}　底分 ${step*12} ＋ 合印 ${ink} ＋ 随行 ${score-ink-step*12} ＝ ${score}<div>${handList(h)}</div>${d.gates[step][7]}</div>`:
- `<div class="outline">本区办完后，带齐证物去 ${i<9?roomLink(d.baggage[i][5]):i===11?roomLink('S00'):roomLink('Z07')} 做最后的事。${ref('end/'+i,'查看收尾要求')}</div>`;
+ `<div class="outline">本区办完后，带齐证物去 ${roomLink(d.finale.finish[i][1])} 做最后的事。${ref('end/'+i,'查看收尾要求')}</div>`;
  const one=([id,kind,a,req,score,h],n)=>`<div class="op" data-stop="${id}"><div class="row"><small>${String(n+1).padStart(2,'0')}</small>${roomLink(id)} ${point(a,req)} <small>配得 ${score}　·　${kind}</small></div>
  <div>${handList(h)}</div><p class="small">${R[id].puzzle}　${ref('map/'+id+'/1','工位与藏物')}　${ref('map/'+id+'/2','自学 '+R[id].study.sum+' 小时')}</p>
  ${sec.aids[id]?'<p class="small">读书可加 '+ref('learn/'+sec.aids[id],sec.aids[id])+' 一级，少核一道图，省 4.5 小时。</p>':''}</div>`;
@@ -625,22 +632,31 @@ function variant(i){
  ${op('另备',searchLink('recipes',product),'先在本屋做一次技艺另用。原来的行李仍要带去做离场试验。')}
  ${op('动手',action)}${op('不成',fail)}${op('余音',echo)}
  <p>按四级配得 ${v.total} 分，改为一级、由熟人复核可得 ${v.total-power+4} 分。</p>
- <div>${handList(v.hand)}</div><details><summary>看换法的两门研习用料</summary>
+ <div>${handList(v.hand)}</div><p>${ref('end/'+i+'/A/swap','按这个做法走 · 同行复核')}　${ref('end/'+i+'/A/swapSolo','按这个做法走 · 独立署名')}</p><details><summary>看换法的两门研习用料</summary>
  <h3>${tech}</h3>${track(v.plan[id])}<h3>${pair.skill}</h3>${track(v.plan[v.pair])}</details>
  </details>`;
 }
-function ending(k){
+function ending(k,detail,profile){
  const endings=d.story[3][1],other=d.story[5][1],i=num(k,endings.length+other.length);
  let out=tabs('end',endings.map(x=>x[0].split('《')[0]).concat(other.map(x=>x[0])),i);
- const trip=d.travel[i],stage=trip.stages.find(s=>s.k===arg);
- if(stage){
-   $('view').innerHTML=out+journey(i,arg);
+ const mode=tripMode(i,arg==='other'?'swap':detail),trip=tripOf(i,mode),stage=trip.stages.find(s=>s.k===arg);
+ if(arg==='scene'){
+   startScene(i,mode,profile);
    return;
  }
- out+=`<div class="row tripstart">${ref('end/'+i+'/A','逐门行程　·　'+trip.count+' 间　→','btn')} <span>${i<9?'查一条不升级技艺、由熟人复核的路线':i===11?'含可选的战国水文附页，秦代交齐十二卷即可先走':'查一条能下山的路线'}，按时代看每扇门的用牌。</span></div>`;
+ if(stage){
+   $('view').innerHTML=out+journey(i,arg,mode);
+   return;
+ }
+ out+=`<div class="row tripstart">${ref(tripHref(i,'A',mode),'逐门行程　·　'+trip.count+' 间　→','btn')} ${ref(tripHref(i,'scene',mode),'试走收尾　→','btn previewLink')} ${i===11?ref('end/11/scene/water','交给水 · 试三晨','btn previewLink'):''} ${ref('read/10','读终章补案')} <span>${i<9?'行程可切换独立、同行与另一关的做法。':i===11?'秦代可交楼，另可查水勺附页。':'亲自坐好递票才离开。'}</span></div>`;
  if(i>=endings.length){
   const [name,how,act,last]=other[i-endings.length];
-  out+=`<div class="article"><div class="panel ink">${head('山下的结局',name)}<h2>${how}</h2><div class="tally">${act}</div><p>${last}</p>${ref('read/1','阅读剧情','btn')}</div></div>`;
+  const rule=d.finale.rules[i-9],finish=d.finale.finish[i];
+  out+=`<div class="split"><div class="panel ink">${head('山下的结局',name)}<h2>${how}</h2><div class="tally">${act}</div><p>${last}</p>${ref('read/1','阅读剧情','btn')}</div>
+  <div class="panel detail">${head('最后一手　／　'+roomLink(finish[1]),finish[2]+'　→　'+finish[3])}
+  ${op('仍可回头',rule[2])}${op('落定',rule[3])}${op('错过了',d.finale.tests[i][5])}
+  ${i===11?op('交给水','可选后记。在秦交接以外，另到战国找水值签。',ref('end/11/M/water','查工位与三晨')):op('同一班车','15:00 到站，16:30 发车。夹票和拆票都不扣件。',ref('end/10/scene','到车上比较两种递票方式'))}
+  </div></div>`;
  }else{
   const [name,left,test,right,fail,last]=endings[i],[title,q1,q2,prompt]=d.story[4][1][i];
   const [,pack,works,via,steps,stop]=d.baggage[i];
@@ -655,8 +671,8 @@ function ending(k){
   }).join('');
   out+=`<div class="split"><div><div class="panel ink">${head('仙路 '+(i+1)+'　／　终卷停在'+name.split('·')[1].trim(),name.split('·')[0])}
   <p>${left}</p><div class="tally"><h3>靠什么留下来</h3>${test}</div>
-  <h3>离场之后</h3><p>${right}</p><h3>再试一次失败</h3><p>${fail}</p></div>
-  <div class="panel detail">${op('经手',proofs)}${op('专作',things)}${op('沿途',loc(via),steps)}${op('最后去',roomLink(stop)+'　'+ref('read/8','看前置条件'))}<div class="overline" style="margin-top:15px">收尾　/　须本人落笔</div><h2>${last}</h2>${ref('read/1','看共用条件与八种出身收尾　→','')}</div></div>
+  <h3>${i===7?'撤掉替身之后':'本人离场之后'}</h3><p>${right}</p><h3>再试出它的限度</h3><p>${fail}</p></div>
+  <div class="panel detail">${op('经手',proofs)}${op('专作',things)}${op('沿途',loc(via),steps)}${op('最后去',roomLink(stop)+'　'+ref('read/8','看前置条件'))}${op('放手以前',d.finale.finish[i][4],d.finale.finish[i][2]+' → '+d.finale.finish[i][3])}<div class="overline" style="margin-top:15px">收尾　／　须本人动手</div><h2>${last}</h2>${ref('read/1','看共用条件与八种出身收尾　→','')}</div></div>
   <div class="panel detail">${head('书脊两关　／　每关 6 小时','独立署名的用牌例')}
   <p class="small">先立私簿。独立署名至少练一门指定技艺到四级。这里按两门都到四级示例，净分不加区域底分。每关单独备牌。</p>${hands}${variant(i)}
   <div class="outline"><h3>也能请人一起验</h3><p>${prompt}</p>${caseLink(q1)} ${caseLink(q2)}<p>亲做两案，请两位不同的熟人各见证一次，替代四级要求。签名方式二选一。</p></div></div></div>`;
@@ -734,12 +750,13 @@ function go(){
  else if(route==='lists')listPanel(key,arg,parts[3]);
  else if(route==='learn')learn(key);
  else if(route==='case')cases(key);
- else if(route==='end')ending(key);
+ else if(route==='end')ending(key,parts[3],parts[4]);
  else if(route==='gate')gate(key);
  else if(route==='read')prose(key);
  const focus=(id,sel)=>{const a=$(id).querySelector(sel);if(a&&a.parentNode.scrollWidth>a.parentNode.clientWidth)a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-30};
  focus('view','.localchoices .on');focus('nav','a.on');focus('view','.sub a.on');
  if(last!==route||route!=='map')window.scrollTo(0,0);
 }
+{{CLOSING_JS}}
 window.addEventListener('hashchange',go);go();
 </script></body></html>

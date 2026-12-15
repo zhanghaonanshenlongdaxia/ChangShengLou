@@ -1,0 +1,110 @@
+/* 评审图录的终章小样。 */
+.tripstart a.btn.previewLink{background:var(--pine)}
+.tripstart a.btn:hover{background:#183735}
+.method{margin:0 0 17px}
+.method .btn.here{background:var(--pine);color:#fff4d8;border-color:var(--pine)}
+.billTitle{border-top:1px solid var(--line);margin:18px 0 8px;padding-top:16px}
+.epHeader,.epOptions,.epOptions label,.epCaption,.epFooter,.epMethods,.epActions,.epTrack,.epDock,.epTake,.epLeave{display:flex;align-items:center}
+.epHeader,.epFooter{justify-content:space-between;gap:12px;flex-wrap:wrap}
+.epHeader{margin:16px 0 18px}
+.epHeader h1{margin:0}
+.epSeal{display:grid;place-items:center;transform:rotate(-5deg);background:var(--rust);color:#fff2d6;width:36px;height:40px;border:3px double #f4cb98;font:600 23px/1 var(--serif)}
+.epOptions{flex-wrap:wrap;gap:12px 21px;color:#62593f;font-size:14px}
+.epOptions label{gap:9px}
+.epOptions select{max-width:180px;padding:5px 25px 5px 10px;color:var(--ink);border:1px solid #bbaa84;border-radius:3px;background:#fff9e9;cursor:pointer}
+.epOptions select:disabled{opacity:.84;cursor:default}
+.epMain{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(365px,1fr);box-shadow:0 6px 21px #5c45201a;border:1px solid #b8a47a}
+.epLeft{background:#123433;color:#fce5b5;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.epArt{display:block;width:100%;height:auto}
+.epCaption{padding:14px 23px 15px;gap:18px;line-height:1.55;border-top:1px solid #e5c27c4a;font-size:15px;min-height:77px;color:#eadbb8}
+.epCaption span{color:#f6cb83;letter-spacing:.1em;flex:none;border-right:1px solid #d6aa59a6;padding-right:17px}
+.epRight{padding:clamp(23px,2.4vw,47px);display:flex;flex-direction:column;justify-content:center;background:var(--paper);min-width:0}
+.epTrack{gap:5px;flex:none;margin-bottom:clamp(25px,3vw,54px);font-size:13px;font-weight:500;line-height:2.1}
+.epTrack span{flex:1;text-align:center;border-top:3px solid var(--line);color:#756d58}
+.epTrack .past{color:var(--pine);border-color:#628c7c}
+.epTrack .now{color:var(--rust);font-weight:bold;border-color:currentColor}
+.epText{flex:1;outline:none!important;max-width:36em}
+.epText .overline{margin:0 0 12px;line-height:1.55}
+.epText h2{font-size:clamp(21px,1.8vw,33px);line-height:1.56;text-wrap:pretty;letter-spacing:.035em}
+.epText p{font-size:clamp(15px,1.17vw,19px);line-height:1.95;text-wrap:pretty}
+.epActions{gap:12px 17px;flex-wrap:wrap;margin:15px 0 0}
+.epPrimary,.epGhost{display:inline-block;font-size:15px;line-height:1.55;text-align:center;border-radius:3px;letter-spacing:.025em}
+.epPrimary{background:var(--rust);color:#fff8e4;padding:12px 20px}
+.epPrimary:hover{background:#7f2a19}
+.epGhost{padding:7px 0;color:var(--pine);text-decoration:underline;text-underline-offset:5px;text-decoration-color:#66877e88}
+.epGhost:hover{color:var(--rust)}
+.epRight>.epGhost{align-self:flex-start;margin-top:8px}
+.epFine{margin:20px 0 0;padding-top:15px;border-top:1px solid var(--line);color:#645b45;font-size:14px;line-height:1.8}
+.epLedger{padding:10px 0;color:#5c513b;font-size:14px;border-bottom:1px solid var(--line)}
+.epMethods{margin-top:22px;gap:6px 20px;flex-wrap:wrap;font-size:14px}
+.epMethods span{font-weight:bold}
+.epMethod{padding:3px 0;color:var(--pine);border-bottom:2px solid transparent}
+.epMethod.here,.epMethod:hover{border-color:currentColor;color:var(--rust)}
+.epMethods small{margin-left:auto}
+.epFooter{margin:18px 0;padding:16px 0;border-top:1px solid var(--line);font-size:14px}
+.epFooter a:hover{text-decoration:underline;text-underline-offset:3px}
+.epFooter span{font-size:13px;color:var(--grey)}
+.epDock{border-top:1px solid #c9ab7b88;position:relative;min-height:107px;justify-content:center;padding:11px 6%;gap:3%;user-select:none;isolation:isolate}
+.epArrow{font-size:27px;color:var(--gold);line-height:1}
+.epTake,.epLeave{justify-content:center;flex:0 1 43%;padding:5px 12px;min-height:78px;text-align:center;line-height:1.5;border-radius:4px;gap:8px;font-size:16px}
+.epTake{touch-action:none;position:relative;z-index:3;cursor:grab;background:#214c45;border:1px solid var(--gold);box-shadow:0 4px 11px #11211c77}
+.epTake svg{display:block;flex:none;width:clamp(40px,4.7vw,62px)}
+.epTake[aria-pressed=true],.epTake:hover{background:#3a6051;border-color:#ffe6a5}
+.epTake.moving{cursor:grabbing;opacity:.94;transition:none;box-shadow:0 6px 19px #160f08aa}
+.epLeave{border:1px dashed #9d9474;color:#c5bd9e;cursor:default}
+.epLeave[aria-disabled=false]{cursor:pointer;color:#ffe1a0;border-color:#fed78b;background:#26433b}
+.epLeave.over,.epLeave[aria-disabled=false]:hover{border-style:solid;background:#e6c782;color:#213431;box-shadow:0 0 20px #e6ca844f}
+@keyframes epRipple{0%,100%{transform:scaleX(.88)}60%{transform:scaleX(1.09)}}
+@keyframes epFlicker{0%,100%{transform:skewX(3deg)}40%{transform:skewX(-6deg) scaleY(.88)}}
+@media (prefers-reduced-motion:no-preference){
+ .epWave{animation:epRipple 4s ease-in-out infinite}
+ .epFlame{animation:epFlicker 2.4s ease-in-out infinite}
+}
+@media(max-width:1100px){
+ .epMain{grid-template-columns:minmax(0,1.24fr) minmax(350px,1fr)}
+ .epRight{padding:22px}
+ .epTrack{margin-bottom:20px}
+ .epMethods small{margin-left:0}
+ .epDock{padding:10px 3%}
+ .epTake,.epLeave{font-size:15px;padding:4px 9px}
+}
+@media(max-width:845px){
+ .epMain{grid-template-columns:minmax(0,1fr)}
+ .epLeft{align-items:center}
+ .epCaption,.epDock{width:100%}
+ .epCaption{min-height:50px}
+ .epText{max-width:none}
+ .epActions{margin-top:10px}
+ .epHeader{margin:14px 0}
+ .epDock{min-height:90px}
+ .epTake,.epLeave{min-height:67px}
+}
+@media(max-width:600px){
+ .epHeader{gap:11px}
+ .epOptions{font-size:13px;gap:9px 14px}
+ .epOptions label{gap:6px}
+ .epOptions select{max-width:132px;padding:5px 8px}
+ .epSeal{width:30px;height:33px;font-size:18px}
+ .epRight{padding:16px}
+ .epTrack{gap:3px;margin-bottom:14px;font-size:12px}
+ .epText h2{font-size:21px;line-height:1.5}
+ .epCaption{padding:10px 13px;gap:13px;font-size:13px;min-height:45px}
+ .epCaption span{padding-right:11px}
+ .epFine{margin-top:14px;padding-top:11px}
+ .epMethods{gap:7px 15px}
+ .epMethods span{flex:0 0 100%}
+ .epMethods a{font-size:13px}
+ .epTake,.epLeave{font-size:14px;padding:5px;gap:4px;flex:1}
+ .epTake svg{width:35px}
+ .epArrow{font-size:21px}
+ .epActions{gap:9px 16px}
+ .epPrimary{padding:11px 14px}
+ .epFooter{gap:6px}
+}
+@media(max-width:380px){
+ .epDock{gap:2%;padding:8px}
+ .epRight{padding:13px}
+ .epMethods{gap:5px 9px}
+ .epOptions{gap:7px}
+ .epOptions select{max-width:118px}
+}
