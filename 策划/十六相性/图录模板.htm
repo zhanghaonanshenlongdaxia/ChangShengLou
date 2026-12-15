@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>长生楼　·　万寿堡图录</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#163637;--pine:#225c55;--rust:#a13d26;--gold:#dcc38b;--paper:#f8f2e3;--line:#cfc2a6;--grey:#6d705f;--serif:"Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;--sans:"Microsoft YaHei","PingFang SC",sans-serif}
+body{margin:0;color:var(--ink);background:#eee7d6;font:15px/1.72 var(--sans);min-height:100vh}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:repeating-linear-gradient(90deg,transparent 0 119px,#8666340b 120px),radial-gradient(ellipse at 42% 0,#fff9e8,#e8e0cb)}
+button,a,input,select{font:inherit;color:inherit}
+button,a{cursor:pointer;transition:background .16s,color .16s}
+button{border:none;background:none;padding:0;text-align:inherit}
+button:disabled{opacity:.42;cursor:default}
+a{color:var(--rust);text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid #d7933b;outline-offset:3px}
+h1,h2,h3,h4,p{margin:0 0 .65em}
+h1,h2,h3,h4,.brand,.era,.num{font-family:var(--serif);font-weight:bold;line-height:1.35}
+h1{font-size:clamp(27px,2.4vw,36px);letter-spacing:.075em}
+h2{font-size:23px}
+h3{font-size:18px}
+small,.small,.muted{font-size:13px;font-weight:400;color:var(--grey)}
+header{display:flex;align-items:center;gap:30px;background:var(--ink);color:#e5d7b8;border-bottom:3px solid #b68b49;padding:0 3vw;min-height:75px}
+.brand{display:flex;align-items:center;gap:13px;font-size:23px;letter-spacing:3px;white-space:nowrap;color:#fff4d8}
+.seal{display:inline-grid;place-items:center;background:var(--rust);color:#fee6bf;border:3px double #f2c689;font:600 16px/1.03 var(--serif);padding:4px;letter-spacing:1px;width:47px;height:48px;transform:rotate(-2deg)}
+nav{display:flex;align-items:stretch;gap:22px}
+header nav{flex:1;align-self:stretch}
+nav a,.sub a{display:flex;align-items:center;justify-content:center;white-space:nowrap;color:inherit;position:relative}
+nav a.on,nav a:hover,.sub a.on,.sub a:hover{color:#ffd898}
+nav a.on:after{content:"";position:absolute;bottom:0;height:3px;left:8%;right:8%;background:currentColor}
+header .finder{border:1px solid #bdaf866e;background:#112b2a;color:#ddd5bc;display:flex;gap:10px;align-items:center;border-radius:4px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.finder svg{width:18px}
+kbd{font:12px var(--sans);color:var(--gold);margin-left:15px}
+main{width:min(95%,1660px);margin:23px auto 38px}
+.eras{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));margin:0 0 18px;border-top:1px solid #b7a982;border-bottom:1px solid #b7a982;position:relative}
+.era{text-align:center;padding:11px 1px 10px;color:#415851;font-size:17px;border-right:1px solid #bcae902e}
+.era small{display:block;font:11px var(--sans);margin-bottom:5px;color:#887a5e;letter-spacing:1px}
+.era.active,.era:hover{background:#e2d5b9}
+.era.active{background:var(--rust);color:#fff2d6}
+.era.active small{color:#f3d9b6}
+.split{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(410px,1fr);gap:22px;align-items:start}
+.red{color:var(--rust)}
+.panel{background:var(--paper);border:1px solid #bfaf91;box-shadow:0 6px 20px #40301509;padding:clamp(15px,1.6vw,27px);min-width:0}
+.ink{background:#173737;color:#efe7ce;border-color:#15302d}
+.ink small,.ink .muted{color:#b4c8b7}
+.ink h1,.ink h2{color:#ffedc5}
+.headline,.line,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.headline{justify-content:space-between;margin-bottom:15px}
+.headline>*{margin-bottom:0}
+.overline{font:600 13px var(--sans);letter-spacing:.16em;color:var(--rust);margin-bottom:8px}
+.ink .overline{color:#d9bd80}
+.plate{display:flex;flex-direction:column;position:relative;background:linear-gradient(#153638,#265251 68%,#153735);border:1px solid #2a4941;overflow:hidden;padding:0}
+.plate .headline{padding:21px 24px 0;margin:0}
+.plate .headline h1{font-size:29px;font-weight:500;letter-spacing:4px}
+.plate .headline .num{font:14px var(--sans);color:#e4c990}
+#plot{padding:5px 16px;flex:1;display:grid;place-items:center}
+#plot>svg{width:100%;height:clamp(360px,49vh,630px);display:block}
+.room{cursor:pointer;outline:none}
+.room text{font-family:var(--serif);font-weight:bold;fill:#173835;pointer-events:none}
+.room .face{fill:#e2d6b7;stroke:#122e30;stroke-width:11}
+.room .base{fill:#829990}
+.room.neighbor .face{fill:#b8d5b6}
+.room:hover .face,.room:focus-visible .face{fill:#ffdf91}
+.room.selected .face{fill:#a54228;stroke:#f3cc82}
+.room.selected text{fill:#fff0c8}
+.room.selected .base{fill:#dc9950}
+.room.selected:hover .face{fill:#82311e}
+.room.dim{opacity:.27}
+.legend{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#d4d7bf;padding:10px 24px 14px;gap:9px;flex-wrap:wrap}
+.key{display:inline-block;width:10px;height:10px;border:1px solid #edd8ac;margin-right:6px}
+.note{padding:16px 22px;background:#102e2e;border-top:1px solid #d3b56c47;display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:14px;color:#e3ddc3}
+.note a{color:var(--gold);white-space:nowrap}
+.verse{font:17px/1.7 var(--serif);padding:11px 0;margin:0;color:#575c4c}
+.pager,.picks{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn,.pill,.jump,.picks button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:5px 12px;border:1px solid #b9aa89;border-radius:3px;background:#fbf4df77;white-space:nowrap;font-size:14px}
+.btn:hover,.jump:hover,.picks button:hover,.picks .on{background:var(--pine);color:#ffefcf;border-color:var(--pine)}
+.btn.solid,.pill{color:#ffefcf;background:var(--rust);border-color:var(--rust)}
+.ink .btn{color:#eddaab;background:none;border-color:#b5975a80}
+.ink .btn:hover{background:#244847}
+.jump{color:var(--pine);font-size:13px;padding:2px 8px;white-space:normal}
+.pager .btn{padding:3px 11px;font-size:18px}
+.tabs,.sub{border-bottom:1px solid var(--line);display:flex;gap:23px;overflow:auto;margin:8px 0 15px}
+.tabs button,.sub a{position:relative;padding:6px 2px 9px;border-bottom:3px solid transparent;white-space:nowrap;font-size:15px;flex-shrink:0}
+.tabs button.active,.tabs button:hover,.sub a.on,.sub a:hover{color:var(--rust);border-color:var(--rust)}
+.sub{margin:0 0 18px}
+.detail .headline{margin-bottom:4px}
+.detail h1{font-size:31px}
+.detail .op{padding:11px 0;border-bottom:1px solid #7765412c}
+.detail .op:last-child{border:0;padding-bottom:0}
+.op b{font-weight:600}
+.op p{font-size:14px;margin:6px 0}
+.op .label{display:inline-block;color:var(--rust);font-size:13px;letter-spacing:.07em;margin-right:10px}
+.outline{border-left:3px solid #b28042;background:#ebdfc6;padding:12px 15px;margin-top:14px;font-size:14px;line-height:1.8}
+.book{width:58px;min-width:58px;height:82px;background:#284b49;border:2px solid #243b39;box-shadow:2px 2px #c5b18a,inset 5px 0 #163532;color:#f7d794;display:flex;justify-content:center;align-items:center;position:relative}
+.book:after{content:"";position:absolute;left:2px;top:7px;bottom:7px;border-left:2px dashed #e2c784}
+.book svg{width:60%;margin-left:4px}
+.horiz{display:flex;align-items:center;gap:15px}
+.token{display:inline-flex;gap:5px;align-items:center;white-space:nowrap;background:#e6e2ce;color:#284e47;font-size:14px;font-weight:bold;border:1px solid #bdbca5;vertical-align:middle;border-radius:2px;padding:1px 6px;margin:1px}
+.token svg{width:21px;height:21px;vertical-align:middle}
+.token:hover{background:#f9e4b7}
+.token.t1{background:#f3e2be;color:#77532a}
+.token.t2{background:#e3e3ed;color:#3e526a}
+.token.t3{background:#efdbce;color:#87341f}
+.proof{background:#f3ead4;padding:10px 13px;margin:10px 0}
+.proof .num{color:#983722;font-size:23px}
+.chip:hover,.chip:focus-visible{background:#ffdf9a;border-color:#956039;outline-color:#956039}
+.chip{display:inline-block;margin:4px 5px 0 0;color:#244a46;font-size:13px;padding:2px 6px;border:1px solid #aeb8a1;background:#e5e9d8;border-radius:2px}
+.prose{max-width:1070px;margin:auto;padding:3vw 5vw}
+.prose h1{font-size:30px}
+.prose h2{margin-top:32px;padding-top:22px;border-top:1px solid var(--line)}
+.prose h3{margin-top:22px;color:var(--rust)}
+.prose p{line-height:2;font-size:16px;margin-bottom:13px}
+.prose a{text-decoration:underline;text-underline-offset:3px}
+.scroll{overflow:auto;max-width:100%}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:left;line-height:1.7}
+th,td{padding:10px 13px;border-bottom:1px solid #87704539;vertical-align:middle}
+tr:nth-child(odd) td{background:#664d1c06}
+tr:hover td{background:#9879270d}
+th{position:sticky;top:0;background:#274f4c;color:#f5eacc;white-space:nowrap;font-weight:400;z-index:1}
+.prose table{margin:12px 0 24px}
+.prose td{min-width:78px;vertical-align:top}
+.prose td:last-child{min-width:102px}
+.prose .scroll{max-height:73vh}
+.article{max-width:1100px;margin:auto}
+.sidepath{border-top:1px solid var(--line);margin:12px 0;padding-top:12px}.sidepath>summary{font-size:16px;color:var(--rust);font-weight:bold}
+.tripstart{margin:0 0 16px;font-size:14px}.tripstart a.btn{color:var(--paper,#fff2ce);background:#853e2b}
+.road .row{gap:6px;flex-wrap:wrap}.road .btn.here{background:#ffdf9a;color:#173b3b;border-color:#ffdf9a}.road p{margin:12px 0 0;font-size:14px}
+.roadgrid{margin-top:16px}.roadgrid .row{flex-wrap:wrap}.roadgrid .chip{margin-top:5px}
+@media(min-width:1131px) and (min-height:840px){.roadinfo{position:sticky;top:93px;max-height:calc(100vh - 117px);overflow:auto}}
+.field{background:#fffaec;border:1px solid #b9aa89;min-height:40px;border-radius:3px;padding:6px 10px;max-width:100%;font-size:14px}
+input[type=search]{flex:1;min-width:185px}
+input[type=range]{width:100%;accent-color:var(--rust)}
+.shelf{max-height:62vh;border-top:2px solid var(--pine);margin-top:14px}
+.shelf td{min-width:90px}
+.shelf td:first-child{min-width:120px;color:var(--pine);font-weight:600}
+.selectbox{display:grid;grid-template-columns:repeat(8,1fr);gap:9px;margin:0 0 20px}
+.selectbox button{display:grid;justify-items:center;gap:9px;padding:15px 3px;border:1px solid var(--line);background:#f5f0df;color:var(--pine);font:bold 20px var(--serif)}
+.selectbox button:hover,.selectbox button.on{color:#fce5b2;background:var(--pine)}
+.selectbox svg{width:50px;height:50px}
+.bigicon{width:84px;flex:none;color:#eed29b}
+.bigicon svg{width:100%;display:block}
+dialog{background:var(--paper);color:var(--ink);border:1px solid #baa47c;box-shadow:0 20px 70px #0004;width:min(680px,95vw);max-height:83vh;padding:20px}
+dialog::backdrop{background:#102729aa}
+dialog .result{display:block;width:100%;padding:10px 5px;border-bottom:1px solid var(--line)}
+dialog .result:hover{background:#e5d9bb}
+dialog #answers{max-height:53vh;overflow:auto}
+details{border-bottom:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer;font-size:16px}
+summary::marker{color:var(--rust)}
+details[open] summary{font-weight:bold;margin-bottom:11px;color:var(--rust)}
+.casegrid{display:grid;grid-template-columns:1fr 1fr;gap:0 30px}
+.casegrid p{font-size:14px}
+.badge{font-size:12px;border:1px solid currentColor;padding:2px 6px;border-radius:2px;color:var(--rust);margin-right:7px;letter-spacing:1px;display:inline-block}
+.stamp{display:inline-flex;gap:6px;font-size:32px;font-family:var(--serif);color:var(--gold)}
+.tally{background:#102d2c;border:1px solid #d5bc823f;padding:18px;margin:16px 0}
+.scale{height:8px;background:#e5c48128;margin:10px 0 14px}
+.scale i{display:block;height:100%;background:#dbb873}
+.buttonset{display:flex;gap:8px;flex-wrap:wrap}
+.buttonset button{border:1px solid var(--line);border-radius:3px;padding:6px 10px;color:#7a7263;text-decoration:line-through}
+.buttonset .on{background:#dbe5d2;border-color:#99ad95;color:#24534c;text-decoration:none}
+footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 0;padding-top:11px;color:#7b705a;border-top:1px solid #bca98177;font-size:12px;letter-spacing:.06em}
+@media(min-width:1450px){body{font-size:16px}.op p,.note{font-size:15px}}
+@media(max-width:1130px){header{gap:20px;padding:0 2vw}.era{font-size:15px}header nav{gap:16px;font-size:14px}.brand{font-size:19px}.split{gap:13px}.finder kbd{display:none}.plate .headline{padding:18px 15px 0}}
+@media(max-width:940px){header{flex-wrap:wrap;gap:0;min-height:0;padding:13px 3vw 0}.brand{flex:1}header nav{order:3;flex:0 0 100%;overflow:auto;gap:26px;height:50px}.seal{width:37px;height:39px;font-size:13px}.split{grid-template-columns:1fr}.eras{grid-template-columns:repeat(6,1fr)}.selectbox{grid-template-columns:repeat(4,1fr)}#plot>svg{height:min(53vh,530px)}main{margin-top:15px}.era small{display:none}}
+@media(max-width:600px){main{width:94%}header nav{gap:18px}h1{font-size:24px}.era{font-size:14px;letter-spacing:0;padding:9px 0}.eras{margin-bottom:12px}.plate .headline h1{font-size:23px}.plate .headline .num{font-size:13px}.plate .headline{gap:5px}#plot{padding:3px}#plot>svg{height:min(68vw,335px)}.legend{font-size:12px;padding:8px 12px}.note{font-size:12px;padding:10px 12px}.note .muted{font-size:12px}.tabs{gap:16px}.tabs button{font-size:14px}.selectbox svg{width:36px;height:36px}.selectbox button{padding:10px 0;font-size:16px}.prose p{font-size:15px}.prose h1{font-size:24px}.casegrid{grid-template-columns:1fr}td,th{padding:8px 9px}.picks button{font-size:13px;padding:4px 9px}.detail h1{font-size:26px}footer{letter-spacing:0}.row{gap:6px}.prose{padding:17px}.prose td{min-width:114px}.article p{overflow-wrap:anywhere}}
+@media print{header,.sub,.eras,footer,button.btn,dialog{display:none!important}.prose{max-width:none;padding:0}.scroll,.prose .scroll{max-height:none;overflow:visible}.panel{box-shadow:none;border:0}table{font-size:10px}.prose td{min-width:0}tr{break-inside:avoid}th{position:static}body{background:white}*{print-color-adjust:exact}}
+
+.caseChoice{display:flex;align-items:center;color:var(--ink);padding:11px 8px;gap:4px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.caseChoice small{margin-left:auto}
+.caseChoice:hover,.caseChoice[aria-current]{background:#e6d9bb;color:var(--rust)}
+#answers{overflow-wrap:anywhere}
+#results td,#results th{min-width:88px}#results td:first-child{min-width:114px}#results td:last-child{min-width:176px}#results td .token{margin-bottom:3px}
+#results td .jump{margin-bottom:3px}
+nav,.sub{position:relative}
+@media(min-width:950px){header nav{overflow-x:auto;scrollbar-width:thin}#results td:nth-last-child(2){min-width:96px}}
+@media(max-width:600px){.caseChoice small{display:block;width:100%;margin-left:7px}.sub{gap:17px}.badge{margin-right:4px}.headline{gap:8px}#mode .tabs{gap:11px}.tabs button{font-size:13px}.selectbox{gap:6px}.ink .tally{padding:10px}.horiz{gap:10px}.bigicon{width:63px}.op .label{margin-right:6px}.note a{font-size:12px}.picks{gap:5px}.btn{padding:5px 8px}.room text{font-weight:bold}}
+
+.localchoices{display:none}
+@media(max-width:680px){
+ .localchoices{display:flex;gap:6px;overflow-x:auto;max-width:100%;margin:12px;padding:3px 0;scrollbar-width:thin;position:relative}
+ .localchoices a{white-space:nowrap;display:block;padding:5px 10px;color:#e5e3c9;border:1px solid #8e9b86;font-size:13px;border-radius:4px}
+ .localchoices .on{background:#e2c482;color:#172d2a}
+ #plot{overflow:auto;display:block;padding:0;position:relative;margin:14px 0 0;scrollbar-width:thin;scrollbar-color:#d6bd87 #193837}
+ #plot>svg{min-width:var(--plot-width,510px);height:var(--plot-height,365px)}
+ .era{font-size:14px;white-space:nowrap}.era:nth-child(10){font-size:12px;letter-spacing:-.7px}
+ .legend{display:none}.plate .headline{padding:16px 13px 0}.plate .headline h1{font-size:22px}
+ #view .casegrid{grid-template-columns:1fr}
+ #caseList{max-height:30vh}
+ .detail h1{font-size:24px}
+ .caseChoice{gap:1px}
+ nav a,.sub a{scroll-snap-align:start}
+}
+@media(max-width:360px){.eras{grid-template-columns:repeat(4,1fr)}}
+.treechips{margin-bottom:18px}.treechips a{background:#f8f2e3;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);padding:8px 12px;color:var(--ink);font-size:14px;flex:auto}.treechips a.on,.treechips a:hover{color:#fbdb99;background:#194443}.treechips svg{width:24px}.leaves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.leaves a{display:flex;padding:10px 12px;align-items:center;justify-content:space-between;border:1px solid #d6ba7b60;color:#f1e7c7;font-size:15px}.leaves small{font-size:11px}.leaves b{display:grid;justify-items:center;gap:4px;font-size:13px;font-weight:400;min-width:36px;color:#edce8f}.leaves a.on,.leaves a:hover{background:#865032;border-color:#ecc688}.leaves a.on small,.leaves a:hover small{color:#eadbc2}.leaves svg{width:26px;height:26px}.treegrid{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}.treegrid td,.detail details td{padding:8px}.treegrid .jump,.detail details .jump{margin-bottom:4px}.treegrid td:first-child,.detail details td:first-child{white-space:nowrap}.treegrid table{min-width:400px}.treegrid td:nth-child(2){min-width:104px}
+@media(max-width:940px){.treegrid{grid-template-columns:minmax(0,1fr)}.treechips a{font-size:13px;padding:6px 4px}.leaves a{padding:5px 8px;font-size:14px}.leaves svg{width:20px;height:20px}}
+@media(max-width:400px){.leaves a{padding:6px;font-size:12px}.treechips a{flex-basis:23%;display:block;text-align:center}.treechips svg{display:block;width:24px;margin:0 auto 5px}}
+</style></head>
+<body><header><a class="brand" href="#map/A01"><span class="seal">長生<br>樓記</span>万寿堡图录</a><nav id="nav"></nav>
+<button class="finder" onclick="findAll()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg>搜全堡<kbd>Ctrl K</kbd></button></header>
+<main><div id="view"></div><footer><span>长生楼　·　全篇设计稿　v0.4</span><span>内含谜底　/　独立查阅，不读取试玩存档</span></footer></main>
+<dialog id="find"><div class="headline"><h2>查一查</h2><button class="btn" onclick="$('find').close()">关闭</button></div><div class="row"><input class="field" placeholder="输入房间、物品、技艺或人名" type="search" id="searchAll"></div><div id="answers"></div></dialog>
+<script id="data" type="application/json">{{DATA}}</script>
+<script>
+'use strict';
+
+const $=id=>document.getElementById(id);
+const d=JSON.parse($('data').textContent), R=d.rooms, rooms=Object.values(R);
+const esc=s=>String(s??'').replace(/[<>"'&]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ids=Object.keys(R), num=(i,len)=>Math.max(0,Math.min(len-1,Number.isInteger(+i)?+i:0)), era=i=>String.fromCharCode(i+65);
+const site=id=>d.sites.find(r=>r[0]===id), ref=(url,label,cls='jump')=>`<a href="#${esc(url)}" class="${cls}">${label}</a>`;
+const op=(key,body,more='')=>`<div class="op"><span class="label">${key}</span>${body}${more?'<p>'+more+'</p>':''}</div>`;
+const head=(k,h,b='')=>`<div class="headline"><div><div class="overline">${k}</div><h1>${h}</h1></div>${b}</div>`;
+const roomLink=(id,quiet=false)=>R[id]?ref('map/'+id,(quiet?'':id+' ')+esc(R[id].name)):site(id)?ref('town/1/'+id,(quiet?'':id+' ')+site(id)[1]):/^W0[1-8]$/.test(id)?ref('town/3/'+d.wild[+id[2]-1][0],d.wild[+id[2]-1][0]):esc(id);
+const point=(a,v='')=>d.art[a]?ref('aspect/'+a,d.art[a]+a+v,'token t'+Math.floor(d.aspects.findIndex(x=>x[0]===a)/4)):esc(a);
+const pts=s=>esc(s).replace(/([识巧听和火香脉时身名影梦镇引愿蜕])(\d+)/g,(_,a,n)=>point(a,n));
+const pair=s=>Array.from(s).map(x=>point(x)).join('');
+const memory=s=>{const [n,v,t]=s.split(' ');return `${searchLink('mems',n)} ${pts(v)} <small>${t==='季'?'一季':'一日'}</small>`};
+const searchLink=(kind,name,str=name)=>ref('lists/'+kind+'/'+encodeURIComponent(name),esc(str));
+const loc=s=>esc(s).replace(/\b([A-MZSW]\d\d)\b/g,(_,id)=>roomLink(id));
+const tbl=(col,rows,fn=esc)=>`<table><thead><tr>${col.map(x=>'<th>'+x+'</th>').join('')}</tr></thead><tbody>${rows.map((row,i)=>'<tr>'+row.map((v,j)=>'<td>'+fn(v,j,row,i)+'</td>').join('')+'</tr>').join('')}</tbody></table>`;
+const tabs=(root,names,idx)=>'<div class="sub">'+names.map((x,i)=>ref(root+'/'+i,x,i===idx?'on':'')).join('')+'</div>';
+const pageTabs=(buttons,i,cmd)=>'<div class="tabs">'+buttons.map((x,j)=>`<button class="${i===j?'active':''}" onclick="${cmd}(${j})">${x}</button>`).join('')+'</div>';
+function cardSource(c,n){
+ if(c==='人')return n==='本人'?'read/2':d.jobs.some(j=>j[0]===n)?'town/0/'+n:'town/2/'+n;
+ if(c==='技')return 'learn/'+n;
+ if(c==='属')return 'aspect/'+d.aspects.find(x=>x[2]===n)[0];
+ return 'lists/'+(c==='忆'?'mems':'items')+'/'+encodeURIComponent(n);
+}
+const handList=hand=>hand.map(([c,n,v])=>ref(cardSource(c,n),`<small>${c}</small>　${esc(n)} +${v}`,'chip')).join('');
+const firstRoom=e=>era(e)+'01';
+const qs=(key,r)=>d.cases.filter(q=>q[key]===r);
+let route='',key='',arg='',section=0,chosen='A01';
+function eraTabs(i,mode='map'){
+ return '<div class="eras">'+d.land.map(([a,t,p,n],j)=>ref(mode==='gate'&&j<d.gates.length?'gate/'+era(j):'map/'+firstRoom(j),`<small>${era(j)}　${n} 间</small>${a}`,'era'+(j===i?' active':''))).join('')+'</div>';
+}
+function plan(sel){
+ const block=rooms.filter(r=>r.e===sel.e), left=Math.min(...block.map(r=>r.rect[0])), y0=Math.min(...block.map(r=>r.rect[1]));
+ const width=Math.max(...block.map(r=>r.rect[0]+r.rect[2]))-left, height=Math.max(...block.map(r=>r.rect[1]+r.rect[3]))-y0;
+ const a=width*.1,b=-height*.015,deep=[6,7,9,10,11,12].includes(sel.e);
+ let svg=`<svg role="group" aria-label="${d.land[sel.e][1]}各屋相对位置" viewBox="-80 -225 ${width+160} ${height+348}">
+ <defs><pattern id="tiles" width="47" height="90" patternUnits="userSpaceOnUse"><path d="M12 0l-9 90" stroke="#859a84" opacity=".58" stroke-width="5"/></pattern>
+ <pattern id="grate" width="72" height="77" patternUnits="userSpaceOnUse"><path d="M0 0H72V77H0Z" fill="#305251" stroke="#c3b994" stroke-width="5"/><path d="M36 0V77" stroke="#bcb695" stroke-width="4"/></pattern></defs>`;
+ if(!deep){
+ svg+=`<g fill="#e9c78e"><circle cx="${a}" cy="${b}" r="${Math.min(186,width*.056)}" opacity=".68" />
+ <path d="M-50 24 h${width*.36} M150 57 h${width*.36} M${width*.67} -16 h${width*.29}" fill="none" stroke="#e9ce95" stroke-width="6" opacity=".46"/></g>`;
+ for(let j=0;j<3;j++){
+  const h=height*(.16+.25*j);
+  svg+=`<path fill="${['#689185','#436f63','#153534'][j]}" opacity=".34" d="M-80 ${height+111}L-80 ${h+height*.18}`;
+  for(let i=0;i<32;i++) svg+='L'+(width+80)*i/31+' '+(h+height*((Math.sin(i*.53+j*2)+1)*.077+.15*Math.sin(i*1.5+j)**2));
+  svg+=`V${height+112}Z"/>`;
+ }
+ }else{
+   const water=[10,12].includes(sel.e),tone=water?'#78b3a5':sel.e===7?'#c3845e':'#8c997c';
+   for(let j=0;j<4;j++){
+    const t=j/4;
+    let edge=`M-80 ${height+120}V${-215+j*109} `;
+    for(let i=0;i<42;i++){
+     let x=i/41, y=height*(.45*Math.sin(Math.PI*x)+.07*Math.sin(3*Math.PI*x+j*.65)-.036*Math.cos(i*1.89+sel.e));
+     edge+=`L${-80+x*(width+160)} ${y-238+t*height*.61} `;
+    }
+    svg+=`<path d="${edge}V${height+120}Z" fill="${tone}" opacity=".085" stroke="${tone}" stroke-width="8"/>`;
+   }
+   for(let j=0;j<4;j++){
+    const b0=(j+.38)*width/4;
+    svg+=`<path d="M${b0} -224l49 73 35 -73Z" fill="#132827"/><path stroke="${tone}" opacity=".58" stroke-width="5" d="M${b0+49} -133v36"/>`;
+   }
+   if(water){
+     for(let j=0;j<3;j++)svg+=`<ellipse cx="${width*.8}" cy="${height+50}" rx="${68+j*83}" ry="${10+j*19}" fill="none" stroke="#bce8cd" opacity="${.68-j*.15}" stroke-width="6"/>`;
+   }
+ }
+ if(sel.e===5)svg+='<path d="M2200 790H3275" stroke="#153333" stroke-width="100"/><path d="M2200 775H3275" stroke="#b9b58e" stroke-width="17" stroke-dasharray="16 24"/><text x="2740" y="669" font-size="96" fill="#dbc28a" text-anchor="middle" letter-spacing="25">盖廊</text>';
+ const rects=block.map(r=>[r.rect[0]-left,r.rect[1]-y0,r.rect[2],r.rect[3]]);
+ if(!deep){
+  svg+=`<defs><pattern id="solidwall" width="154" height="78" patternUnits="userSpaceOnUse"><rect width="154" height="78" fill="#284743"/><path d="M0 0H154M0 39H154M0 0V39M77 39V78" stroke="#79947d" stroke-width="4" opacity=".28"/></pattern></defs>`;
+  for(const [x,y,w,h] of rects)if(y+h<height-10)
+    svg+=`<rect x="${x+8}" y="${y+h-10}" width="${w-16}" height="${height-y-h+2}" fill="url(#solidwall)" />`;
+ }
+ const spans=rects.map(([x,y,w])=>[x,y,x+w]).sort((a,b)=>a[1]-b[1]||a[0]-b[0]).reduce((arr,row)=>{
+  let pre=arr.at(-1);if(pre&&pre[1]===row[1]&&pre[2]===row[0])pre[2]=row[2];else arr.push(row);return arr
+ },[]);
+ spans.forEach(([start,y,end])=>{
+  let segs=[[start,end]];
+  for(let [x,v,w,h] of rects)if(v<y&&v+h>=y-130)segs=segs.flatMap(([l,r])=>[[l,Math.min(r,x)],[Math.max(l,x+w),r]]).filter(([l,r])=>r>l);
+  for(let [l,r] of segs)if(r-l>370){
+   if(deep){
+     svg+=`<path d="M${l} ${y-6} l${(r-l)*.16} -56 L${(r+l)/2} ${y-112} L${r-48} ${y-57} L${r} ${y-6}Z" fill="#294947" stroke="#b7a378" stroke-width="7"/>`;
+     continue;
+   }
+   const w=r-l,margin=Math.min(143,w*.16),roof=`M${l-16} ${y-67} Q${l+margin*.73} ${y-6} ${l+margin} ${y-148} H${r-margin} Q${r-margin*.73} ${y-6} ${r+16} ${y-67} L${r-32} ${y-21} H${l+32}Z`;
+   svg+=`<path d="${roof}" fill="#122d2d" stroke="#ceb582" stroke-width="6"/><path d="${roof}" fill="url(#tiles)"/><rect x="${l+32}" y="${y-17}" width="${w-64}" height="28" fill="#a87e47"/>`;
+  }
+ });
+ for(let r of block.slice().sort((x,y)=>(x===sel)-(y===sel))){
+  const [x,y,w,h]=rects[block.indexOf(r)],size=Math.min((w-80)/r.name.length,h*.27,Math.max(94,width/41)),thin=w<640;
+  const near=sel.near.includes(r.id), exit=d.gates[r.e]?.[1].split(' ').includes(r.id), mid=w/2;
+  const c=sel===r?'#ffcd85':'#3e5b4b',nsize=Math.min(size*.82,Math.max(70,width/53));
+  svg+=`<a href="#map/${r.id}" class="room${sel===r?' selected':near?' neighbor':''}" aria-label="${r.id} ${r.name}" transform="translate(${x} ${y})"><title>${r.id}　${r.name}　·　${r.need}</title>
+   <rect x="8" y="8" width="${w-16}" height="${h-16}" class="face"/>
+   <rect x="19" y="19" width="${w-38}" height="${h-38}" fill="none" stroke="${c}" stroke-width="4" opacity=".5"/>
+   <path d="M39 ${h-45}H${w-39}V${h-77}H39Z" class="base" opacity=".65"/>
+   <path d="M45 40h45M45 40v45M${w-45} 40h-45M${w-45} 40v45" stroke="${c}" stroke-width="8" fill="none"/>
+   <text x="${mid}" y="${h*.34}" text-anchor="middle" style="font:500 ${nsize}px var(--sans);letter-spacing:5px">${r.id}</text>
+   <text x="${mid}" y="${h*.685}" text-anchor="middle" font-size="${size}">${r.name}</text>
+   ${exit?`<path d="M${w-100} 27h50v97l-25-20-25 20z" fill="${sel===r?'#ffcf6e':'#ac432b'}"/>`:''}
+   </a>`;
+ }
+ return svg+'</svg>';
+}
+function showRoom(id){
+ const r=R[id]||R.A01,e=r.e,[a,t,p,n]=d.land[e],g=d.gates[e];
+ chosen=r.id;
+ const marks=[['#a54228','正在看'],['#b8d5b6','有通路'],['#e2d6b7','同区其他房间']];
+ const note=g?`<div>去${d.land[e+1][0]}　·　合印 ${g[2]} / ${n} 间　·　门槛 ${g[3]}<br><small>${g[7]}</small></div>${ref('gate/'+g[0],'试算界门　→','')}`:
+ `<div>县志以外的第十三卷<br><small>做一张水值签，带回秦地脉。水能替人接班吗？</small></div>${ref('end/11/M','看战国附页　→','')}`;
+ $('view').innerHTML=eraTabs(e)+`<div class="split"><div class="panel ink plate">${head('卷 '+era(e)+'　／　'+p,a+' · '+t,'<span class="num">'+n+' 间　/　'+d.edges.filter(x=>x[0][0]===era(e)).length+' 条通路</span>')}
+ <div id="plot">${plan(r)}</div><div class="localchoices">${rooms.filter(x=>x.e===e).map(x=>ref('map/'+x.id,x.id+' '+x.name,x.id===r.id?'on':'')).join('')}</div><div class="legend">${marks.map(x=>'<span><i class="key" style="background:'+x[0]+'"></i>'+x[1]+'</span>').join('')}<span>${g?'⚑　可试下一界':'◆　终卷'}</span></div>
+ <div class="note">${note}</div></div><section class="panel detail" id="detail"></section></div>`;
+ const svg=$('plot').querySelector('svg'),vb=svg.viewBox.baseVal;
+ const scale=Math.min(0.165,Math.max(0.138,(innerWidth-45)/vb.width)),box=$('plot');
+ box.style.setProperty('--plot-width',Math.ceil(vb.width*scale)+'px');
+ box.style.setProperty('--plot-height',Math.max(225,Math.ceil(vb.height*scale))+'px');
+ const ds=svg.querySelector('.selected').getBoundingClientRect();
+ box.scrollLeft+=(ds.x+ds.width/2)-(box.getBoundingClientRect().x+box.clientWidth/2);
+ roomPane(section);
+}
+function studyCost(r){
+ const s=r.study, ink=point(r.req[0],1);
+ const parts=['自读 1'];
+ if(s.local)parts.push('原位 '+s.local);
+ if(s.turns)parts.push('核图 '+s.turns);
+ if(s.used)parts.push('原物回忆 1');
+ return `<details class="study"><summary>只用屋里的东西学　·　${s.sum} 小时</summary>
+ <p>${parts.join(' ＋ ')} ＝ ${pts(r.req)}</p>
+ <p class="small">先查${r.obj} 3 小时。${s.turns?'用工图《'+r.chart+'》核对 '+s.turns+' 次，共 '+4*s.turns+' 小时。过卯时的旧日忆，要另花 3 小时补看。':''}${s.used?'把「'+s.memo+'」的 '+ink+' 投入研读槽。':'已有自读底分，不用投牌。'}首读 ${s.read} 小时，领会 3 小时。若已有这门技艺，留下心得，省去领会。</p>
+ ${s.turns?`<p class="small">带一门 ${point(r.req[0],s.turns)} 的技艺，现场线索和回忆照用。此时免核图，共 ${s.sum-s.turns*4-.5} 小时，节省 ${s.turns*4+.5} 小时。</p>`:''}
+ </details>`;
+}
+function roomPane(i){
+ const r=R[chosen],pk=ids.indexOf(r.id),near=r.near.map(x=>roomLink(x)).join(' ');
+ section=num(i,4);
+ if(route==='map'&&location.hash&&i!==num(arg,4)){
+   arg=String(section);history.replaceState(null,'','#map/'+chosen+'/'+arg);
+ }
+ const pager=`<div class="pager">${pk?ref('map/'+ids[pk-1],'‹','btn'):''} ${pk<ids.length-1?ref('map/'+ids[pk+1],'›','btn'):''}</div>`;
+ const carry=d.relics.filter(x=>x[4]===r.id),links=d.cases.filter(q=>[q[2],q[5]].includes(r.id)).map(q=>ref('case/'+q[0],q[0]+' '+q[1])).join(' ');
+ let body='';
+ if(i===0){
+  body='<p class="verse">'+r.view+'</p>'+op('门签','<b>'+r.slip+'</b>',r.puzzle)+op('开门',pts(r.need.replace('/','　或　')),`<small>${r.id.endsWith('01')?'本区入口。过界后可直接试门。':'先开一间相邻屋。'}每次由一人出面。</small>`)
+  +op('相通',near)+op('原物','<b>'+r.obj+'</b>',`观物　${memory(r.seen)}`)
+  +op('书架','《'+r.book+'》　'+pts(r.req),'首读、观原物都做完就合印，先后不限。')
+  +`<div class="outline">${links?'牵涉 '+links+'<br>':''}带${r.out}去 ${roomLink(r.visit)}<br>${r.later}</div>`;
+ }else if(i===1){
+  const kinds=d.items.filter(x=>x[3]===r.id&&[r.ma.slice(1),r.mb.slice(1)].includes(x[0]));
+  const other=d.recipes.filter(x=>x[1]===r.id&&x[0][0]==='P');
+  body=op('主工位','<b>'+r.main+'</b>　'+r.verb,'工图《'+r.chart+'》　·　需读主书并领会'+r.skill)
+   +op('低柜',kinds.map(x=>searchLink('items',x[0])+' '+pts(x[2])).join(' ＋ '),'各一份。合印后备料 3 小时，再得各一。技艺三级并试过另用后缩至 2 小时。')
+   +op('专作','<b>'+r.out+'</b>　'+pts(r.score),`${r.category}　·　${r.hours} 小时　·　${r.price==='—'?'不可出售':r.price+' 元'}<br>${r.later}`)
+   +op('副家具','<b>'+r.side+'</b>　'+r.act,`投 ${point(r.pair[0])} 或 ${point(r.pair[1])} 属性，2 小时<br>${memory(r.echo)}`)
+   +op('陈列','架 / 案 / 柜　'+r.stock.split('/').join(' / '),`<small>${r.wing}　·　${r.rect[2]} × ${r.rect[3]}　·　灰痕留位</small>`)
+   +(other.length?op('另可做',other.map(x=>searchLink('recipes',x[3])).join(' ')):'')
+   +(carry.length?op('剧情物件',carry.map(x=>searchLink('items',x[1])).join(' ')):'')
+   +op('送到',roomLink(r.visit))+(r.bringin.length?op('可带回','',r.bringin.map(k=>ref('map/'+k+'/1',k+' '+R[k].out)).join(' ')):'');
+ }else if(i===2){
+  body=`<div class="horiz"><div class="book">${d.art[r.req[0]]}</div><div><h2>《${r.book}》</h2>研读 ${pts(r.req)}　·　首读 ${r.lessons.length} 页心得</div></div>`
+   +'<p class="verse">“'+r.excerpt+'”</p>'
+   +studyCost(r)
+   +op('本门',searchLink('skills',r.skill)+'　'+pair(r.pair),ref('learn/'+r.skill,'看八级研习用料 →'))
+   +op('另用',r.main+' ＋ '+r.obj+'　·　2 小时',r.tryout)
+   +r.lessons.map((n,j)=>op('第 '+(j+1)+' 页','<b>'+n+'</b>　'+d.lessons[n].skill,d.lessons[n].where.map(x=>roomLink(x)).join(' '))).join('')
+   +op('重读',memory(r.memo),'首读也得这一段。重读不再出心得。');
+ }else{
+  const path=(p,num)=>`<div class="proof"><div class="headline"><span>${point(r.need.split('/')[num][0])} ${num?'另一路':'普通门'}</span><b>净需 ${p[0]}　/　牌面 <span class="num">${p[1]}</span></b></div>${handList(p[2])}</div>`;
+  body=`<p>本区底分 ${12*r.e}　·　减掉底分后，只看牌面。</p>${path(r.proof,0)}${path(r.altproof,1)}
+  <p class="small">第一组沿全开顺序，不用属性和升级。第二组另行准备，允许为本次开门选择属性，先查其他可达房间。两组都排除了这间屋的产出。</p>
+  <div class="outline">回忆至多两份，分别附在人和工具上。多出的消耗品可以拿掉。${ref('read/6','看核算范围')}</div>`;
+ }
+ $('detail').innerHTML=head(r.id+'　·　'+r.wing,r.name,pager)+pageTabs(['门与原物','家具与制物','读书与心得','验算'],i,'roomPane')+body;
+}
+
+const catalog={
+ items:{title:'实物',cols:'物名 分类 相性 来源 取得 卖价 作用与研究',at:3,by:1,power:2,rows:d.items},
+ docs:{title:'书与文献',cols:'书名或篇名 类别 门槛或标记 地点 对应技艺或机关 首读心得或用途',at:3,by:1,power:2,rows:d.docs},
+ skills:{title:'技艺',cols:'技艺 主副 出处 主书 一级 四级 八级',at:2,power:1,rows:d.skills},
+ lessons:{title:'心得',cols:'内容 领会技艺 主副 书中所见 份数',at:3,power:2,rows:Object.entries(d.lessons).map(([name,v])=>[name,v.skill,v.pair,v.where.join(' '),v.where.length])},
+ mems:{title:'回忆',cols:'回忆 相性 时限 地点 取得',at:3,by:2,power:1,rows:d.mems},
+ fixtures:{title:'家具',cols:'工位或陈设 动作 接受属性 房号 结果',at:3,power:2,rows:rooms.flatMap(r=>[[r.main,r.verb,r.pair,r.id,'《'+r.chart+'》　·　'+r.out],[r.side,r.act,r.pair,r.id,r.echo+'　·　一日']])},
+ recipes:{title:'配方',cols:'方号 工位所在 投料 成品 分类 相性 小时 元 技艺 效果或尝用回忆',at:1,by:4,power:5,rows:d.recipes},
+};
+const options=(all,arr)=>`<option value="">${all}</option>`+arr.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join('');
+let listKey='',filtered=[],pageIndex=0;
+function listPanel(type,query,aspect){
+ listKey=Object.hasOwn(catalog,type)?type:'items';
+ const o=catalog[listKey],parts=Object.entries(catalog).map(([k,v])=>ref('lists/'+k,v.title+(k==='mems'?' '+d.memoryCount+' 种':' '+v.rows.length),k===listKey?'on':'')).join('');
+ const bys=o.by===undefined?'':`<select id="sortby" aria-label="按分类" class="field" onchange="filterRows()">${options('全部分类',[...new Set(o.rows.map(r=>r[o.by]))].sort().map(x=>[x,x]))}</select>`;
+ $('view').innerHTML=`<div class="sub">${parts}</div><section class="panel"><div class="row"><input class="field" id="query" type="search" aria-label="筛选词" placeholder="查名称、来源或效果" oninput="filterRows()" value="${esc(query)}">
+ <select class="field" id="place" onchange="filterRows()" aria-label="按地点">${options('全部地点',[...d.land.map((x,i)=>[era(i),x[0]]),['-','山居、镇外与其他']])}</select>
+ <select class="field" id="facet" onchange="filterRows()" aria-label="按相性">${options('十六相',d.aspects.map(x=>[x[0],x[0]+'　'+x[2]]))}</select>${bys}
+ <button class="btn" onclick="listPanel(listKey,'','')">还原</button><button class="btn" onclick="saveList()">导出本表</button></div>
+ <div id="countbar" class="headline" style="margin:15px 0 0"></div>
+ <div class="scroll shelf" id="results"></div>
+ <p class="small" style="margin:16px 0 0">${{mems:'按来源显示。相同回忆在同一轮只算一种。日忆留到次晨，季忆留到换季。',skills:'点技艺名查看从一级到八级的练法。落印后仍然能升级。',docs:'主书列研读门槛，其他文献列线索相性。只有主书首次读完时发心得。',lessons:'同一内容有数份抄本，不能在同一轮当作不同的心得。',fixtures:'主工位需本门技艺，可加同相属性省时。副家具投相合属性，回忆一日。',recipes:'材料各取一份。元为成品回收价，横线意为不卖。每处专作另需读完本室主书。',items:'按来源显示。同名旧物和仿件各有履历。价格为单份回收价，横线意为不卖。'}[listKey]}</p></section>`;
+ if(d.art[aspect])$('facet').value=aspect;
+ filterRows();
+}
+function filterRows(){
+ const o=catalog[listKey],a=$('facet').value,cat=$('sortby')?.value,v=$('query').value.toLowerCase().trim(),where=$('place').value;
+ filtered=o.rows.filter(r=>{
+  const loc=r[o.at],ids=loc.split(' ');
+  return (!cat||cat===r[o.by])&&(!a||r[o.power].includes(a))&&
+   (!v||r.join(' ').toLowerCase().includes(v)||(listKey==='docs'&&R[loc]?.book===r[0]&&R[loc]?.excerpt.includes(v))||ids.some(id=>R[id]?.name.includes(v)))&&
+   (!where||(where==='-'?!ids.some(id=>R[id]):ids.some(id=>R[id]&&id[0]===where)));
+ });
+ drawRows(0);
+}
+function drawRows(i){
+ const o=catalog[listKey],size=40,max=Math.ceil(filtered.length/size)||1;
+ pageIndex=num(i,max);
+ $('countbar').innerHTML=`<span class="overline">${o.title}　·　${filtered.length} 条</span><div class="pager"><button class="btn" onclick="drawRows(pageIndex-1)" ${pageIndex<=0?'disabled':''}>‹</button>${pageIndex+1} / ${max}<button class="btn" onclick="drawRows(pageIndex+1)" ${pageIndex+1>=max?'disabled':''}>›</button></div>`;
+ $('results').innerHTML=filtered.length?tbl(o.cols.split(' '),filtered.slice(pageIndex*size,(pageIndex+1)*size),(v,j,r)=>{
+    if(j===o.at){
+      if(R[v]&&['docs','fixtures','recipes','items'].includes(listKey))return ref('map/'+v+'/'+(listKey==='docs'&&r[1]==='主书'?2:listKey==='docs'||r[1]==='原物'?0:1),v+' '+R[v].name);
+      return loc(v);
+    }
+    if((listKey==='skills'&&!j)||(listKey==='docs'&&j===4&&r[1]==='主书')||(listKey==='lessons'&&j===1)||(listKey==='recipes'&&j===8&&v!=='—'))return ref('learn/'+v,v+' ›','');
+    if(listKey==='skills'&&j===3)return searchLink('docs',v);
+    if(listKey==='docs'&&j===4&&r[1]==='案证')return ref('case/'+v.slice(0,3),v,'');
+    if(j===o.power)return /\d/.test(v)?pts(v):pair(v);
+    return esc(v);
+  }):'<p class="verse">没有符合的条目。可以减少一项筛选条件。</p>';
+ $('results').scrollTop=0;
+}
+function saveList(){
+ const o=catalog[listKey];
+ const val=[o.cols.split(' '),...filtered].map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ const a=document.createElement('a');a.download='长生楼-'+o.title+'.csv';
+ a.href=URL.createObjectURL(new Blob(['\ufeff'+val],{type:'text/csv;charset=utf-8'}));a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function learn(name){
+ const s=d.skills.find(r=>r[0]===name)||d.skills[0], [t,p,id,b]=s, [pages,memN,sample,mems]=d.learning[t];
+ const rel=d.branches.filter(r=>p[0]&&[...p].some(a=>r[1].includes(a)));
+ const where=roomLink(id),base=d.docs.find(x=>x[0]===b);
+ const rows=d.levels.map(([l,m,n,x,y,h,c],i)=>[l,p[0]+m+p[1]+n,i?sample[i-1]:[base[5].split('、')[0]],mems.slice(0,+y),h,c]);
+ $('view').innerHTML=`<div class="panel detail">${head('技艺　／　'+p[0]+'主　'+p[1]+'副',t,ref('lists/skills','查更多技艺　→','btn'))}
+ <div class="row">${pair(p)} ${where} 《${b}》　研读 ${pts(base[2])}</div>
+ ${R[id]?op('实作',R[id].main+'　·　'+R[id].verb+'　'+searchLink('recipes',R[id].out),R[id].tryout):op('实作','山居书案','一行一行点过旧账，认出收入栏上的空格。')}
+ ${op('可落的枝',rel.map(x=>x[0]+'（'+x[1]+'）').join('　·　'),'同一门只选一次。须有相合空槽且等级达标。第一步只高亮，拖放后才可翻牌。')}
+ <div class="scroll shelf">${tbl(['级','点数','心得用例','回忆用例','小时','再验一件事'],rows,(v,j)=>{
+ if(j===1)return pts(v);if(j===2||j===3)return v.map(x=>searchLink(j===2?'lessons':'mems',x)).join(' ')||'—';return esc(v);
+ })}</div>
+ <div class="outline">这是全堡开完后单练一门的选材例。给其他技艺留好首份心得后，共有 ${pages} 页能搭配，${memN} 种季忆可供挑选。每轮当中不重复，下一轮可以重新获得同名回忆。实际点亮的分支、可到的时代与已经花掉的页数会改变选择。${ref('read/3','看升级规则')}</div></div>`;
+}
+function track(steps){
+ return steps.length?`<div class="scroll"><table><thead><tr><th>到</th><th>分到的心得</th><th>可重读的主书</th></tr></thead><tbody>${steps.map(step=>`<tr><td>${step.lv} 级</td><td>${step.pages.map(p=>searchLink('lessons',p)).join(' ')}</td><td>${step.mem.map(src=>ref('map/'+src+'/2',R[src].book)).join(' ')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="verse">一级就能落在这里，不用另花心得升级。</p>'
+}
+function aspectNav(a){
+ return `<div class="sub">${ref('aspect/识','相性与用途',a?'':'on')}${ref('tree/0/1','古樟 · 64 席共用一份心得',a?'on':'')}${ref('read/9','开枝规则')}</div>`;
+}
+function tree(k,l){
+ const i=num(k,8),lv=num(l-1,8)+1,t=d.tree,r=t.seats[i*8+lv-1],branch=d.branches[i],e=t.effects[i];
+ const seats=t.seats.slice(i*8,(i+1)*8);
+ $('view').innerHTML=aspectNav(true)+`<div class="picks treechips">${d.branches.map(([n,p],j)=>ref('tree/'+j+'/'+lv,d.art[p[0]]+n+'　'+p,j===i?'on':'' )).join('')}</div>
+ <div class="split treegrid"><div class="panel ink"><div class="headline"><div><div class="overline">古樟　／　八枝落位示例</div><h1>${branch[0]}枝</h1></div><div>${point(branch[1][0])} ${point(branch[1][1])}</div></div>
+ <div class="leaves">${seats.map(x=>ref('tree/'+i+'/'+x.lv,`<div><small>第 ${x.lv} 席　·　${x.src}</small><br><span>${x.skill}</span></div><b>${d.art[x.a]}${x.card}</b>`,x.lv===lv?'on':'')).join('')}</div>
+ <div class="tally"><h3>${e[1]}</h3><p>${e[2]}</p><small>另一边可借物验证　·　${e[3]}</small></div>
+ <p class="small">一份可行的分法。64 门占不同的席，八枝合用 ${t.spend} 页，还剩 ${t.remain} 页。全部登仙路线均可提前完成。</p></div>
+ <div class="panel detail">${head('第 '+lv+' 席　／　'+t.prices[lv-1][1]+'起可见',r.skill,roomLink(r.src))}
+ ${op('技艺',pair(r.pair)+'　'+lv+' 级及以上',ref('learn/'+r.skill,'看单门研习'))}
+ ${op('取牌',r.card+'　'+pts(r.score),'拖到「'+r.a+'」那一侧，翻牌再揭晓。另一侧一起占用。')}
+ ${op('本席用料',t.prices[lv-1][4]+' 页心得　·　'+t.prices[lv-1][5]+' 次回忆　·　'+t.prices[lv-1][6]+' 小时')}
+ ${track(r.steps)}
+ <div class="outline">预留学会全部技艺的首页后分配。此处是八枝放在一起算的结果。用过的纸页不会再算给别枝，回忆可以分轮重读。点击书名看具体回忆。</div></div></div>`;
+}
+function aspect(a){
+ let i=d.aspects.findIndex(x=>x[0]===a);if(i<0)i=0;
+ const [ch,sym,card,how,act,sound]=d.aspects[i],k=d.dist[i];
+ const branch=d.branches.find(x=>x[1].includes(ch)),openers=d.jobs.filter(r=>r[2].includes(ch)).map(x=>x[0]);
+ const weak=rooms.filter(r=>r.need.includes(ch)),gates=d.gates.filter(r=>r.slice(4,6).includes(ch));
+ const row = (n,k,v)=>ref('lists/'+k+'//'+ch,n+'　'+v,'btn');
+ $('view').innerHTML=aspectNav(false)+`<div class="selectbox">${d.aspects.map(([x,g])=>`<button class="${x===ch?'on':''}" onclick="location.hash='aspect/${x}'" title="${g}">${d.art[x]}${x}</button>`).join('')}</div>
+ <div class="split"><div><section class="panel ink"><div class="horiz"><div class="bigicon">${d.art[ch]}</div><div><div class="overline">${branch[0]}枝　/　${sym}印</div><h1 style="margin:0">${ch}　·　${card}</h1></div></div>
+ <div class="tally"><h2>${act}</h2><p>${sound}</p><small>日常起点　·　${how}</small></div>
+ <p>${branch[5]}</p><small>同枝二择　${branch[2]} 或 ${branch[3]}　·　${openers.length?'出身带此相有 '+openers.join('、'):'可从古樟换取这张属性牌'}</small></section>
+ <div class="panel"><h3>能搭配的东西</h3><div class="picks">${row('技艺','skills',k[1]+k[2])}${row('实物','items',k[4])}${row('回忆种数','mems',k[5])}${row('文献','docs',d.docs.filter(x=>x[2].includes(ch)).length)}</div>
+ <p class="small" style="margin-top:12px">${k[1]} 门以${ch}为主，${k[2]} 门以${ch}为副。点击上方按钮看详细去处。</p></div></div>
+ <section class="panel detail">${head('可用场合','开门与收尾',ref('read/6','十六相分布'))}
+ ${op('小门 · '+weak.length,weak.map(x=>roomLink(x.id)).join(' '))}
+ ${op('界门',gates.map(x=>ref('gate/'+x[0],d.land[x[0].charCodeAt(0)-65][0]+'末　'+(ch===x[4]?'主路':'旁路'))).join(' ')||'不作过界主判')}
+ ${op('终局',d.trials.map(([t,id,c,n],j)=>ch===c?ref('end/'+Math.floor(j/2),t+' '+n):'').join(' ')+d.variants.map(([t,,,skill,mark],j)=>mark[0]===ch?ref('end/'+j+'/other',t+' · '+skill+' '+mark):'').join(' '))}
+ ${op('外出',d.wild.filter(x=>x[2].includes(ch)).map(x=>ref('town/3',x[0]+' 额外发现 '+x[5])).join(' '))}
+ ${op('可请',d.people.filter(x=>x[2].includes(ch)).map(x=>ref('town/2',x[0]+' '+x[2].split(ch)[1][0])).join(' ')||'让主角用卡补足')}
+ </section></div>`;
+}
+
+let gateIndex=0,modeIndex=0;
+function gate(k){
+ const i=gateIndex=Math.max(0,d.gates.findIndex(x=>x[0]===k)), [letter,exits,t,gate,main,alt,evidence,prompt]=d.gates[i],v=d.log[i];
+ $('view').innerHTML=eraTabs(i,'gate')+`<div class="split">
+ <section class="panel ink">${head('界门 '+letter+'　／　过界演算',d.land[i][0]+'　→　'+d.land[i+1][0],ref('map/'+letter+'01','看本区','btn'))}
+ <div class="tally"><div class="headline"><label for="seals">合印　<span id="sealnum">${t}</span> / ${v.n}</label><span>参考进度　${t} 间</span></div>
+ <input id="seals" type="range" min="0" max="${v.n}" step="1" value="${t}" oninput="recount()">
+ <div class="headline"><b class="stamp" id="score"></b><span id="ok" role="status"></span></div>
+ <div class="scale"><i id="bar"></i></div><div id="formula"></div></div>
+ <p>${prompt}</p><small>须先到 ${exits.split(' ').map(id=>id+' '+R[id].name).join(' 或 ')}，任选一处。本页假定已到门口并完成破题动作，单算点数。</small>
+ <div class="tally"><h3>合印怎么算</h3>同一间开门、查验原物、读完主书，记一枚。每 ${t} 枚折 12 分，舍去零头，最多 16。随行牌计至 ${v.minimum} 分。<br><small>只差一间时，随行牌再多也不够。把滑块拖到 ${t-1} 试试。</small></div>
+ <div class="row">${ref('read/3','看门槛规则','btn')}${ref('read/6','看全程核算','btn')}</div></section>
+ <div class="panel detail"><div id="mode"></div><div id="gateDetail"></div></div></div>`;
+ setMode(0);
+}
+function setMode(m){
+ const i=gateIndex,g=d.gates[i],l=d.log[i],hand=[l.normal,l.alt,l.noattr][m],a=g[m===1?5:4];
+ modeIndex=m;
+ $('seals').value=m?l.n:l.t;
+ $('mode').innerHTML=pageTabs(['主路 · '+g[4],'旁证 · '+g[5],'不投属性'],m,'setMode');
+ $('gateDetail').innerHTML=`<div class="headline"><h2>试着撤掉几张牌</h2>${point(a)}</div>
+ <div class="buttonset" id="hand">${hand.map(([c,n,v])=>`<button class="on" aria-pressed="true" data-slot="${c}" data-n="${v}" onclick="toggleCard(this)">${c}　${n} +${v}</button>`).join('')}
+ ${m===1?`<button class="on" aria-pressed="true" data-slot="证" data-n="3" onclick="toggleCard(this)">证　${R[g[6]].out} +3</button>`:''}</div>
+ <div class="outline" id="limit"></div>
+ ${op('牌从哪里来',m===0?'按目标数量连续过界。':'按全区已开单独准备。',m===1?'在 '+roomLink(g[6])+' 亲制'+R[g[6]].out+'。加分不占工具格，仍受随行上限限制。':m===0?'前面没进的屋不补开。明进元用二级分身术，汉进秦用二级盘点法，其他过界技艺用一级。':'全程只按一级技艺和常规物品计算。多做几枚合印，能把随行需求降到 '+l.full+' 分。')}
+ ${op(m?'本区全开顺序':'一条可走的顺序','',(m?l.steps:l.route).map(id=>roomLink(id)).join(' › '))}
+ <p class="small">滑块只调整合印分，不会替玩家补齐制作材料。计分与实际开屋顺序分开看。第二份回忆需附在工具上。</p>`;
+ recount();
+}
+function toggleCard(btn){
+ const on=btn.classList.toggle('on');
+ btn.setAttribute('aria-pressed',String(on));recount();
+}
+function recount(){
+ const l=d.log[gateIndex],n=+$('seals').value,goal=+d.gates[gateIndex][3],bonus=Math.min(16,Math.floor(12*n/l.t));
+ const active=[...$('hand').querySelectorAll('button.on')].map(btn=>[btn.dataset.slot,+btn.dataset.n]),has=c=>active.some(([s])=>s===c);
+ let used=0,mem=0;
+ for(let [s,v] of active)if(s!=='忆'||++mem<=(has('器')?2:1))used+=v;
+ const final=Math.min(l.minimum,used),score=l.base+bonus+final;
+ const msg=!has('人')?'缺一位出面的人':score>=goal?'可以推门':'还差 '+(goal-score)+' 分';
+ $('sealnum').textContent=n;$('score').textContent=score+' / '+goal;
+ $('ok').textContent=msg;$('bar').style.width=Math.min(100,100*score/goal)+'%';
+ $('formula').textContent='区域底分 '+l.base+' ＋ 合印 '+bonus+' ＋ 随行 '+final;
+ $('limit').textContent='牌面共 '+used+' 分，计入 '+final+' 分。'+(mem>1&&!has('器')?'没带工具，只计第一份回忆。':'')+(used>l.minimum?'超出上限的 '+(used-l.minimum)+' 分可以省下。':'');
+}
+const pages=['主案','故事与通关','山下与日课','数值与智慧树','日用谱','四十三案','核算记录','试篇对照','物证与行路','古樟开枝'];
+function prose(i){
+ i=num(i,pages.length);
+ $('view').innerHTML=tabs('read',pages,i)+'<article class="panel prose">'+d.pages[i]+'</article>';
+}
+function town(idx,target){
+ const names=['八个出身','山居与乌溪','镇民与来客','出门搜寻','事务用时','信与日子'],i=num(idx,names.length);
+ let txt=tabs('town',names,i);
+ if(!i){
+   const selected=Math.max(0,d.jobs.findIndex(x=>x[0]===target)),[n,card,v,t,x,y,z,id,m]=d.jobs[selected],j=d.side[selected],last=d.story[6][1][selected];
+   txt+=' <div class="picks">'+d.jobs.map(([who],k)=>`<button class="${selected===k?'on':''}" onclick="location.hash='town/0/${who}'">${who}</button>`).join('')+'</div>';
+   txt+=`<div class="split" style="margin-top:20px"><section class="panel ink">${head('乌溪临时雇工登记　/　第 '+(selected+1)+' 份',n)}
+   <h2>${j[1]}</h2><p>${j[2]}</p><div class="tally"><h3>第一桩怪事　·　${R[id].name}</h3>${j[3]}</div>
+   <div class="row">${ref('map/'+id,'去 '+id+' '+R[id].name,'btn')} ${ref('read/2','日常与开局规则','btn')}</div></section>
+   <section class="panel detail">${head('出发','行囊与旧业')}
+    ${op('属性',card+'　'+pts(v),'共用人物底分为识、巧、听、和各 2，出身另补本行相性，取较高值。')}
+    ${op('技艺',ref('learn/盘点法','盘点法')+' '+ref('learn/'+t,t))}
+    ${op('私物',[x,y,z].map(s=>pts(s)).join('　'))}
+    ${op('首案',roomLink(id),memory(m+' 季'))}
+    ${op('好消息',last[1])}${op('最后一手',last[2],last[3])}
+   </section></div>`;
+ }else{
+   const [cols,rows]=d.town[i+1],ordered=target?rows.slice().sort((x,y)=>(y[0]===target)-(x[0]===target)):rows;
+   const notes=['','八处基础空间。借摊只做基础日用，堡内各朝工位要逐间解锁。','先付 3 元请一天。合作三次后也可投一张与其专长相合的可用属性，邀请后疲劳。','人、属性、技艺都要到场，工具可选。属性和技艺要同走所选一路。6 小时后回原地拾取。','同时只计一件事务。开面板不暂停，卯时回到一倍速。跨日中的牌留到完工后再结算。','寄信按游戏总日，未读信件留在原处。有些来信同时要先见过相应的事。'];
+   txt+=`<section class="panel">${head('山下　／　乌溪',names[i],ref('read/2','完整规则 →'))}<p class="verse">${notes[i]}</p><div class="scroll shelf">${tbl(cols,ordered,(v,j,r)=>{
+    if(!j&&r[0]===target)return '<b class="red">'+v+'</b>';
+    if(i===2&&j>0&&[1,3].includes(j))return loc(v);
+    if(i===2&&j===2)return pts(v);
+    if(i===3&&j===2)return pair(v.replace('/',''));
+    if(i===3&&[3,4].includes(j))return v.split('＋').map(x=>searchLink('items',x)).join(' ＋ ');
+    return loc(v);
+   })}</div></section>`;
+ }
+ $('view').innerHTML=txt;
+}
+function cases(id){
+ const q=d.cases.find(x=>x[0]===id)||d.cases[0],[n,t,r,b,w,m,act,out,memo]=q;
+ const used=d.story[4][1].flatMap(([s,i,j],index)=>i===n||j===n?[ref('end/'+index,s)]:[]);
+ $('view').innerHTML=`<div class="split"><div class="panel">${head('楼中疑案','四十三案',ref('read/5','整卷阅读'))}
+ <div class="row"><input class="field" placeholder="查案名、证物、房号" aria-label="检索案件" type="search" oninput="caseFilter(this.value)"></div><div id="caseList" class="scroll shelf"></div></div>
+ <div class="panel detail">${head('案 '+n+'　／　证与反证',t)}
+ ${op('先取得',roomLink(r)+'　《'+b+'》')}
+ ${op('也许是',w)}
+ ${op('去复验',roomLink(m),act)}
+ <div class="outline">${out}</div>
+ ${op('季忆',memory(memo+' 季'))}
+ ${used.length?op('同行复核',used.join(' ')):''}
+ <p class="small">案证可翻阅，心得只从主书取得。换个解释再做一次，记下哪些结果靠不住。</p>
+ </div></div>`;
+ caseFilter('');
+ const item=$('caseList').querySelector('[aria-current]');if(item)$('caseList').scrollTop=Math.max(0,item.offsetTop-$('caseList').offsetTop-100);
+}
+function caseFilter(txt){
+ const rows=d.cases.filter(r=>[...r,R[r[2]].name,R[r[5]].name].join(' ').toLowerCase().includes(txt.trim().toLowerCase()));
+ $('caseList').innerHTML=rows.map(([id,n,r,b,w,t])=>`<a href="#case/${id}" class="caseChoice" ${(key||'Q01')===id?'aria-current="true"':''}><span class="badge">${id}</span>${n}<small>${R[r].name} → ${R[t].name}</small></a>`).join('')||'<p class="verse">没有查到这件事。</p>';
+}
+function journey(i,stage){
+ const trip=d.travel[i],sec=trip.stages.find(s=>s.k===stage),step=trip.stages.indexOf(sec);
+ const [_,begin,turn,stop,help]=d.tours[i];
+ const jump=s=>ref('end/'+i+'/'+s.k,d.land[s.k.charCodeAt(0)-65][0]+' '+s.rows.length,'btn'+(s===sec?' here':''));
+ const header=`<div class="panel ink road">${head('行程　／　'+trip.name,trip.count+' 间 · 走到'+trip.stop,ref('end/'+i,'回结局条件','btn'))}
+ <div class="row">${trip.stages.map(jump).join('')}</div>
+ <p>${i<9?'两案同行复核。六张属性来自六门一级技艺。':i===11?'秦代首份目录交过即可下山。战国附页只为试一试水能否值夜。':'先在山居收信，再往镇上的站牌走。'}逐屋合印，沿途可等卯时、请人和备料。这是一种走法。</p></div>`;
+ const budget=(title,c)=>op(title,'首读 '+c.read+' 小时　·　补看 '+c.repeat+' 次','自学共 '+c.hours+' 小时，折合 '+(c.hours/24).toFixed(1)+' 个游戏日。逐门请人 '+c.fee+' 元。'+(c.assists?'借用之前学过的一级技艺 '+c.assists+' 次，重新算过卯时补看，合计 '+c.quick+' 小时。':''));
+ const tasks=`<div class="panel detail roadinfo">${head('备物与收尾',trip.name)}
+ <details class="budget"><summary>本区自学 ${sec.cost.hours} 小时　·　查看开销</summary>
+ ${budget(d.land[step][0],sec.cost)}${budget('整条路',trip.cost)}
+ <p class="small">假设每间都在原位靠工图与原物自学。工时含观物、核图、首读与领会，旧日忆在开读前过期就补看。只算书案，未计其他事务。另按每扇门单请一人、本人免费估价。提前备好物件，当天可请同一人接连办事。${ref('read/6','看核算方法')}</p></details>
+ ${i<9?op('共用','A02 核时、A04 量窗。B03 做空白蜡筒，回 A11 收声。亲验 '+ref('case/Q01','Q01')+'，到 F02 印异本序，在 S00 立私簿。'):''}
+ ${op('备好',loc(begin))}${op('复验',loc(turn))}${op('落笔',loc(stop))}${op('补救',loc(help))}
+ <div class="outline">${i<9?'先和两名不同镇民各合作三次，到两案的复验处各作证一次。两道工位的最终用牌见 '+ref('end/'+i,'结局条件')+'。 ':''}${ref('read/8','翻开完整行路簿')}</div></div>`;
+ const [a,req,score,ink,h]=sec.gate||[];
+ const gateinfo=sec.gate?`<div class="outline">${ref('gate/'+sec.k,'下一界　'+d.land[step+1][0])}　${point(a,req)}　底分 ${step*12} ＋ 合印 ${ink} ＋ 随行 ${score-ink-step*12} ＝ ${score}<div>${handList(h)}</div>${d.gates[step][7]}</div>`:
+ `<div class="outline">本区办完后，带齐证物去 ${i<9?roomLink(d.baggage[i][5]):i===11?roomLink('S00'):roomLink('Z07')} 做最后的事。${ref('end/'+i,'查看收尾要求')}</div>`;
+ const one=([id,kind,a,req,score,h],n)=>`<div class="op" data-stop="${id}"><div class="row"><small>${String(n+1).padStart(2,'0')}</small>${roomLink(id)} ${point(a,req)} <small>配得 ${score}　·　${kind}</small></div>
+ <div>${handList(h)}</div><p class="small">${R[id].puzzle}　${ref('map/'+id+'/1','工位与藏物')}　${ref('map/'+id+'/2','自学 '+R[id].study.sum+' 小时')}</p>
+ ${sec.aids[id]?'<p class="small">读书可加 '+ref('learn/'+sec.aids[id],sec.aids[id])+' 一级，少核一道图，省 4.5 小时。</p>':''}</div>`;
+ return header+`<div class="split roadgrid"><section class="panel detail">${head('逐屋合印　／　净分',d.land[step][0]+' · '+sec.rows.length+' 间')}
+ <p class="small">按顺序开门，先观原物，再读主书、领会技艺。取证含这条路线用得上的物资与人手。每行只看随行分，点牌可查来源。</p>
+ ${gateinfo}${sec.rows.map(one).join('')}<div class="row">${step?jump(trip.stages[step-1]):''} ${sec.gate?jump(trip.stages[step+1]):ref('end/'+i,'看最后一手','btn')}</div></section>${tasks}</div>`;
+}
+function variant(i){
+ const [title,old,id,tech,mark,product,action,fail,echo]=d.variants[i],v=d.alternatives[i];
+ const power=v.hand.find(x=>x[0]==='技')[2],pair=R[v.pair];
+ const other=d.trials.slice(i*2,i*2+2).find(x=>x[1]===old);
+ return `<details class="sidepath" ${arg==='other'?'open':''}><summary>换一种做法　${tech} · ${mark}</summary>
+ <p>撤下 ${roomLink(old)} 的${other[2]}关，改用 ${roomLink(id)} ${point(v.ch,v.n)}。保留 ${roomLink(v.pair)}。共两关。</p>
+ ${op('另备',searchLink('recipes',product),'先在本屋做一次技艺另用。原来的行李仍要带去做离场试验。')}
+ ${op('动手',action)}${op('不成',fail)}${op('余音',echo)}
+ <p>按四级配得 ${v.total} 分，改为一级、由熟人复核可得 ${v.total-power+4} 分。</p>
+ <div>${handList(v.hand)}</div><details><summary>看换法的两门研习用料</summary>
+ <h3>${tech}</h3>${track(v.plan[id])}<h3>${pair.skill}</h3>${track(v.plan[v.pair])}</details>
+ </details>`;
+}
+function ending(k){
+ const endings=d.story[3][1],other=d.story[5][1],i=num(k,endings.length+other.length);
+ let out=tabs('end',endings.map(x=>x[0].split('《')[0]).concat(other.map(x=>x[0])),i);
+ const trip=d.travel[i],stage=trip.stages.find(s=>s.k===arg);
+ if(stage){
+   $('view').innerHTML=out+journey(i,arg);
+   return;
+ }
+ out+=`<div class="row tripstart">${ref('end/'+i+'/A','逐门行程　·　'+trip.count+' 间　→','btn')} <span>${i<9?'查一条不升级技艺、由熟人复核的路线':i===11?'含可选的战国水文附页，秦代交齐十二卷即可先走':'查一条能下山的路线'}，按时代看每扇门的用牌。</span></div>`;
+ if(i>=endings.length){
+  const [name,how,act,last]=other[i-endings.length];
+  out+=`<div class="article"><div class="panel ink">${head('山下的结局',name)}<h2>${how}</h2><div class="tally">${act}</div><p>${last}</p>${ref('read/1','阅读剧情','btn')}</div></div>`;
+ }else{
+  const [name,left,test,right,fail,last]=endings[i],[title,q1,q2,prompt]=d.story[4][1][i];
+  const [,pack,works,via,steps,stop]=d.baggage[i];
+  const proofs=pack==='—'?'按下方专作备料即可':pack.split('、').map(x=>searchLink('items',x)).join(' ');
+  const things=works.split('、').map(x=>{const s=rooms.find(r=>r.out===x);return ref('map/'+s.id+'/1',s.id+' '+s.out)}).join(' ');
+  const caseLink=q=>ref('case/'+q,q+' '+d.cases.find(c=>c[0]===q)[1]);
+  const hands=d.trials.slice(i*2,i*2+2).map(([m,id,a,n,l,s,h],j)=>{
+   const tech=h.find(x=>x[0]==='技'),src=R[id];
+   return `<div class="op"><div class="row">第 ${j+1} 关　${roomLink(id)} ${point(a,n)}　<span class="red">合计 ${s}</span></div>
+   <p>${ref('learn/'+tech[1],tech[1]+' '+l+' 级')}　${searchLink('recipes',src.out)}</p>
+   <div>${handList(h)}</div><p class="small">同行复核用一级技艺加 3 分，同组可到 ${s-tech[2]+4}。</p><details><summary>看这条仙路的研习用料</summary>${track(d.endLearning[i].plan[id])}</details></div>`;
+  }).join('');
+  out+=`<div class="split"><div><div class="panel ink">${head('仙路 '+(i+1)+'　／　终卷停在'+name.split('·')[1].trim(),name.split('·')[0])}
+  <p>${left}</p><div class="tally"><h3>靠什么留下来</h3>${test}</div>
+  <h3>离场之后</h3><p>${right}</p><h3>再试一次失败</h3><p>${fail}</p></div>
+  <div class="panel detail">${op('经手',proofs)}${op('专作',things)}${op('沿途',loc(via),steps)}${op('最后去',roomLink(stop)+'　'+ref('read/8','看前置条件'))}<div class="overline" style="margin-top:15px">收尾　/　须本人落笔</div><h2>${last}</h2>${ref('read/1','看共用条件与八种出身收尾　→','')}</div></div>
+  <div class="panel detail">${head('书脊两关　／　每关 6 小时','独立署名的用牌例')}
+  <p class="small">先立私簿。独立署名至少练一门指定技艺到四级。这里按两门都到四级示例，净分不加区域底分。每关单独备牌。</p>${hands}${variant(i)}
+  <div class="outline"><h3>也能请人一起验</h3><p>${prompt}</p>${caseLink(q1)} ${caseLink(q2)}<p>亲做两案，请两位不同的熟人各见证一次，替代四级要求。签名方式二选一。</p></div></div></div>`;
+ }
+ $('view').innerHTML=out;
+}
+
+const nav=[['map','分间图','A01'],['town','人间','0'],['aspect','十六相','识'],['lists','物与书','items'],['gate','试界门','A'],['case','四十三案','Q01'],['end','结局','0'],['read','读原稿','0']];
+const idx=[];
+function putIndex(label,name,info,url){
+ const text=String(info);
+ idx.push([label,name,text,url,(name+' '+text).toLowerCase()]);
+}
+for(const r of rooms){
+ putIndex('房间',r.name,r.id+' '+d.land[r.e][0]+'　'+r.main+'、'+r.side+'　'+r.puzzle+'　'+r.view+'　'+r.tryout,'map/'+r.id);
+ putIndex('家具',r.main,r.name+'　'+r.verb+' · '+r.out,'map/'+r.id+'/1');
+ putIndex('家具',r.side,r.name+'　'+r.act+' · '+r.echo,'map/'+r.id+'/1');
+}
+for(const k of ['items','docs','skills','lessons','mems','recipes']){
+ const o=catalog[k];
+ for(let r of o.rows){
+  const n=k==='recipes'?r[3]:r[0],src=R[r[o.at]];
+  putIndex(o.title,n,(src?src.name+'　':'')+r.slice(k==='recipes'?0:1).join('　')+(k==='docs'&&src?.book===n?'　'+src.excerpt:''),k==='skills'?'learn/'+n:'lists/'+k+'/'+encodeURIComponent(n));
+ }
+}
+for(const [id,n,...more] of d.cases)putIndex('案件',n,id+'　'+more.join('　'),'case/'+id);
+for(const [a,sym,card,how,act] of d.aspects)putIndex('相性',a+' · '+card,sym+'　'+act+'　'+how,'aspect/'+a);
+for(const r of d.people)putIndex('来客',r[0],r.slice(1).join('　'),'town/2/'+r[0]);
+for(const r of d.jobs)putIndex('出身',r[0],r.slice(1).join('　'),'town/0/'+r[0]);
+for(const r of d.wild)putIndex('野外',r[0],r.slice(1).join('　'),'town/3/'+r[0]);
+for(const r of d.sites)putIndex('山下',r[1],r.join('　'),'town/1/'+r[0]);
+[...d.story[3][1],...d.story[5][1]].forEach((r,i)=>putIndex('结局',r[0],r.slice(1).join('　'),'end/'+i));
+function findAll(){
+ const el=$('find');if(!el.open)el.showModal();
+ $('searchAll').value='';queryAll('');$('searchAll').focus();
+}
+function queryAll(s){
+ s=s.toLowerCase().trim();
+ if(!s){
+   $('answers').innerHTML=`<p style="margin-top:20px">想从哪里开始？</p><div class="picks">${['顾文素','听雨辨律法','放映室','茶饼','未寄的信','无名仙'].map(x=>`<button onclick="$('searchAll').value='${x}';queryAll('${x}')">${x}</button>`).join('')}</div>`;
+   return;
+ }
+ const list=idx.filter(r=>r[4].includes(s));
+ function rank(x){
+   const n=x[1].toLowerCase();return n===s?0:n.startsWith(s)||x[3].toLowerCase()==='map/'+s?1:n.includes(s)?2:3;
+ }
+ list.sort((a,b)=>rank(a)-rank(b));
+ $('answers').innerHTML=`<p class="small" style="margin:15px 0 0">${list.length?'找到 '+list.length+' 条'+(list.length>60?'，先显示最相关的 60 条':''):'没有找到，试试主书名或房号。'}</p>`+
+ list.slice(0,60).map(([k,n,t,path])=>ref(path,`<span class="badge">${k}</span><b>${esc(n)}</b><br><small>${esc(t.slice(0,75))}${t.length>75?'…':''}</small>`,'result')).join('');
+ $('answers').scrollTop=0;
+}
+$('searchAll').oninput=e=>queryAll(e.target.value);
+$('searchAll').onkeydown=e=>{if(e.key==='Enter')$('answers').querySelector('a')?.click()};
+$('answers').addEventListener('click',e=>{if(e.target.closest('a'))$('find').close()});
+document.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();findAll()}
+ if(route==='map'&&!$('find').open&&['ArrowLeft','ArrowRight'].includes(e.key)&&!e.altKey&&!e.ctrlKey){
+  const next=ids[ids.indexOf(chosen)+(e.key==='ArrowLeft'?-1:1)];
+  if(next)location.hash='map/'+next;
+ }
+});
+function go(){
+ const last=route;
+ const parts=location.hash.slice(1).split('/').map(x=>{try{return decodeURIComponent(x)}catch{return ''}});
+ route=parts[0]||'map';key=parts[1]||'';arg=parts[2]||'';
+ if(!nav.some(x=>x[0]===route)&&route!=='learn'&&route!=='tree')route='map';
+ const tab=route==='learn'?'lists':route==='tree'?'aspect':route;
+ $('nav').innerHTML=nav.map(([kind,name,init])=>ref(kind+'/'+(kind==='map'?chosen:init),name,kind===tab?'on':'')).join('');
+ if(route==='map'){
+   if(arg!==''||last!=='map')section=num(arg,4);
+   showRoom(key);
+ }else if(route==='town')town(key,arg);
+ else if(route==='aspect')aspect(key);
+ else if(route==='tree')tree(key,arg);
+ else if(route==='lists')listPanel(key,arg,parts[3]);
+ else if(route==='learn')learn(key);
+ else if(route==='case')cases(key);
+ else if(route==='end')ending(key);
+ else if(route==='gate')gate(key);
+ else if(route==='read')prose(key);
+ const focus=(id,sel)=>{const a=$(id).querySelector(sel);if(a&&a.parentNode.scrollWidth>a.parentNode.clientWidth)a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.offsetLeft-30};
+ focus('view','.localchoices .on');focus('nav','a.on');focus('view','.sub a.on');
+ if(last!==route||route!=='map')window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',go);go();
+</script></body></html>
